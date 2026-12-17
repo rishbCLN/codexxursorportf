@@ -460,6 +460,10 @@ export default function ToolkitCortex({
   return (
     <div className="toolkit-canvas" aria-hidden="true">
       <Canvas
+        // Size from layout (offsetWidth/Height), not the transformed box, and
+        // skip scroll re-measures: a CSS scale or blur on a wrapper must never
+        // resize the drawing buffer and its render targets frame after frame.
+        resize={{ scroll: false, offsetSize: true }}
         key={canvasKey}
         onCreated={onCreated}
         // Idle (demand) while off-screen so the orbiting-logos scene stops

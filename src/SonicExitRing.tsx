@@ -117,6 +117,10 @@ export default function SonicExitRing({ progress, active = true, lowPower = fals
   return (
     <motion.div className="hero-exit-canvas" style={{ filter }} aria-hidden="true">
       <Canvas
+        // Size from layout (offsetWidth/Height), not the transformed box, and
+        // skip scroll re-measures: a CSS scale or blur on a wrapper must never
+        // resize the drawing buffer and its render targets frame after frame.
+        resize={{ scroll: false, offsetSize: true }}
         key={canvasKey}
         onCreated={onCreated}
         frameloop={active ? 'always' : 'demand'}

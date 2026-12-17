@@ -1,10 +1,12 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useWebGLResilience } from './useWebGLResilience'
 import { DevPerf } from './DevPerf'
-import { Environment, Lightformer, MeshTransmissionMaterial, Sparkles } from '@react-three/drei'
+import { Environment, Lightformer, MeshTransmissionMaterial, PerformanceMonitor, Sparkles } from '@react-three/drei'
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import type { MotionValue } from 'framer-motion'
+import type { RootState } from '@react-three/fiber'
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { siGithub, siGmail } from 'simple-icons'
@@ -148,6 +150,7 @@ function Prism({
   yaw,
   baseY,
   fit,
+  intro,
 }: {
   index: number
   node: (typeof NODES)[number]
@@ -158,6 +161,7 @@ function Prism({
   yaw: number
   baseY: number
   fit: number
+  intro: RefObject<number>
 }) {
   const inner = useRef<THREE.Group>(null) // bobs + springs up
   const crystal = useRef<THREE.Mesh>(null) // the glass shell — spins freely
@@ -180,6 +184,10 @@ function Prism({
   // springs up with a touch of overshoot instead of easing linearly.
   const lift = useRef(0)
   const liftVel = useRef(0)
+  // Entrance: each prism rises out of the floor light and unfolds to size, one
+  // after another. Driven here in the render loop (not by a CSS transform on the
+  // canvas), so the reveal costs nothing extra and can never resize the canvas.
+  const arrive = useRef(reduced ? 1 : 0)
 
   useFrame((state, delta) => {
     const g = inner.current
@@ -207,17 +215,24 @@ function Prism({
       lift.current += liftVel.current * dt
     }
 
+    // Staggered, eased arrival once the stage first comes into view.
+    if (arrive.current < 1) {
+      const local = THREE.MathUtils.clamp(((intro.current ?? 0) - index * 0.16) / 0.7, 0, 1)
+      arrive.current = 1 - Math.pow(1 - local, 3)
+    }
+    const a = arrive.current
+
     const bob = reduced ? 0 : Math.sin(t * 0.8 + seed) * BOB
     // Focused prism barely swells + rides slightly forward; a passed-over sibling recedes.
-    g.position.y = baseY + bob + lift.current * LIFT - other * 0.14
+    g.position.y = baseY + bob + lift.current * LIFT - other * 0.14 - (1 - a) * 1.1
     g.position.z = 0.22 * m - 0.25 * other
     // `fit` shrinks the whole prism on a narrow/portrait frame so it never grows
     // larger than its slot or clips the section edge; hover swell rides on top.
-    g.scale.setScalar(fit * (1 + 0.05 * m - 0.04 * other))
+    g.scale.setScalar(Math.max(0.001, fit * (1 + 0.05 * m - 0.04 * other) * (0.55 + 0.45 * a)))
 
     if (crystal.current) {
       // The glass spins continuously and a hair faster on hover — catches the light.
-      crystal.current.rotation.y = reduced ? seed : seed + t * (0.3 + 0.35 * m)
+      crystal.current.rotation.y = reduced ? seed : seed + t * (0.3 + 0.35 * m) + (1 - a) * 2.4
       crystal.current.rotation.x = reduced ? 0 : Math.sin(t * 0.45 + seed) * 0.08
     }
     if (logo.current) {
@@ -230,7 +245,8 @@ function Prism({
     // The pool reads as a real cast light: it brightens + spreads as the prism
     // rises and focuses, and dims when a sibling steals focus.
     if (glowMesh.current) glowMesh.current.scale.setScalar(1 + 0.14 * m + 0.16 * lift.current)
-    if (glowMat.current) glowMat.current.opacity = 0.14 + 0.16 * m - 0.05 * other - 0.04 * lift.current
+    if (glowMat.current) glowMat.current.opacity = (0.14 + 0.16 * m - 0.05 * other - 0.04 * lift.current) * a
+    g.visible = a > 0.002
   })
 
   return (
@@ -245,11 +261,9 @@ function Prism({
       onPointerOver={(e) => {
         e.stopPropagation()
         focus.set(index)
-        document.body.style.cursor = 'pointer'
       }}
       onPointerOut={() => {
-        focus.set(-1)
-        document.body.style.cursor = 'auto'
+        if (Math.round(focus.get()) === index) focus.set(-1)
       }}
       onClick={(e) => {
         e.stopPropagation()
@@ -263,7 +277,7 @@ function Prism({
       {/* Invisible generous hit volume so hovering and clicking anywhere around the prism/logo is immediate */}
       <mesh position={[0, baseY, 0.8]} scale={[2.4, 3.4, 2.4]}>
         <boxGeometry />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
       </mesh>
 
       {/* bobbing / springing assembly */}
@@ -345,8 +359,30 @@ function Prism({
 
 // --- Scene ---------------------------------------------------------------
 
-function Scene({ focus, reduced, compact, lowPower }: { focus: MotionValue<number>; reduced: boolean; compact: boolean; lowPower: boolean }) {
+function Scene({
+  focus,
+  reduced,
+  compact,
+  lowPower,
+  active,
+  degraded,
+}: {
+  focus: MotionValue<number>
+  reduced: boolean
+  compact: boolean
+  lowPower: boolean
+  active: boolean
+  degraded: boolean
+}) {
   const viewport = useThree((s) => s.viewport)
+  // Intro clock: starts the first time the stage is on screen and runs to ~1.3,
+  // which carries the last prism's staggered arrival to completion.
+  const intro = useRef(reduced ? 2 : 0)
+  const started = useRef(reduced)
+  if (active) started.current = true
+  useFrame((_, delta) => {
+    if (started.current && intro.current < 2) intro.current += Math.min(delta, 0.05) / 1.15
+  })
   // The canvas is intentionally larger than the visible stage (see the
   // .contact-canvas-layer inset) so a prism can swell / rise on hover without the
   // canvas edge clipping it. We divide that overscan back out here so each prism
@@ -418,13 +454,14 @@ function Scene({ focus, reduced, compact, lowPower }: { focus: MotionValue<numbe
             yaw={yaw}
             baseY={baseY}
             fit={fit}
+            intro={intro}
           />
         )
       })}
 
       <Sparkles count={26} scale={[14, 6, 4]} size={1.6} speed={reduced ? 0 : 0.28} color={ACID} opacity={0.32} />
 
-      <EffectComposer enableNormalPass={false} multisampling={lowPower ? 0 : 2}>
+      <EffectComposer enableNormalPass={false} multisampling={lowPower || degraded ? 0 : 2}>
         <Bloom intensity={0.4} luminanceThreshold={0.55} luminanceSmoothing={0.3} mipmapBlur radius={0.5} />
       </EffectComposer>
     </>
@@ -444,37 +481,46 @@ export default function ContactConstellation({
   active?: boolean
   lowPower?: boolean
 }) {
-  const { canvasKey, onCreated } = useWebGLResilience()
+  const { canvasKey, onCreated: onCreatedResilience } = useWebGLResilience()
+  // Adaptive quality: if the GPU can't hold the frame rate here, drop to 1x
+  // pixel ratio and no MSAA instead of stuttering. Never steps back up, so the
+  // stage can't flip-flop between resolutions mid-scroll.
+  const [declined, setDeclined] = useState(false)
+  const degraded = declined || lowPower
+  const maxDpr = declined ? 1 : lowPower || reduced ? 1.25 : 1.5
 
-  useEffect(() => {
-    return () => {
-      document.body.style.cursor = 'auto'
-    }
-  }, [])
+  const onCreated = useCallback(
+    (state: RootState) => {
+      // The glass prisms sample three's transmission buffer, which is drawn and
+      // mip-mapped every frame at full canvas size by default. Half size is
+      // visually identical through rough, distorted glass and a quarter of the cost.
+      state.gl.transmissionResolutionScale = 0.5
+      onCreatedResilience(state)
+    },
+    [onCreatedResilience],
+  )
 
   return (
     <div className="contact-canvas">
       <Canvas
+        // Size from layout (offsetWidth/Height), not the transformed box, and
+        // skip scroll re-measures: a CSS scale or blur on a wrapper must never
+        // resize the drawing buffer and its render targets frame after frame.
+        resize={{ scroll: false, offsetSize: true }}
         key={canvasKey}
         onCreated={onCreated}
-        onPointerLeave={() => {
-          focus.set(-1)
-          document.body.style.cursor = 'auto'
-        }}
-        onPointerMissed={() => {
-          focus.set(-1)
-          document.body.style.cursor = 'auto'
-        }}
-        // Off-screen: render on demand only (one compile frame at mount, then
-        // idle) so this transmission+bloom stage costs ~0 GPU when it isn't in
-        // view — several heavy scenes can coexist without stalling the thread.
+        onPointerLeave={() => focus.set(-1)}
+        onPointerMissed={() => focus.set(-1)}
+        // Off-screen: render on demand only, so this transmission + bloom stage
+        // costs nothing while it isn't in view.
         frameloop={active ? 'always' : 'demand'}
-        dpr={[1, lowPower ? 1.2 : reduced ? 1.3 : 1.8]}
+        dpr={[1, maxDpr]}
         camera={{ position: [0, 0, CAMERA_Z], fov: 32 }}
-        gl={{ antialias: !lowPower, powerPreference: 'high-performance' }}
+        gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
       >
+        {!degraded && <PerformanceMonitor flipflops={1} onDecline={() => setDeclined(true)} />}
         <Suspense fallback={null}>
-          <Scene focus={focus} reduced={reduced} compact={compact} lowPower={lowPower} />
+          <Scene focus={focus} reduced={reduced} compact={compact} lowPower={lowPower} active={active} degraded={degraded} />
         </Suspense>
         <DevPerf />
       </Canvas>

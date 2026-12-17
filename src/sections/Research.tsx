@@ -75,8 +75,9 @@ export function Research() {
   const ledgerX = useTransform(exit, [0, 0.36], [0, 48], { clamp: true })
   const readerY = useTransform(exit, [0, 0.36], [0, 32], { clamp: true })
   const stageScale = useTransform(exit, [0.3, 1], [1, 0.94], { clamp: true })
-  const stageBlur = useTransform(exit, [0.35, 1], [0, 8], { clamp: true })
-  const stageFilter = useTransform(stageBlur, (v) => prefersReduced ? 'none' : `blur(${v}px)`)
+  // Dims rather than blurs on the way out: a blur filter over the live WebGL
+  // canvas had to be recomputed on every scroll frame.
+  const stageOpacity = useTransform(exit, [0.35, 1], [1, 0.4], { clamp: true })
 
   // Luminous laser horizon beam across the bottom edge of the stage
   const horizonOpacity = useTransform(exit, [0.35, 0.85], [0, 1], { clamp: true })
@@ -139,7 +140,7 @@ export function Research() {
             className="archive-room"
             style={{
               scale: prefersReduced ? 1 : stageScale,
-              filter: stageFilter,
+              opacity: prefersReduced ? 1 : stageOpacity,
             }}
           >
             <div className="research-atmosphere" aria-hidden="true">

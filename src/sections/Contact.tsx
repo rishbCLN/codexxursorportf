@@ -1,4 +1,4 @@
-import { motion, useInView, useMotionValue } from 'framer-motion'
+import { motion, useInView, useMotionValue, useMotionValueEvent } from 'framer-motion'
 import type { Variants } from 'framer-motion'
 import { ArrowUpRight, Check, Copy, Github, Linkedin, Mail } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -14,12 +14,14 @@ import { useLatchedScene, useLowPower } from '../useNearViewport'
 
 const ContactConstellation = lazy(() => import('../ContactConstellation'))
 
-// The prism stage resolves as one piece: the whole canvas WRAPPER (never the 3D
-// scene inside — that stays untouched) fades up out of a soft blur and settles to
-// full clarity, like the constellation coming into focus.
+// The stage wrapper only fades in, once. The prisms' own rise-and-unfold
+// entrance runs inside the 3D scene. A scale or blur on this wrapper used to
+// resize and refilter the live WebGL canvas on every animation frame (and again
+// each time the section left and re-entered view), which is what made the
+// closing section stutter and flash.
 const canvasReveal: Variants = {
-  rest: { opacity: 0, scale: 0.94, filter: 'blur(12px)' },
-  show: { opacity: 1, scale: 1, filter: 'blur(0px)' },
+  rest: { opacity: 0 },
+  show: { opacity: 1 },
 }
 
 // The headline resolves line-by-line out of an overflow mask — the same rising
@@ -74,6 +76,21 @@ export function Contact() {
   const [copied, setCopied] = useState(false)
   const [compact, setCompact] = useState(false)
   const focus = useMotionValue(-1)
+  const layerRef = useRef<HTMLDivElement>(null)
+  const [stageSeen, setStageSeen] = useState(false)
+  useEffect(() => {
+    if (sceneVisible) setStageSeen(true)
+  }, [sceneVisible])
+
+  // Hovering a prism turns the custom cursor into that channel's label.
+  useMotionValueEvent(focus, 'change', (value) => {
+    const layer = layerRef.current
+    if (!layer) return
+    const node = value > -0.5 ? socials[Math.round(value)] : undefined
+    if (node) layer.setAttribute('data-cursor', node.label === 'Email' ? 'Write' : node.label)
+    else layer.removeAttribute('data-cursor')
+    layer.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+  })
 
   // Prisms are directly interactive via 3D pointer events. Compact flag stacks
   // the prisms vertically on mobile screens.
@@ -122,11 +139,12 @@ export function Contact() {
 
         <div className="contact-stage" ref={stageRef}>
           <motion.div
+            ref={layerRef}
             className="contact-canvas-layer"
             initial="rest"
-            animate={sceneVisible ? 'show' : 'rest'}
+            animate={stageSeen ? 'show' : 'rest'}
             variants={canvasReveal}
-            transition={reduced ? { duration: 0.001 } : { duration: 1.25, ease: [0.16, 1, 0.3, 1] }}
+            transition={reduced ? { duration: 0.001 } : { duration: 0.9, ease: 'easeOut' }}
           >
             {sceneMounted && (
               <SceneBoundary

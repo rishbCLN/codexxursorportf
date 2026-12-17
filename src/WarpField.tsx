@@ -870,6 +870,10 @@ export default function WarpField({ progress, active = true, lowPower = false }:
   return (
     <motion.div className="hero-warp-canvas" aria-hidden="true" style={{ opacity }}>
       <Canvas
+        // Size from layout (offsetWidth/Height), not the transformed box, and
+        // skip scroll re-measures: a CSS scale or blur on a wrapper must never
+        // resize the drawing buffer and its render targets frame after frame.
+        resize={{ scroll: false, offsetSize: true }}
         key={canvasKey}
         onCreated={onCreated}
         shadows
