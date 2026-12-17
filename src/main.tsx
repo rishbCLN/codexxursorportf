@@ -1,61 +1,19 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
+import '@fontsource/instrument-serif/400.css'
+import '@fontsource/instrument-serif/400-italic.css'
+import 'lenis/dist/lenis.css'
+import './styles.css'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
-import 'lenis/dist/lenis.css'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
 import App from './App'
-import SceneBoundary from './SceneBoundary'
-import { DevLeva } from './DevLeva'
-import './styles.css'
-
-// Root-level boundary so a single unexpected throw can never blank the whole
-// page to black again — the user gets a readable message and a way to recover
-// instead of a dead screen, and the error still lands in the console.
-const RootFallback = (
-  <div
-    role="alert"
-    style={{
-      minHeight: '100svh',
-      display: 'grid',
-      placeItems: 'center',
-      padding: '2rem',
-      background: '#050505',
-      color: '#f4f1ea',
-      fontFamily: 'system-ui, sans-serif',
-      textAlign: 'center',
-      gap: '1rem',
-    }}
-  >
-    <div>
-      <p style={{ fontSize: '1.1rem', margin: '0 0 0.75rem' }}>Something broke while rendering this page.</p>
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        style={{
-          padding: '0.6rem 1.2rem',
-          borderRadius: '999px',
-          border: '1px solid #f4f1ea',
-          background: 'transparent',
-          color: '#f4f1ea',
-          cursor: 'pointer',
-        }}
-      >
-        Reload
-      </button>
-    </div>
-  </div>
-)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SceneBoundary label="root" fallback={RootFallback}>
-      <App />
-      {/* Vercel telemetry — no-ops locally, beacons to Vercel only in
-          production. DevLeva renders nothing unless in dev with the ?perf /
-          perfHud gate on, and its leva import is dropped from prod builds. */}
-      <Analytics />
-      <SpeedInsights />
-      <DevLeva />
-    </SceneBoundary>
+    <App />
+    <Analytics />
+    <SpeedInsights />
   </StrictMode>,
 )
