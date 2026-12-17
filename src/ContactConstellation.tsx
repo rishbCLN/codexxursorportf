@@ -8,6 +8,7 @@ import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { siGithub, siGmail } from 'simple-icons'
+import { site } from './content'
 
 /*
   THE CONSTELLATION — the contact section as three levitating crystal prisms,
@@ -31,11 +32,13 @@ const siLinkedinPath =
 
 // Brand marks lifted to read on the dark stage: GitHub's near-black becomes warm
 // paper, LinkedIn/Gmail keep a brightened brand hue. The acid glow ties them together.
+// Built from content.ts so links are edited in one place; a channel with no
+// URL (for example an unset LinkedIn) simply drops out and the rest re-centre.
 const NODES: { key: string; icon: Brand; tint: string; href: string; label: string }[] = [
-  { key: 'github', icon: siGithub, tint: '#f2f1eb', href: 'https://github.com/rishbCLN', label: 'GitHub' },
-  { key: 'linkedin', icon: { path: siLinkedinPath, hex: '0A66C2' }, tint: '#6fb2e8', href: 'https://linkedin.com', label: 'LinkedIn' },
-  { key: 'gmail', icon: siGmail, tint: '#ef5b4c', href: 'mailto:rishabh.kumar2024@vitstudent.ac.in', label: 'Email' },
-]
+  { key: 'github', icon: siGithub, tint: '#f2f1eb', href: site.github, label: 'GitHub' },
+  { key: 'linkedin', icon: { path: siLinkedinPath, hex: '0A66C2' }, tint: '#6fb2e8', href: site.linkedin, label: 'LinkedIn' },
+  { key: 'gmail', icon: siGmail, tint: '#ef5b4c', href: `mailto:${site.email}`, label: 'Email' },
+].filter((node) => node.href)
 
 // --- Extruded-logo geometry (cached; crash-safe) -------------------------
 

@@ -8,6 +8,7 @@ import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import type { RenderedPdf } from './pdfPages'
 import { useSmoothed } from './useSmoothed'
+import { ARCHIVE_ACCENTS } from './content'
 
 /*
   A real WebGL reading room, built as floating glass monoliths. Each item — a
@@ -33,11 +34,9 @@ export type ArchivePaper = {
   keywords: string[]
 }
 
-// One shared accent palette so the DOM reader (App) and the glass slabs agree
-// on colours, whether we're showing sample papers or an uploaded PDF's pages.
-export const ARCHIVE_ACCENTS = ['#e7b65c', '#ff64bc', '#6df7ff', '#ffad42', '#b8a0ff']
-
-export function accentForIndex(index: number): string {
+// The shared accent palette lives in content.ts so the DOM reader and the
+// glass slabs agree on colours for sample notes and uploaded PDF pages alike.
+function accentForIndex(index: number): string {
   return ARCHIVE_ACCENTS[index % ARCHIVE_ACCENTS.length]
 }
 
@@ -280,7 +279,7 @@ function GlassSlab({
   const spine = useRef<THREE.MeshStandardMaterial>(null)
   const halo = useRef<THREE.Sprite>(null)
   // Ref for MeshTransmissionMaterial to animate physical optical uniforms
-  const transmissionMat = useRef<any>(null)
+  const transmissionMat = useRef<{ chromaticAberration: number; distortion: number; distortionScale: number; thickness: number } | null>(null)
   const seed = useMemo(() => Math.random() * 10, [])
   const bodyColor = useMemo(() => new THREE.Color(slide.accent).lerp(WHITE, 0.7), [slide.accent])
   const haloTex = useMemo(() => getHaloTexture(), [])

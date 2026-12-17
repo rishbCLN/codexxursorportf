@@ -24,6 +24,7 @@ export function triggerReveal() {
   if (revealed) return
   revealed = true
   listeners.forEach((fn) => fn())
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('rk:revealed'))
 }
 
 // Escape hatch for non-React callers / tests.
