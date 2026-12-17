@@ -93,23 +93,23 @@ button { font: inherit; }
 .hero-panel::before { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px); background-size: 5.5vw 5.5vw; mask-image: radial-gradient(120% 100% at 30% 20%, black, transparent 78%); }
 .hero-panel::after { content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: radial-gradient(80% 60% at 70% 42%, rgba(231,182,92,.06), transparent 70%); }
 .hero-canvas { position: absolute; z-index: 1; inset: -6% -4% -4% 18%; display: flex; align-items: center; justify-content: center; pointer-events: none; touch-action: pan-y; }
-.hero-hands-wrap { --spark-x: 51%; --spark-y: 44%; position: relative; width: 100%; aspect-ratio: 1672 / 941; will-change: transform; filter: drop-shadow(0 34px 70px rgba(0,0,0,.6)); }
-.hero-stage-glow { position: absolute; z-index: 0; left: 50%; top: 42%; width: 92%; height: 94%; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle, rgba(231,182,92,.36), rgba(143,178,207,.15) 36%, transparent 68%); filter: blur(26px); pointer-events: none; }
+.hero-hands-wrap { --spark-x: 51%; --spark-y: 44%; position: relative; width: 100%; aspect-ratio: 1672 / 941; will-change: transform; }
+.hero-stage-glow { position: absolute; z-index: 0; left: 50%; top: 42%; width: 92%; height: 94%; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle, rgba(231,182,92,.35), rgba(187,180,140,.22) 22%, rgba(143,178,207,.13) 40%, rgba(143,178,207,.05) 56%, transparent 72%); pointer-events: none; }
 .hero-hand { position: absolute; z-index: 1; inset: 0; will-change: transform; }
 /* Feather each hand toward its own wrist so the cut edges dissolve. */
 .hand-left { -webkit-mask-image: radial-gradient(105% 105% at 64% 33%, #000 34%, rgba(0,0,0,.5) 58%, transparent 76%); mask-image: radial-gradient(105% 105% at 64% 33%, #000 34%, rgba(0,0,0,.5) 58%, transparent 76%); }
 .hand-right { -webkit-mask-image: radial-gradient(105% 105% at 36% 67%, #000 34%, rgba(0,0,0,.5) 58%, transparent 76%); mask-image: radial-gradient(105% 105% at 36% 67%, #000 34%, rgba(0,0,0,.5) 58%, transparent 76%); }
-.hero-hand-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; filter: brightness(1.5) contrast(1.12) saturate(1.06); }
-.hero-ring-canvas { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+.hero-hand-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.hero-ring-canvas { position: absolute; z-index: 3; inset: 0; pointer-events: none; will-change: opacity; }
 /* Sits ABOVE the ring/star canvas so the craft aren't hidden behind the matte
    black "hole" disc that fills the ring during the dive. Same z as the ring &
    exit canvases; DOM order (ring -> warp -> exit) keeps the craft above the
    stars but below the exit gate. */
 .hero-warp-canvas { position: absolute; z-index: 3; inset: 0; pointer-events: none; will-change: opacity; }
 .hero-warp-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
-.hero-exit-canvas { position: absolute; z-index: 3; inset: 0; pointer-events: none; will-change: filter; }
+.hero-exit-canvas { position: absolute; z-index: 3; inset: 0; pointer-events: none; will-change: opacity; }
 .hero-exit-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
-.hero-emerge { position: absolute; z-index: 4; inset: 0; pointer-events: none; will-change: background, opacity; }
+.hero-emerge { position: absolute; z-index: 4; inset: 0; pointer-events: none; will-change: opacity; }
 .hero-ring-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
 
 /* Horizontal chapter panel that wipes in as the hero leaves */
@@ -946,11 +946,11 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 .hero-title { font-weight: 800; }
 .hero-line { display: block; will-change: transform; }
 .hero-line-mask { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
-.hero-char { display: inline-block; transform-origin: 0% 100%; will-change: transform; }
+.hero-char { display: inline-block; transform-origin: 0% 100%; }
 .hero-line-serif { text-transform: none; margin-top: .02em; }
 .hero-line-serif .hero-char { font-family: var(--serif); font-weight: 400; font-style: italic; font-size: 1.24em; line-height: .86; letter-spacing: -.035em; color: var(--acid); text-shadow: 0 0 60px rgba(var(--glow-accent), .25); }
 .hero-actions { display: flex; align-items: center; gap: clamp(18px, 2.5vw, 40px); }
-.hero-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 24px 0 28px; border-radius: 999px; border: 1px solid rgba(242,241,235,.3); background: rgba(242,241,235,.04); backdrop-filter: blur(10px); color: var(--paper); font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; isolation: isolate; transition: color .5s var(--ease-out), border-color .5s var(--ease-out); }
+.hero-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 24px 0 28px; border-radius: 999px; border: 1px solid rgba(242,241,235,.3); background: rgba(242,241,235,.04); color: var(--paper); font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; isolation: isolate; transition: color .5s var(--ease-out), border-color .5s var(--ease-out); }
 .hero-cta-fill { position: absolute; z-index: -1; inset: -1px; border-radius: inherit; background: var(--acid); transform: translateY(101%) scaleY(.6); transform-origin: bottom; transition: transform .6s var(--ease-out); }
 .hero-cta svg { width: 16px; height: 16px; transition: transform .6s var(--ease-out); }
 .hero-cta:hover, .hero-cta:focus-visible { color: var(--ink); border-color: var(--acid); }

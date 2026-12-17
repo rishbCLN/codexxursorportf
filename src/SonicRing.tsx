@@ -9,6 +9,7 @@ import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { TUNNEL, warpScrollTravel } from './warp'
 import { WarmupProbe } from './WarmupProbe'
+import { FramerClock } from './FramerClock'
 
 /*
   Cinematic timeline, all driven by the pinned hero's scroll (heroProgress 0..1):
@@ -189,7 +190,7 @@ function Hole({ progress }: { progress: MotionValue<number> }) {
   )
 }
 
-const STAR_COUNT = 1100
+const STAR_COUNT = 1600
 // Corridor geometry (TUNNEL, WARP_WRAPS) and the depth-travel origin
 // (WARP_ANCHOR) are shared with the encounter layer via ./warp so both fields
 // move through the identical space at the identical, purely scroll-driven speed.
@@ -203,6 +204,17 @@ const WARP_FULL = STOP + 0.1 // 0.70 — field at full brightness
 // The streak every star keeps once the scroll is at rest, so a stopped field
 // reads as calm, softly elongated points rather than retracting to hard dots.
 const REST_TRAIL = 0.55
+
+// The star corridor runs BEHIND_LENS units past the camera before it wraps, so
+// a star is recycled only once it is well behind you. Scrolling back up runs the
+// stream in reverse, and stars then re-enter from behind the lens, as they would
+// in real reverse travel. Before, the wrap point was the lens itself, so every
+// reversed frame dropped a batch of full-length streaks right in front of the
+// camera out of nowhere. That was the flicker reversing through the warp. It
+// must exceed the longest trail plus the most travel one fast frame can cover.
+const BEHIND_LENS = 16
+// Far end: stars fade in over this depth, so arriving there is never a pop.
+const FADE_FAR = 18
 
 // Speeding-stars warp. Depth is a PURE function of scroll progress: scrolling
 // flings you forward, stopping brings the whole field to rest on the same frame
@@ -237,6 +249,9 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
 
   // Two vertices per star (head + tail) for the trail segment.
   const positions = useMemo(() => new Float32Array(STAR_COUNT * 6), [])
+  // Per-vertex brightness. The lines blend additively, so a dimmer colour is a
+  // more transparent star. Used to fade stars in at the far end.
+  const colors = useMemo(() => new Float32Array(STAR_COUNT * 6), [])
 
   useFrame(() => {
     const a = active.get()
@@ -254,8 +269,12 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
       for (let i = 0; i < STAR_COUNT; i++) {
         const x = seed[i * 3]
         const y = seed[i * 3 + 1]
-        // Wrap through the tunnel so the stream is endless as we scroll/drift.
-        const z = ((seed[i * 3 + 2] + travel) % TUNNEL) - TUNNEL + 6
+        // Wrap through the tunnel so the stream is endless as we scroll. A true
+        // (always positive) modulo: travel is negative just before the anchor,
+        // and JS % keeps the sign, which dropped those stars a whole tunnel back.
+        const wrapped = (((seed[i * 3 + 2] + travel) % TUNNEL) + TUNNEL) % TUNNEL
+        const z = wrapped - TUNNEL + 6 + BEHIND_LENS
+        const glow = THREE.MathUtils.smoothstep(wrapped, 0, FADE_FAR)
         const h = i * 6
         arr[h] = x
         arr[h + 1] = y
@@ -263,8 +282,11 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
         arr[h + 3] = x
         arr[h + 4] = y
         arr[h + 5] = z - trail // tail (streaks back)
+        colors[h] = colors[h + 1] = colors[h + 2] = glow
+        colors[h + 3] = colors[h + 4] = colors[h + 5] = glow
       }
       lines.current.geometry.attributes.position.needsUpdate = true
+      lines.current.geometry.attributes.color.needsUpdate = true
     }
   })
 
@@ -272,9 +294,11 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
     <lineSegments ref={lines}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
       <lineBasicMaterial
         ref={mat}
+        vertexColors
         color="#eaf2ff"
         transparent
         opacity={0}
@@ -301,11 +325,12 @@ export default function SonicRing({ progress, active = true, lowPower = false }:
         resize={{ scroll: false, offsetSize: true }}
         key={canvasKey}
         onCreated={onCreated}
-        frameloop={active ? 'always' : 'demand'}
+        frameloop="never"
         dpr={[1, lowPower ? 1.3 : 1.7]}
         camera={{ position: [0, 0, 6], fov: 30 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
+        <FramerClock active={active} />
         <ambientLight intensity={0.35} />
         <directionalLight position={[3, 4, 5]} intensity={0.9} color="#fff4d8" />
         <Suspense fallback={null}>

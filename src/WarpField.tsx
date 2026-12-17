@@ -9,6 +9,7 @@ import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { CAM_Z, WARP_FOV, TUNNEL, warpScrollTravel } from './warp'
 import { WarmupProbe } from './WarmupProbe'
+import { FramerClock } from './FramerClock'
 
 /* ---------------------------------------------------------------------------
    WARP FIELD — the deep-space encounters you drift past inside the warp.
@@ -877,11 +878,12 @@ export default function WarpField({ progress, active = true, lowPower = false }:
         key={canvasKey}
         onCreated={onCreated}
         shadows
-        frameloop={active ? 'always' : 'demand'}
+        frameloop="never"
         dpr={[1, lowPower ? 1.3 : 1.7]}
         camera={{ position: [0, 0, CAM_Z], fov: WARP_FOV }}
         gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
       >
+        <FramerClock active={active} />
         <Suspense fallback={null}>
           <FieldScene progress={progress} />
           <Preload all />

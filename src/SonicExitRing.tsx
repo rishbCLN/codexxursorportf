@@ -7,6 +7,7 @@ import { motion, useTransform, cubicBezier } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { WarmupProbe } from './WarmupProbe'
+import { FramerClock } from './FramerClock'
 
 /*
   The Sonic EXIT ring — a wholly separate object from the entry ring, living on
@@ -133,11 +134,12 @@ export default function SonicExitRing({ progress, active = true, lowPower = fals
         resize={{ scroll: false, offsetSize: true }}
         key={canvasKey}
         onCreated={onCreated}
-        frameloop={active ? 'always' : 'demand'}
+        frameloop="never"
         dpr={[1, lowPower ? 1.3 : 1.7]}
         camera={{ position: [0, 0, 6], fov: 30 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
+        <FramerClock active={active} />
         <ambientLight intensity={0.35} />
         <directionalLight position={[3, 4, 5]} intensity={0.9} color="#fff4d8" />
         <Suspense fallback={null}>
