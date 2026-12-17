@@ -1,7 +1,7 @@
-import { motion, useMotionValue, useScroll, useSpring, useTransform } from 'framer-motion'
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from 'framer-motion'
 import type { MotionValue, Variants } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MutableRefObject } from 'react'
 import heroHandLeftUrl from '../assets/hero-hand-left.webp'
 import heroHandRightUrl from '../assets/hero-hand-right.webp'
@@ -11,6 +11,7 @@ import { RollText } from '../components/RollText'
 import { site } from '../content'
 import { usePrefersReducedMotion } from '../lib/hooks'
 import { EASE_OUT } from '../lib/motion'
+import { heroWarmed, subscribeHeroWarm } from '../heroReady'
 import { useRevealed } from '../reveal'
 import SceneBoundary from '../SceneBoundary'
 import { useLatchedScene, useLowPower } from '../useNearViewport'
@@ -137,6 +138,13 @@ function HeroTitle({ shown, progress, reduced }: { shown: boolean; progress: Mot
   )
 }
 
+// Progress slices in which each hero scene keeps a live render loop. They are
+// wider than the slices in which each layer is visible (see the opacity ramps in
+// SonicRing, WarpField and SonicExitRing).
+const RING_ACTIVE_END = 0.99
+const WARP_ACTIVE = [0.64, 0.91] as const
+const EXIT_ACTIVE_START = 0.86
+
 // The pinned opening: two chrome hands close toward each other as you scroll,
 // the sonic ring forms in the gap, the camera dives through it into a warp
 // field, and the exit ring hands off to the manifesto on pure black.
@@ -170,6 +178,25 @@ export function Hero() {
     [heroSceneRef],
   )
   const heroLowPower = useLowPower()
+
+  // Only the scenes in frame get a render loop. The hero is 1200svh, and before
+  // this all three canvases (two of them with a post-processing stack) drew
+  // every frame across all of it, in both directions, which is where the stutter
+  // scrolling back up through the opening came from. Each scene now runs only
+  // inside its own slice of the sequence, with a little overlap so a scene is
+  // already drawing before its layer fades in. Their wrappers fade with the same
+  // progress, so a frame left over from a fast fling can never show. Until all
+  // three have finished their GPU warm-up sweep, everything keeps rendering.
+  const warmed = useSyncExternalStore(subscribeHeroWarm, heroWarmed, heroWarmed)
+  const sceneWindows = (p: number) => ({ ring: p < RING_ACTIVE_END, warp: p > WARP_ACTIVE[0] && p < WARP_ACTIVE[1], exit: p > EXIT_ACTIVE_START })
+  const [windows, setWindows] = useState(() => sceneWindows(heroProgress.get()))
+  useMotionValueEvent(heroProgress, 'change', (p) => {
+    const next = sceneWindows(p)
+    setWindows((prev) => (prev.ring === next.ring && prev.warp === next.warp && prev.exit === next.exit ? prev : next))
+  })
+  const ringActive = heroVisible && (!warmed || windows.ring)
+  const warpActive = heroVisible && (!warmed || windows.warp)
+  const exitActive = heroVisible && (!warmed || windows.exit)
 
   const revealed = useRevealed()
   // Wall-clock failsafe in case the loader's rAF timeline is throttled in a
@@ -234,17 +261,17 @@ export function Hero() {
           <>
             <SceneBoundary label="SonicRing">
               <Suspense fallback={null}>
-                <SonicRing progress={heroProgress} active={heroVisible} lowPower={heroLowPower} />
+                <SonicRing progress={heroProgress} active={ringActive} lowPower={heroLowPower} />
               </Suspense>
             </SceneBoundary>
             <SceneBoundary label="WarpField">
               <Suspense fallback={null}>
-                <WarpField progress={heroProgress} active={heroVisible} lowPower={heroLowPower} />
+                <WarpField progress={heroProgress} active={warpActive} lowPower={heroLowPower} />
               </Suspense>
             </SceneBoundary>
             <SceneBoundary label="SonicExitRing">
               <Suspense fallback={null}>
-                <SonicExitRing progress={heroProgress} active={heroVisible} lowPower={heroLowPower} />
+                <SonicExitRing progress={heroProgress} active={exitActive} lowPower={heroLowPower} />
               </Suspense>
             </SceneBoundary>
           </>

@@ -21,9 +21,11 @@ const TOTAL = 3
 let readyCount = 0
 let resolved = false
 const waiters: Array<() => void> = []
+const warmListeners = new Set<() => void>()
 
 export function signalHeroReady() {
   readyCount += 1
+  warmListeners.forEach((fn) => fn())
   if (!resolved && readyCount >= TOTAL) {
     resolved = true
     const fns = waiters.splice(0, waiters.length)
@@ -48,4 +50,16 @@ export function whenHeroReady(): Promise<void> {
       resolve()
     })
   })
+}
+
+// Live "have all three hero canvases really finished their warm-up frames"
+// flag, for useSyncExternalStore. Unlike whenHeroReady() there is no timeout:
+// the hero keeps every canvas rendering until this is true, so the warm-up
+// sweep always completes before any scene is allowed to idle.
+export const heroWarmed = () => readyCount >= TOTAL
+export function subscribeHeroWarm(fn: () => void) {
+  warmListeners.add(fn)
+  return () => {
+    warmListeners.delete(fn)
+  }
 }

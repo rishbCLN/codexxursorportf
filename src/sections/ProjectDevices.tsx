@@ -2,7 +2,7 @@ import { motion, useMotionValue, useSpring } from 'framer-motion'
 import { Check, Database, TerminalSquare, Zap } from 'lucide-react'
 import { useState } from 'react'
 import type { Project } from '../content'
-import { usePrefersReducedMotion } from '../lib/hooks'
+import { usePrefersReducedMotion, useReveal } from '../lib/hooks'
 
 function MeshScreen({ active }: { active: boolean }) {
   // A small mesh of peer nodes; edges pulse as messages hop between devices.
@@ -235,6 +235,10 @@ export function ProjectArt({ project }: { project: Project }) {
   const lift = useSpring(0, { stiffness: 95, damping: 24, mass: 0.7 })
   const isPhone = project.device === 'phone'
   const reduced = usePrefersReducedMotion()
+  // Arriving from above (scrolling back up) shows the device already in place
+  // instead of swinging it in at the top edge, out of step with the scroll.
+  const reveal = useReveal<HTMLDivElement>('0px 0px 250px 0px')
+  const stageRest = { opacity: 0, y: 190, rotateX: isPhone ? 32 : 22, rotateY: isPhone ? -94 : -78, scale: 0.82 }
 
   const resetDeviceMotion = () => {
     setHovered(false)
@@ -262,11 +266,11 @@ export function ProjectArt({ project }: { project: Project }) {
       transition={{ duration: 0.45 }}
     >
       <motion.div
+        ref={reveal.ref}
         className="device-motion-stage"
-        initial={reduced ? false : { opacity: 0, y: 190, rotateX: isPhone ? 32 : 22, rotateY: isPhone ? -94 : -78, scale: 0.82 }}
-        whileInView={{ opacity: 1, y: 0, rotateX: 0, rotateY: 0, scale: 1 }}
-        viewport={{ once: true, margin: '0px 0px 250px 0px' }}
-        transition={{
+        initial={reduced ? false : stageRest}
+        animate={reveal.shown ? { opacity: 1, y: 0, rotateX: 0, rotateY: 0, scale: 1 } : stageRest}
+        transition={reveal.instant ? { duration: 0 } : {
           opacity: { duration: 0.55, ease: 'easeOut' },
           rotateY: { type: 'spring', stiffness: 58, damping: 15, mass: 1.1 },
           rotateX: { type: 'spring', stiffness: 62, damping: 16, mass: 1 },

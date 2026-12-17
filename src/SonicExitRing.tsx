@@ -3,7 +3,7 @@ import { useWebGLResilience } from './useWebGLResilience'
 import { DevPerf } from './DevPerf'
 import { Environment, Lightformer, Preload } from '@react-three/drei'
 import { Suspense, useRef } from 'react'
-import { motion, useTransform, useMotionTemplate, cubicBezier } from 'framer-motion'
+import { motion, useTransform, cubicBezier } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { WarmupProbe } from './WarmupProbe'
@@ -111,11 +111,21 @@ export default function SonicExitRing({ progress, active = true, lowPower = fals
   // first appears, then resolving to fully sharp FAST + EARLY by SHARP (roughly
   // twice as quick as it used to take). It then keeps rushing in already crisp.
   const blur = useTransform(progress, [EXIT_BORN, SHARP], [15, 0], { clamp: true })
-  const filter = useMotionTemplate`blur(${blur}px)`
+  // No filter at all outside the focus pull: a resting blur(0px), or a 15px blur
+  // over an empty full-screen layer for most of the hero, still costs a filter
+  // pass every frame the page scrolls.
+  const filter = useTransform(() => {
+    const p = progress.get()
+    const b = blur.get()
+    return p < EXIT_BORN - 0.004 || b < 0.05 ? 'none' : `blur(${b}px)`
+  })
+  // Hidden until the gate is born. This also covers the frame the canvas last
+  // drew if its render loop was idled on a fast scroll back up.
+  const layerOpacity = useTransform(progress, [EXIT_BORN - 0.008, EXIT_BORN], [0, 1], { clamp: true })
   const { canvasKey, onCreated } = useWebGLResilience()
 
   return (
-    <motion.div className="hero-exit-canvas" style={{ filter }} aria-hidden="true">
+    <motion.div className="hero-exit-canvas" style={{ filter, opacity: layerOpacity }} aria-hidden="true">
       <Canvas
         // Size from layout (offsetWidth/Height), not the transformed box, and
         // skip scroll re-measures: a CSS scale or blur on a wrapper must never

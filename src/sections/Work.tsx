@@ -6,7 +6,7 @@ import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
 import { projects } from '../content'
 import type { Project as ProjectData } from '../content'
-import { usePrefersReducedMotion } from '../lib/hooks'
+import { usePrefersReducedMotion, useReveal } from '../lib/hooks'
 import { ease } from '../lib/motion'
 import { ProjectArt } from './ProjectDevices'
 
@@ -37,6 +37,7 @@ function Project({ project, position }: { project: ProjectData; position: number
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const infoY = useTransform(scrollYProgress, [0, 1], [70, -70])
   const indexY = useTransform(scrollYProgress, [0, 1], [-60, 60])
+  const reveal = useReveal<HTMLDivElement>()
 
   return (
     <article ref={ref} className={`project project-${position + 1}`}>
@@ -47,11 +48,11 @@ function Project({ project, position }: { project: ProjectData; position: number
         <ProjectArt project={project} />
       </div>
       <motion.div
+        ref={reveal.ref}
+        key={reveal.key}
         className="project-info"
         style={reduced ? undefined : { y: infoY }}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+        {...reveal.props}
       >
         <motion.div
           className="project-meta"

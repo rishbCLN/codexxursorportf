@@ -4,7 +4,7 @@ import { Braces } from 'lucide-react'
 import { useRef } from 'react'
 import { SectionTag } from '../components/SectionTag'
 import { about, manifesto } from '../content'
-import { usePrefersReducedMotion } from '../lib/hooks'
+import { usePrefersReducedMotion, useReveal } from '../lib/hooks'
 import { ease } from '../lib/motion'
 
 type Word = { text: string; accent?: 'serif' | 'gold' }
@@ -13,16 +13,15 @@ type Word = { text: string; accent?: 'serif' | 'gold' }
 // paragraph moves through the reading zone, so scroll speed becomes reading
 // speed. The facts below land as a quiet stagger once it has been read.
 export function Manifesto() {
+  const foot = useReveal<HTMLDivElement>()
   return (
     <section className="statement" id="about">
       <SectionTag index="01">Manifesto</SectionTag>
       <ManifestoCopy />
-      <div className="statement-foot">
+      <motion.div ref={foot.ref} key={foot.key} className="statement-foot" {...foot.props}>
         <motion.p
           className="statement-lede"
-          initial={{ opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+          variants={{ hidden: { opacity: 0, y: 28 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 1, ease: ease.out }}
         >
           {about.lede}
@@ -32,9 +31,7 @@ export function Manifesto() {
             <motion.div
               key={fact.label}
               className="statement-fact"
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+              variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0 } }}
               transition={{ duration: 0.9, ease: ease.out, delay: 0.1 + i * 0.08 }}
             >
               <dt>{fact.label}</dt>
@@ -45,14 +42,12 @@ export function Manifesto() {
         <motion.span
           className="statement-glyph"
           aria-hidden="true"
-          initial={{ opacity: 0, rotate: -90, scale: 0.6 }}
-          whileInView={{ opacity: 1, rotate: 0, scale: 1 }}
-          viewport={{ once: true }}
+          variants={{ hidden: { opacity: 0, rotate: -90, scale: 0.6 }, visible: { opacity: 1, rotate: 0, scale: 1 } }}
           transition={{ duration: 1.2, ease: ease.out, delay: 0.3 }}
         >
           <Braces size={40} strokeWidth={1} />
         </motion.span>
-      </div>
+      </motion.div>
     </section>
   )
 }

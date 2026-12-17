@@ -4,7 +4,7 @@ import { DevPerf } from './DevPerf'
 import { Environment, Lightformer, Preload } from '@react-three/drei'
 import { Suspense, useMemo, useRef } from 'react'
 import type { Ref } from 'react'
-import { useTransform, useVelocity, useSpring, cubicBezier } from 'framer-motion'
+import { motion, useTransform, useVelocity, useSpring, cubicBezier } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { TUNNEL, warpScrollTravel } from './warp'
@@ -287,8 +287,13 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
 
 export default function SonicRing({ progress, active = true, lowPower = false }: { progress: MotionValue<number>; active?: boolean; lowPower?: boolean }) {
   const { canvasKey, onCreated } = useWebGLResilience()
+  // The layer leaves with the dive: everything on it is spent by 0.975, and it
+  // is fully gone by the time the hero hands over to the manifesto. Tying the
+  // wrapper to progress also hides whatever frame the canvas last drew if its
+  // render loop is idled mid-sequence.
+  const layerOpacity = useTransform(progress, [0.975, 0.985], [1, 0], { clamp: true })
   return (
-    <div className="hero-ring-canvas" aria-hidden="true">
+    <motion.div className="hero-ring-canvas" aria-hidden="true" style={{ opacity: layerOpacity }}>
       <Canvas
         // Size from layout (offsetWidth/Height), not the transformed box, and
         // skip scroll re-measures: a CSS scale or blur on a wrapper must never
@@ -318,6 +323,6 @@ export default function SonicRing({ progress, active = true, lowPower = false }:
         </Suspense>
         <DevPerf />
       </Canvas>
-    </div>
+    </motion.div>
   )
 }

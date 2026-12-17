@@ -1,17 +1,14 @@
 import { motion } from 'framer-motion'
 import type { ReactNode } from 'react'
+import { useReveal } from '../lib/hooks'
 import { ease } from '../lib/motion'
 
 // The numbered chapter marker that opens every section: the number ticks in,
 // a hairline draws out, then the title rises.
 export function SectionTag({ index, children, className = '' }: { index: string; children: ReactNode; className?: string }) {
+  const reveal = useReveal<HTMLDivElement>('0px 0px -8% 0px')
   return (
-    <motion.div
-      className={`section-tag ${className}`}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
-    >
+    <motion.div ref={reveal.ref} key={reveal.key} className={`section-tag ${className}`} {...reveal.props}>
       <span className="section-tag-mask">
         <motion.span
           className="section-tag-index"

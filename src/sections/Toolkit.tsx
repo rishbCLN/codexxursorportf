@@ -1,5 +1,6 @@
 import { motion, useMotionValue } from 'framer-motion'
 import type { CSSProperties } from 'react'
+import { useReveal } from '../lib/hooks'
 import { ease } from '../lib/motion'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { SectionTag } from '../components/SectionTag'
@@ -17,6 +18,7 @@ export function Toolkit() {
   // is scroll-driven and there are no lobe "phases" and no tool tags — just one
   // continuous constellation that flows into the contact section.
   const accent = useMotionValue(TOOLKIT_CLUSTERS[0].accent) // static amber core
+  const index = useReveal<HTMLDListElement>('0px 0px -5% 0px')
 
   // Viewport gate: mount the orbiting-logos cortex once it comes near and keep
   // it mounted (idle when off-screen via `sceneVisible` → frameloop) so scrolling
@@ -55,10 +57,10 @@ export function Toolkit() {
         </div>
 
         <motion.dl
+          ref={index.ref}
+          key={index.key}
           className="toolkit-index"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '0px 0px -5% 0px' }}
+          {...index.props}
           variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.08, delayChildren: 0.2 } } }}
         >
           {TOOLKIT_CLUSTERS.map((cluster) => (
