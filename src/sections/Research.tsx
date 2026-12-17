@@ -5,7 +5,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 import type { ChangeEvent, CSSProperties } from 'react'
 import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
-import { ARCHIVE_ACCENTS, researchPapers } from '../content'
+import { ARCHIVE_ACCENTS, researchPapers, sections } from '../content'
 import { usePrefersReducedMotion } from '../lib/hooks'
 import { clamp01 } from '../lib/motion'
 import type { RenderedPdf } from '../pdfPages'
@@ -16,7 +16,7 @@ import { useSmoothed } from '../useSmoothed'
 const ResearchArchive = lazy(() => import('../ResearchArchive'))
 
 
-// 03 / Notes. A pinned reading room: glass slabs carry each note through a
+// Notes. A pinned reading room: glass slabs carry each note through a
 // WebGL scene as you scroll, the ledger tracks where you are, and the final
 // slab plunges into a gold horizon that hands off to the principles.
 export function Research() {
@@ -163,8 +163,8 @@ export function Research() {
               className="archive-head"
               style={{ opacity: domOpacity, y: headY }}
             >
-              <SectionTag index="03">Written inquiry</SectionTag>
-              <SplitWords as="h2" parts={['The reading', { text: 'room.', className: 'is-serif' }]} />
+              <SectionTag>{sections.research}</SectionTag>
+              <SplitWords as="h2" parts={['Project', { text: 'write-ups.', className: 'is-serif' }]} />
             </motion.div>
 
             <motion.div
@@ -185,11 +185,11 @@ export function Research() {
                 disabled={pdfStatus === 'loading'}
               >
                 <Plus size={14} />
-                {pdfStatus === 'loading' ? 'RENDERING…' : isPdf ? 'REPLACE PDF' : 'UPLOAD A PDF'}
+                {pdfStatus === 'loading' ? 'Opening' : isPdf ? 'Replace PDF' : 'Open a PDF'}
               </button>
               {isPdf && (
                 <button type="button" className="archive-upload-reset" onClick={resetToSamples}>
-                  RESET
+                  Back to notes
                 </button>
               )}
               {isPdf && <span className="archive-upload-name" title={pdf!.name}>{pdf!.name}.pdf</span>}
@@ -198,10 +198,10 @@ export function Research() {
 
             <motion.nav
               className="archive-ledger"
-              aria-label={isPdf ? 'PDF pages' : 'Research papers'}
+              aria-label={isPdf ? 'PDF pages' : 'Notes'}
               style={{ opacity: domOpacity, x: ledgerX }}
             >
-              <span className="archive-ledger-tag">{isPdf ? 'UPLOADED PAGES' : 'SELECTED NOTES'}</span>
+              <span className="archive-ledger-tag">{isPdf ? 'Pages' : sections.research}</span>
               {Array.from({ length: slideCount }).map((_, index) => (
                 <a
                   key={index}
@@ -210,7 +210,6 @@ export function Research() {
                   aria-current={activeIndex === index ? 'true' : undefined}
                   style={{ '--row-accent': accentAt(index) } as CSSProperties}
                 >
-                  <span>{String(index + 1).padStart(2, '0')}</span>
                   <strong>{isPdf ? `Page ${index + 1}` : researchPapers[index].title}</strong>
                 </a>
               ))}
@@ -233,12 +232,10 @@ export function Research() {
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <div className="archive-reader-meta">
-                      <span>UPLOAD</span>
-                      <span>PDF</span>
-                      <span>PAGE {activeIndex + 1} / {slideCount}</span>
+                      <span>Page {activeIndex + 1} of {slideCount}</span>
                     </div>
                     <h3 className="archive-reader-title">{pdf!.name}</h3>
-                    <p className="archive-reader-sub">Your document, cast onto glass. Scroll to move through the pages.</p>
+                    <p className="archive-reader-sub">Scroll to move through the pages.</p>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -250,9 +247,8 @@ export function Research() {
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <div className="archive-reader-meta">
-                      <span>{activePaper.id}</span>
                       <span>{activePaper.field}</span>
-                      <span>{activePaper.status} / {activePaper.year}</span>
+                      <span>{activePaper.year}</span>
                     </div>
                     <h3 className="archive-reader-title">{activePaper.title}</h3>
                     <p className="archive-reader-sub">{activePaper.subtitle}</p>
@@ -267,17 +263,17 @@ export function Research() {
               </AnimatePresence>
               <div className="archive-reader-nav">
                 <a href={`#research-entry-${Math.max(0, activeIndex - 1)}`} aria-label="Previous" className={activeIndex === 0 ? 'is-disabled' : ''}><ChevronLeft size={16} /></a>
-                <span>{String(activeIndex + 1).padStart(2, '0')} / {String(slideCount).padStart(2, '0')}</span>
+                <span>{activeIndex + 1} / {slideCount}</span>
                 <a href={`#research-entry-${Math.min(lastIndex, activeIndex + 1)}`} aria-label="Next" className={activeIndex === lastIndex ? 'is-disabled' : ''}><ChevronRight size={16} /></a>
               </div>
             </motion.div>
 
             <motion.div className="archive-scrollcue" aria-hidden="true" style={{ opacity: domOpacity }}>
-              <span>SCROLL TO TURN THE PAGES</span>
+              <span>Scroll to read</span>
             </motion.div>
           </motion.div>
 
-          {/* Golden laser horizon line bridging Section 03 and Section 04 */}
+          {/* Gold horizon line that hands off to the next section */}
           <motion.div
             className="archive-horizon-beam"
             style={{

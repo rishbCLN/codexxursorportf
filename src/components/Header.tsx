@@ -1,5 +1,4 @@
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ArrowUpRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { nav, site, socials } from '../content'
@@ -157,9 +156,7 @@ function MenuOverlay({ onClose }: { onClose: (restoreFocus?: boolean) => void })
               animate={{ y: '0%', transition: { duration: 0.95, ease: ease.out, delay: 0.34 + i * 0.065 } }}
               exit={{ y: '-110%', transition: { duration: 0.5, ease: ease.inOut, delay: i * 0.03 } }}
             >
-              <small>0{i + 1}</small>
               <span className="menu-link-text">{item.label}</span>
-              <ArrowUpRight aria-hidden="true" />
             </motion.a>
           </span>
         ))}
@@ -182,9 +179,7 @@ function MenuOverlay({ onClose }: { onClose: (restoreFocus?: boolean) => void })
               </a>
             ))}
         </div>
-        <span>
-          {site.location} · <LiveClock />
-        </span>
+        <span>{site.location}</span>
       </motion.div>
     </motion.div>
   )

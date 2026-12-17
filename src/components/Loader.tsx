@@ -1,9 +1,9 @@
 import gsap from 'gsap'
-import { Asterisk } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import cloudsUrl from '../assets/clouds.webp'
 import heroHandLeftUrl from '../assets/hero-hand-left.webp'
 import heroHandRightUrl from '../assets/hero-hand-right.webp'
+import { site } from '../content'
 import { whenHeroReady } from '../heroReady'
 import { lockScroll, unlockScroll } from '../lib/scroll'
 import { triggerReveal } from '../reveal'
@@ -34,29 +34,8 @@ function decodeImage(src: string): Promise<void> {
 // loading, then peel away independently to reveal the hero beneath.
 const LOADER_SLATS = 7
 
-// Founder / CEO / entrepreneur quotes shown on the loading screen. One is picked
-// at random on every load and rendered in the site's Instrument Serif italic
-// (see .loader-quote). Kept short (<=40 chars) so each lays out on one line, or
-// two at most on a narrow phone.
-const LOADER_QUOTES: { text: string; author: string }[] = [
-  { text: 'Stay hungry, stay foolish.', author: 'Steve Jobs' },
-  { text: 'Make something people want.', author: 'Paul Graham' },
-  { text: 'Ideas are easy. Implementation is hard.', author: 'Guy Kawasaki' },
-  { text: 'The biggest risk is not taking any risk.', author: 'Mark Zuckerberg' },
-  { text: 'Ideas are commodities. Execution is not.', author: 'Michael Dell' },
-  { text: 'Whatever you do, be different.', author: 'Anita Roddick' },
-  { text: 'Get big fast.', author: 'Jeff Bezos' },
-  { text: 'Done is better than perfect.', author: 'Sheryl Sandberg' },
-  { text: 'Chase the vision, not the money.', author: 'Tony Hsieh' },
-  { text: 'Culture eats strategy for breakfast.', author: 'Peter Drucker' },
-  { text: 'Only the paranoid survive.', author: 'Andy Grove' },
-  { text: 'Growth and comfort do not coexist.', author: 'Ginni Rometty' },
-]
-
 export function Loader() {
   const [visible, setVisible] = useState(true)
-  // Pick one quote for this page load and keep it stable for the loader's life.
-  const [quote] = useState(() => LOADER_QUOTES[Math.floor(Math.random() * LOADER_QUOTES.length)])
   const rootRef = useRef<HTMLDivElement>(null)
   const numRef = useRef<HTMLSpanElement>(null)
   const lineRef = useRef<HTMLSpanElement>(null)
@@ -85,15 +64,14 @@ export function Loader() {
   }, [])
 
   useEffect(() => {
-    // Handwritten quote entrance: the block rises in and the text "writes" itself
-    // on left-to-right, the attribution signing off a beat later — so the wait
-    // opens like a hand-penned note. This is a creative showcase, so it plays for
-    // everyone regardless of the OS reduced-motion setting.
+    // Name entrance: the block rises in and the name writes itself on left to
+    // right, the role following a beat later. It plays for everyone, whatever
+    // the reduced-motion setting, because it is short and does not move far.
     gsap.from('.loader-quote-inner', { opacity: 0, y: 26, duration: 1.0, ease: 'power3.out', delay: 0.3 })
     gsap.fromTo('.loader-quote-text', { clipPath: 'inset(0 100% -18% 0)' }, { clipPath: 'inset(0 0% -18% 0)', duration: 1.6, ease: 'power2.inOut', delay: 0.45 })
     gsap.from('.loader-quote-author', { opacity: 0, y: 12, duration: 0.7, ease: 'power2.out', delay: 1.3 })
 
-    // Snappy, reliable pacing: MIN ensures the quote and counter entrance read
+    // Snappy, reliable pacing: MIN ensures the name and counter entrance read
     // with deliberate luxury (~1.4s), but never strands the user.
     // MAX is a strict failsafe (3.5s) so no network hang or background tab delay can trap the site.
     const MIN = 1400
@@ -251,12 +229,12 @@ export function Loader() {
       <div className="loader-flash" aria-hidden="true" />
       <figure className="loader-quote">
         <div className="loader-quote-inner">
-          <p className="loader-quote-text">{quote.text}</p>
-          <figcaption className="loader-quote-author">&mdash; {quote.author}</figcaption>
+          <p className="loader-quote-text">{site.name}</p>
+          <figcaption className="loader-quote-author">{site.role}</figcaption>
         </div>
       </figure>
       <div className="loader-hud">
-        <div className="loader-mark"><Asterisk size={16} /> RK / 26</div>
+        <div className="loader-mark">{site.initials}</div>
         <div className="loader-status" ref={statusRef}>LOADING</div>
       </div>
       <div className="loader-counter"><span ref={numRef}>00</span><i>%</i></div>

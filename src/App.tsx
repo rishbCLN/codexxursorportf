@@ -4,10 +4,7 @@ import { useEffect } from 'react'
 import { Cursor } from './components/Cursor'
 import { Header } from './components/Header'
 import { Loader } from './components/Loader'
-import { Marquee } from './components/Marquee'
 import { PointerGlow } from './components/PointerGlow'
-import { ScrollHud } from './components/ScrollHud'
-import { marqueeWords } from './content'
 import { scrollToTarget, setLenis } from './lib/scroll'
 import { isRevealed, triggerReveal } from './reveal'
 import { Contact } from './sections/Contact'
@@ -93,14 +90,12 @@ function App() {
       <Loader />
       <Cursor />
       <PointerGlow />
-      <ScrollHud />
       <div className="grain" aria-hidden="true" />
       <motion.div className="progress" style={{ scaleX: progress }} aria-hidden="true" />
       <Header />
       <main id="top">
         <Hero />
         <Manifesto />
-        <Marquee words={marqueeWords} />
         <Work />
         <Research />
         <Principles />

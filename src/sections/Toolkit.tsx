@@ -6,12 +6,13 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
 import SceneBoundary from '../SceneBoundary'
+import { sections } from '../content'
 import { TOOLKIT_CLUSTERS } from '../toolkitData'
 import { useLatchedScene } from '../useNearViewport'
 
 const ToolkitCortex = lazy(() => import('../ToolkitCortex'))
 
-// 05 / Toolkit. Every tool logo orbits a glass core; the cursor pushes the
+// Toolkit. Every tool logo orbits a glass core; the cursor pushes the
 // orbit aside on desktop.
 export function Toolkit() {
   // A single ambient orbit of every tool logo around the glass "mind". Nothing
@@ -52,8 +53,8 @@ export function Toolkit() {
         )}
 
         <div className="toolkit-head">
-          <SectionTag index="05">Toolkit</SectionTag>
-          <SplitWords as="h2" parts={['Tools, chosen', { text: 'with intention.', className: 'is-serif' }]} />
+          <SectionTag>{sections.toolkit}</SectionTag>
+          <SplitWords as="h2" parts={['What I', { text: 'work with.', className: 'is-serif' }]} />
         </div>
 
         <motion.dl
@@ -65,17 +66,14 @@ export function Toolkit() {
         >
           {TOOLKIT_CLUSTERS.map((cluster) => (
             <motion.div
-              key={cluster.code}
+              key={cluster.name}
               className="toolkit-index-group"
               style={{ '--cluster': cluster.accent } as CSSProperties}
               variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}
               transition={{ duration: 0.9, ease: ease.out }}
             >
-              <dt>
-                <span>{cluster.code}</span>
-                {cluster.name}
-              </dt>
-              <dd>{cluster.items.map((tool) => tool.name).join(' · ')}</dd>
+              <dt>{cluster.name}</dt>
+              <dd>{cluster.items.map((tool) => tool.name).join(', ')}</dd>
             </motion.div>
           ))}
         </motion.dl>

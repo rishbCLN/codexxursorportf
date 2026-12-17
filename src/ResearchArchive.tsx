@@ -28,7 +28,6 @@ export type ArchivePaper = {
   subtitle: string
   field: string
   year: string
-  status: string
   accent: string
   abstract: string
   keywords: string[]
@@ -108,9 +107,9 @@ function drawPaper(canvas: HTMLCanvasElement, paper: ArchivePaper) {
   ctx.font = '500 24px "DM Mono", monospace'
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
-  ctx.fillText(paper.id, M, 150)
+  ctx.fillText(paper.field.toUpperCase(), M, 150)
   ctx.textAlign = 'right'
-  ctx.fillText(paper.status, W - M, 150)
+  ctx.fillText(paper.year, W - M, 150)
   ctx.textAlign = 'left'
 
   ctx.strokeStyle = 'rgba(71,48,31,0.32)'
@@ -141,24 +140,13 @@ function drawPaper(canvas: HTMLCanvasElement, paper: ArchivePaper) {
   ctx.fillRect(M, y, 132, 6)
   y += 66
 
-  ctx.fillStyle = faint
-  ctx.font = '500 21px "DM Mono", monospace'
-  ctx.fillText('ABSTRACT', M, y)
-  y += 50
+  y += 4
   ctx.fillStyle = '#3a2a1a'
   ctx.font = '400 37px "Instrument Serif", Georgia, serif'
   for (const l of wrapLines(ctx, paper.abstract, inner)) {
     ctx.fillText(l, M, y)
     y += 52
   }
-
-  ctx.fillStyle = faint
-  ctx.font = '500 22px "DM Mono", monospace'
-  ctx.textAlign = 'left'
-  ctx.fillText(paper.field, M, H - 96)
-  ctx.textAlign = 'right'
-  ctx.fillText(paper.year, W - M, H - 96)
-  ctx.textAlign = 'left'
 
   ctx.strokeStyle = 'rgba(71,48,31,0.32)'
   ctx.beginPath()
@@ -169,12 +157,12 @@ function drawPaper(canvas: HTMLCanvasElement, paper: ArchivePaper) {
   ctx.font = '500 18px "DM Mono", monospace'
   let kx = M
   for (const kw of paper.keywords) {
-    const w = ctx.measureText(kw).width + 30
+    const w = ctx.measureText(kw.toUpperCase()).width + 30
     ctx.strokeStyle = 'rgba(96,77,60,0.55)'
     ctx.lineWidth = 1.4
     ctx.strokeRect(kx, H - 54, w, 36)
     ctx.fillStyle = '#6b573e'
-    ctx.fillText(kw, kx + 15, H - 30)
+    ctx.fillText(kw.toUpperCase(), kx + 15, H - 30)
     kx += w + 13
   }
 }

@@ -11,15 +11,13 @@ export type ToolkitTool = {
 
 export type ToolkitCluster = {
   name: string
-  code: string
   accent: string
   items: ToolkitTool[]
 }
 
 export const TOOLKIT_CLUSTERS: ToolkitCluster[] = [
   {
-    name: 'LANGUAGES',
-    code: 'LN',
+    name: 'Languages',
     accent: '#e7b65c',
     items: [
       { name: 'TypeScript', si: 'siTypescript' },
@@ -31,34 +29,31 @@ export const TOOLKIT_CLUSTERS: ToolkitCluster[] = [
     ],
   },
   {
-    name: 'INTERFACE',
-    code: 'UI',
+    name: 'Front end',
     accent: '#ff7ac2',
     items: [
       { name: 'React', si: 'siReact' },
       { name: 'Next.js', si: 'siNextdotjs' },
       { name: 'Flutter', si: 'siFlutter' },
       { name: 'Tailwind', si: 'siTailwindcss' },
-      { name: 'HTML5', si: 'siHtml5' },
+      { name: 'HTML', si: 'siHtml5' },
       { name: 'Figma', si: 'siFigma' },
     ],
   },
   {
-    name: 'WEB & 3D',
-    code: 'WX',
+    name: '3D and motion',
     accent: '#6df7ff',
     items: [
       { name: 'Three.js', si: 'siThreedotjs' },
       { name: 'WebGL', si: 'siWebgl' },
       { name: 'GSAP', si: 'siGreensock' },
-      { name: 'Framer', si: 'siFramer' },
+      { name: 'Framer Motion', si: 'siFramer' },
       { name: 'Vite', si: 'siVite' },
       { name: 'Sass', si: 'siSass' },
     ],
   },
   {
-    name: 'SYSTEMS',
-    code: 'SY',
+    name: 'Back end',
     accent: '#b8a0ff',
     items: [
       { name: 'Node.js', si: 'siNodedotjs' },

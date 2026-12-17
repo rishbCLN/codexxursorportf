@@ -2,11 +2,10 @@ import { motion, useInView, useMotionValue, useMotionValueEvent } from 'framer-m
 import type { Variants } from 'framer-motion'
 import { ArrowUpRight, Check, Copy, Github, Linkedin, Mail } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { LiveClock } from '../components/LiveClock'
 import { Magnetic } from '../components/Magnetic'
 import { RollText } from '../components/RollText'
 import { SectionTag } from '../components/SectionTag'
-import { site, socials } from '../content'
+import { sections, site, socials } from '../content'
 import { usePrefersReducedMotion } from '../lib/hooks'
 import { EASE_OUT } from '../lib/motion'
 import SceneBoundary from '../SceneBoundary'
@@ -59,7 +58,7 @@ const footItem: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: CONTACT_EASE } },
 }
 
-// 06 / Contact. The closing title rhymes with the hero's, the channels float
+// Contact. The closing title rhymes with the hero's, the channels float
 // as glass prisms you can hover and click, and the footer lands as one stagger.
 export function Contact() {
   const ref = useRef<HTMLElement>(null)
@@ -115,16 +114,16 @@ export function Contact() {
   return (
     <section className="contact" id="contact" ref={ref}>
       <div className="contact-inner">
-        <SectionTag index="06">Start a project</SectionTag>
-        <h2 className="contact-title" aria-label="Have an idea that shouldn't be possible?">
+        <SectionTag>{sections.contact}</SectionTag>
+        <h2 className="contact-title" aria-label="Have a project in mind? Let's talk.">
           <span className="contact-line" aria-hidden="true">
-            <motion.span variants={contactMask} custom={0} initial={reduced ? false : 'hidden'} animate={reduced ? 'show' : inView ? 'show' : 'hidden'}>HAVE AN IDEA</motion.span>
+            <motion.span variants={contactMask} custom={0} initial={reduced ? false : 'hidden'} animate={reduced ? 'show' : inView ? 'show' : 'hidden'}>HAVE A PROJECT</motion.span>
           </span>
           <span className="contact-line" aria-hidden="true">
-            <motion.span variants={contactMaskGlow} custom={1} initial={reduced ? false : 'hidden'} animate={reduced ? 'show' : inView ? 'show' : 'hidden'}>THAT <i>SHOULDN&rsquo;T</i></motion.span>
+            <motion.span variants={contactMaskGlow} custom={1} initial={reduced ? false : 'hidden'} animate={reduced ? 'show' : inView ? 'show' : 'hidden'}>IN <i>mind</i>?</motion.span>
           </span>
           <span className="contact-line" aria-hidden="true">
-            <motion.span variants={contactMask} custom={2} initial={reduced ? false : 'hidden'} animate={reduced ? 'show' : inView ? 'show' : 'hidden'}>BE POSSIBLE?</motion.span>
+            <motion.span variants={contactMask} custom={2} initial={reduced ? false : 'hidden'} animate={reduced ? 'show' : inView ? 'show' : 'hidden'}>LET&rsquo;S TALK.</motion.span>
           </span>
         </h2>
 
@@ -134,7 +133,7 @@ export function Contact() {
           animate={inView ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.8, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
-          Pick a channel. {socials.length === 3 ? 'Three' : 'Two'} ways to reach me directly.
+          Email is the fastest way to reach me.
         </motion.p>
 
         <div className="contact-stage" ref={stageRef}>
@@ -198,8 +197,8 @@ export function Contact() {
         </motion.div>
 
         <motion.footer variants={footItem}>
-          <a href="#top" className="footer-mark" data-cursor="Top">{site.initials}<sup>{String(site.year).slice(-2)}</sup></a>
-          <p>{site.role} · CSE @ VIT<br />{site.location} / working remotely</p>
+          <a href="#top" className="footer-mark" data-cursor="Top">{site.initials}</a>
+          <p>{site.role}<br />{site.location}</p>
           <div className="socials">
             {socials.map((link) => {
               const Icon = link.label === 'GitHub' ? Github : link.label === 'LinkedIn' ? Linkedin : Mail
@@ -219,9 +218,7 @@ export function Contact() {
         </motion.footer>
 
         <motion.div className="contact-utility" variants={footItem}>
-          <LiveClock />
           <span>&copy; {site.year} {site.name}</span>
-          <span>Built with React, Three.js &amp; Framer Motion</span>
         </motion.div>
       </motion.div>
     </section>

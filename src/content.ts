@@ -6,26 +6,30 @@ export const site = {
   name: 'Rishabh Kumar',
   initials: 'RK',
   role: 'Creative developer',
-  shortBio: 'Creative developer and CSE student in India, designing and engineering expressive, high-performance work for the web.',
+  shortBio: 'Creative developer and computer science student in Vellore, India.',
   location: 'Vellore, India',
-  coords: ['12.9692° N', '79.1559° E'] as const,
   timeZone: 'Asia/Kolkata',
   timeZoneLabel: 'IST',
   email: 'rishabh.kumar2024@vitstudent.ac.in',
   github: 'https://github.com/rishbCLN',
   // TODO: add your LinkedIn profile URL. Left empty, every LinkedIn link stays hidden.
   linkedin: '',
-  availability: 'Open to internships & freelance',
+  availability: 'Open to internships and freelance',
   year: new Date().getFullYear(),
 }
 
-export const nav = [
-  { label: 'About', href: '#about' },
-  { label: 'Work', href: '#work' },
-  { label: 'Notes', href: '#research' },
-  { label: 'Toolkit', href: '#toolkit' },
-  { label: 'Contact', href: '#contact' },
-]
+// The page in order. Section labels and the menu both read from this list,
+// so the two can never drift apart.
+export const sections = {
+  about: 'About',
+  work: 'Work',
+  research: 'Notes',
+  principles: 'Approach',
+  toolkit: 'Toolkit',
+  contact: 'Contact',
+} as const
+
+export const nav = (Object.keys(sections) as (keyof typeof sections)[]).map((id) => ({ label: sections[id], href: `#${id}` }))
 
 export const socials = [
   { label: 'GitHub', href: site.github },
@@ -33,144 +37,117 @@ export const socials = [
   { label: 'Email', href: `mailto:${site.email}` },
 ].filter((link) => link.href)
 
+// `highlight` is the one fact worth knowing before opening the repo.
 export const projects = [
   {
-    index: '01',
+    id: 'mesh',
     title: 'MESH\nALERT',
-    type: 'DISASTER TECH / MOBILE',
+    type: 'Mobile app',
     year: '2026',
-    description: 'An offline mesh communication app for disaster zones — devices relay messages peer-to-peer with no internet, then sync survivors to a live rescue map the moment any node reconnects.',
-    tags: ['FLUTTER', 'DART', 'MESH'],
+    description: 'An offline messaging app for disaster zones. Phones pass messages to each other without internet, and everything syncs to a live rescue map once any phone reconnects.',
+    tags: ['Flutter', 'Dart', 'Mesh networking'],
     theme: 'mesh',
     device: 'phone',
-    platform: 'ANDROID / OFFLINE MESH',
-    result: 'COMPANION LIVE MAP',
+    platform: 'Android',
+    highlight: 'Live rescue map',
     repo: 'https://github.com/rishbCLN/mesh_net',
   },
   {
-    index: '02',
+    id: 'civic',
     title: 'CIVIC\nLEDGER',
-    type: 'WEB3 / CIVIC TECH',
+    type: 'Web app',
     year: '2025',
-    description: 'A civic-accountability dApp that records public infrastructure issues as append-only, cryptographically verifiable events — evidence on IPFS, history on-chain, nothing silently edited.',
-    tags: ['REACT', 'SOLIDITY', 'IPFS'],
+    description: 'A tracker for broken public infrastructure. Every update is saved as a new record that cannot be edited later: photos go to IPFS and the history is kept on Ethereum.',
+    tags: ['React', 'Solidity', 'IPFS'],
     theme: 'civic',
     device: 'laptop',
-    platform: 'WEB / ETHEREUM SEPOLIA',
-    result: 'LIVE ON SEPOLIA',
+    platform: 'Web',
+    highlight: 'Deployed on Sepolia',
     repo: 'https://github.com/rishbCLN/civic-issue-reporting',
   },
   {
-    index: '03',
+    id: 'toolkit',
     title: 'ZERO-DEP\nTOOLKIT',
-    type: 'OPEN SOURCE / CLI',
+    type: 'Developer tools',
     year: '2026',
-    description: 'A growing suite of genuinely zero-dependency Node.js developer tools — a Pomodoro timer, snippet vault, JSON viewer, mock API, port killer, and more — each installable and auditable in seconds.',
-    tags: ['NODE.JS', 'CLI', 'ZERO-DEPS'],
+    description: 'Small Node.js command-line tools with no dependencies: a Pomodoro timer, a snippet manager, a JSON viewer, a mock API server and a port killer.',
+    tags: ['Node.js', 'CLI'],
     theme: 'cli',
     device: 'laptop',
-    platform: 'TERMINAL / NPM',
-    result: '10+ OPEN-SOURCE TOOLS',
+    platform: 'Terminal',
+    highlight: 'Five tools so far',
     repo: 'https://github.com/rishbCLN?tab=repositories',
   },
 ]
 
+// Write-ups shown in the Notes section. Each one is drawn onto a glass page in
+// the 3D scene, so keep titles short.
 export const researchPapers = [
   {
-    id: 'NOTE-01',
-    title: 'MESSAGES WITHOUT A NETWORK',
-    subtitle: 'Store-and-forward relay for phones cut off from the internet',
-    field: 'OFFLINE-FIRST SYSTEMS',
+    id: 'mesh',
+    title: 'Messaging without a network',
+    subtitle: 'How phones relay messages when the towers are down',
+    field: 'Offline-first',
     year: '2026',
-    status: 'BUILD NOTES',
     accent: '#e7b65c',
-    figure: 'mesh',
-    abstract: 'Notes from building MeshAlert: when the towers are down, phones can still see each other over local radios. Each device carries messages a few hops further and syncs to a rescue map the instant any node touches the internet again.',
-    quote: 'Connectivity is not binary. A dead network still has neighbours one hop away.',
-    note: 'Working through the hard parts in the open — deduplicating messages that arrive by several paths, ageing out stale packets, and keeping the relay honest when devices join and leave the mesh constantly.',
-    keywords: ['MESH', 'OFFLINE-FIRST', 'FLUTTER'],
+    abstract: 'Phones can still reach each other over short-range radio when there is no signal. In MeshAlert each phone carries messages a few hops further, drops duplicates that arrive by more than one route, and uploads everything once any phone gets back online.',
+    keywords: ['Mesh', 'Offline-first', 'Flutter'],
   },
   {
-    id: 'NOTE-02',
-    title: 'HISTORY YOU CANNOT QUIETLY EDIT',
-    subtitle: 'Recording civic issues as append-only, verifiable events',
-    field: 'ON-CHAIN PROVENANCE',
+    id: 'civic',
+    title: 'Records that cannot be edited',
+    subtitle: 'Keeping an honest history of civic issues',
+    field: 'Blockchain',
     year: '2025',
-    status: 'PROJECT WRITE-UP',
     accent: '#ff64bc',
-    figure: 'archive',
-    abstract: 'Notes from CivicLedger: a public-infrastructure tracker where every status change is a new immutable event. Evidence lives on IPFS, the trail lives on-chain, and nothing gets silently rewritten after the fact.',
-    quote: 'Trust is cheap to claim and expensive to prove. Provenance flips that.',
-    note: 'Learning where a blockchain actually earns its keep — cost per event on Sepolia, keeping large evidence off-chain via content addressing, and designing an interface that treats an audit trail as the main feature, not a footnote.',
-    keywords: ['SOLIDITY', 'IPFS', 'ACCOUNTABILITY'],
+    abstract: 'CivicLedger saves every status change as a new event instead of overwriting the old one. Photos are stored on IPFS and only their hashes go on chain, which keeps each update cheap while the full history stays checkable.',
+    keywords: ['Solidity', 'IPFS'],
   },
   {
-    id: 'NOTE-03',
-    title: 'THE CASE FOR ZERO DEPENDENCIES',
-    subtitle: 'Building small Node tools you can actually read end to end',
-    field: 'DEVELOPER TOOLING',
+    id: 'toolkit',
+    title: 'Tools with no dependencies',
+    subtitle: 'Small command-line tools you can read end to end',
+    field: 'Developer tools',
     year: '2026',
-    status: 'ONGOING',
     accent: '#6df7ff',
-    figure: 'type',
-    abstract: 'Notes behind a growing set of zero-dependency CLI tools — a Pomodoro timer, snippet vault, JSON viewer, mock API, port killer. Each one installs in seconds and has a dependency tree you can audit over a coffee.',
-    quote: 'Every dependency is a stranger you invite into your users\u2019 machines.',
-    note: 'A practical exercise in restraint: reaching for the standard library first, keeping install size and supply-chain surface near zero, and treating a short, legible codebase as a feature rather than a limitation.',
-    keywords: ['NODE.JS', 'CLI', 'ZERO-DEPS'],
+    abstract: 'Each tool in the set uses only the Node.js standard library. That keeps installs fast, leaves nothing third-party to audit, and keeps every tool short enough to read in one sitting.',
+    keywords: ['Node.js', 'CLI'],
   },
   {
-    id: 'NOTE-04',
-    title: 'SPENDING FRAMES WHERE THEY SHOW',
-    subtitle: 'Keeping an expressive site fast on the phone in your hand',
-    field: 'WEB PERFORMANCE',
+    id: 'performance',
+    title: 'Keeping 3D fast on phones',
+    subtitle: 'Notes from building this site',
+    field: 'Web performance',
     year: '2026',
-    status: 'BUILD LOG',
     accent: '#ffad42',
-    figure: 'field',
-    abstract: 'Notes from building this portfolio: WebGL, scroll choreography, and motion are only worth it if they hold up on a mid-range phone. The goal is spending the compute budget where people can actually perceive it.',
-    quote: 'The frame nobody notices is the cheapest frame you will ever render.',
-    note: 'Chasing a smooth result on real hardware — deferring heavy scenes until they enter view, respecting reduced-motion and low-power hints, and cutting work the eye will never resolve.',
-    keywords: ['WEBGL', 'R3F', 'PERFORMANCE'],
-  },
-  {
-    id: 'NOTE-05',
-    title: 'LEARNING IN PUBLIC',
-    subtitle: 'Notes from a CSE student building to understand',
-    field: 'FUNDAMENTALS',
-    year: '2025',
-    status: 'LEARNING LOG',
-    accent: '#b8a0ff',
-    figure: 'attention',
-    abstract: 'A running log of the fundamentals under the projects — data structures, networking, and the parts of distributed systems that only click once you break something and have to fix it yourself.',
-    quote: 'You do not really know a concept until a bug forces you to argue with it.',
-    note: 'Writing things down as I learn them, keeping the rough edges visible instead of pretending the path was straight. The mistakes are usually the most useful part of the note.',
-    keywords: ['DSA', 'NETWORKING', 'SELF-TAUGHT'],
+    abstract: 'Every 3D scene on this site loads only when it is about to be seen and stops drawing once it scrolls away. Lower-powered devices get a lighter version, and reduced-motion settings are respected throughout.',
+    keywords: ['WebGL', 'React Three Fiber'],
   },
 ]
 
 export const principles = [
   {
-    number: '01',
-    title: 'MOTION IS\nINFORMATION',
-    body: 'Animation is not decoration. It explains hierarchy, establishes causality, and gives interfaces a physical logic people can understand.',
+    id: 'motion',
+    title: 'MOTION\nEXPLAINS',
+    body: 'Animation shows where things come from and what changed. If it does neither, it goes.',
     accent: 'acid',
   },
   {
-    number: '02',
-    title: 'SPEED IS\nA FEATURE',
-    body: 'Visual ambition means nothing if the work cannot move at sixty frames per second on the device already in someone’s hand.',
+    id: 'speed',
+    title: 'FAST ON\nANY DEVICE',
+    body: 'Heavy scenes load only when they are needed, and every page respects reduced-motion settings.',
     accent: 'cyan',
   },
   {
-    number: '03',
-    title: 'SYSTEMS CREATE\nFREEDOM',
-    body: 'Strong constraints make room for surprise. Every expressive moment should emerge from a coherent and maintainable foundation.',
+    id: 'system',
+    title: 'ONE\nSYSTEM',
+    body: 'Shared rules for type, spacing and timing keep a project consistent as it grows.',
     accent: 'pink',
   },
   {
-    number: '04',
-    title: 'DETAILS CARRY\nTHE IDEA',
-    body: 'The final ten percent is where a digital product gains character: rhythm, sound, easing, copy, focus states, and edge cases.',
+    id: 'details',
+    title: 'THE SMALL\nTHINGS',
+    body: 'Focus states, loading states, empty states and copy get the same care as the first screen.',
     accent: 'orange',
   },
 ]
@@ -178,28 +155,25 @@ export const principles = [
 export type Project = (typeof projects)[number]
 export type ResearchPaper = (typeof researchPapers)[number]
 
-// 01 / About. Each run is read word by word as it scrolls through the
+// About. The paragraph is read word by word as it scrolls through the
 // viewport; `accent` styles a run in the serif italic or the gold signal.
 export const manifesto: { text: string; accent?: 'serif' | 'gold' }[] = [
-  { text: 'I build' },
-  { text: 'from first principles', accent: 'gold' },
-  { text: 'to learn how systems really work, then shape them into things that feel' },
-  { text: 'inevitable,', accent: 'serif' },
-  { text: 'not familiar.' },
+  { text: 'I take a product' },
+  { text: 'from the first sketch', accent: 'gold' },
+  { text: 'to the code that ships, and I care most about how it' },
+  { text: 'moves', accent: 'serif' },
+  { text: 'and how fast it feels.' },
 ]
 
 export const about = {
-  lede: 'Working where engineering meets design: expressive, high-performance work for screens of every size, from WebGL scenes to offline-first mobile apps.',
+  lede: 'I study computer science at VIT. Most of my work is front end and 3D for the web, with mobile and blockchain projects along the way.',
   facts: [
     { label: 'Based in', value: 'Vellore, India' },
     { label: 'Studying', value: 'B.Tech CSE, VIT' },
-    { label: 'Focus', value: 'Web, WebGL, mobile' },
-    { label: 'Status', value: 'Open to internships' },
+    { label: 'Focus', value: 'Web, 3D, mobile' },
+    { label: 'Available for', value: 'Internships, freelance' },
   ],
 }
-
-// Words that loop through the velocity marquee between sections.
-export const marqueeWords = ['Selected work', 'Systems', 'Motion', 'WebGL', 'Mobile', 'Open source']
 
 // Accent palette for uploaded PDF pages in the reading room.
 export const ARCHIVE_ACCENTS = ['#e7b65c', '#ff64bc', '#6df7ff', '#ffad42', '#b8a0ff']

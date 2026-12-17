@@ -22,7 +22,7 @@ function MeshScreen({ active }: { active: boolean }) {
       <div className="app-status"><span>MESHALERT</span><span className="ms-offline"><i /> OFFLINE MESH</span></div>
 
       <div className="ms-head">
-        <span>NO INTERNET · PEER RELAY</span>
+        <span>NO INTERNET</span>
         <strong>5 DEVICES LINKED</strong>
       </div>
 
@@ -72,9 +72,9 @@ function MeshScreen({ active }: { active: boolean }) {
 
 function CivicScreen({ active }: { active: boolean }) {
   const timeline = [
-    ['REPORTED', 'Pothole flagged with photo evidence', '0xa1f… → IPFS'],
-    ['VERIFIED', 'Community confirmed on-chain', 'block 6,421,908'],
-    ['FUNDED', 'Transparent repair donation', '0.42 ETH'],
+    ['REPORTED', 'Photo added by a resident', 'Saved to IPFS'],
+    ['VERIFIED', 'Confirmed by three residents', 'Recorded on chain'],
+    ['ASSIGNED', 'Sent to the city works team', 'Awaiting repair'],
   ]
   return (
     <div className="app-scene app-civic">
@@ -87,9 +87,9 @@ function CivicScreen({ active }: { active: boolean }) {
 
       <div className="cv-body">
         <div className="cv-issue">
-          <span className="cv-tag">ISSUE #0247 · APPEND-ONLY</span>
+          <span className="cv-tag">ISSUE 247</span>
           <h4>BROKEN STREETLIGHT</h4>
-          <p>Every status update is written as a new immutable event — evidence on IPFS, history verifiable on Ethereum Sepolia.</p>
+          <p>Reported near the north gate. Each update is saved as a new record and the photo is stored on IPFS.</p>
           <span className="cv-cid">CID bafybeih…q4k2</span>
         </div>
 
@@ -113,21 +113,21 @@ function CivicScreen({ active }: { active: boolean }) {
         </div>
       </div>
 
-      <div className="cv-foot"><span>PROOF OVER TRUST</span><span className="cv-verify"><Database size={12} /> VERIFIED ON-CHAIN</span></div>
+      <div className="cv-foot"><span>ETHEREUM SEPOLIA</span><span className="cv-verify"><Database size={12} /> VERIFIED ON CHAIN</span></div>
     </div>
   )
 }
 
 function CliScreen({ active }: { active: boolean }) {
   const lines: { prompt?: boolean; text: string; muted?: boolean }[] = [
-    { prompt: true, text: 'npx pomo start --deep-work' },
-    { text: '◷ 25:00 focus · streak 6 days · 0 deps', muted: true },
+    { prompt: true, text: 'pomo start' },
+    { text: '25:00 focus session started', muted: true },
     { prompt: true, text: 'jsonpeek package.json .scripts.build' },
     { text: '"tsc -b && vite build"', muted: true },
     { prompt: true, text: 'portkill 3000' },
-    { text: '✓ freed :3000 (node 41822)', muted: true },
+    { text: 'Port 3000 is free', muted: true },
     { prompt: true, text: 'snipvault add "flex-center"' },
-    { text: '✓ saved · fuzzy-searchable · offline', muted: true },
+    { text: 'Snippet saved', muted: true },
   ]
   return (
     <div className="app-scene app-cli">
@@ -135,7 +135,7 @@ function CliScreen({ active }: { active: boolean }) {
       <header className="cli-bar">
         <span className="cli-dots" aria-hidden="true"><i /><i /><i /></span>
         <span className="cli-title"><TerminalSquare size={12} /> zero-dep toolkit</span>
-        <span className="cli-badge">0 DEPENDENCIES</span>
+        <span className="cli-badge">NODE.JS</span>
       </header>
 
       <div className="cli-body">
@@ -159,7 +159,7 @@ function CliScreen({ active }: { active: boolean }) {
         />
       </div>
 
-      <div className="cli-foot"><span>INSTALL &amp; AUDIT IN SECONDS</span><span className="cli-count">10+ TOOLS ON NPM</span></div>
+      <div className="cli-foot"><span>STANDARD LIBRARY ONLY</span><span className="cli-count">0 DEPENDENCIES</span></div>
     </div>
   )
 }

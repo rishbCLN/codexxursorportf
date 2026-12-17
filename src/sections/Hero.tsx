@@ -5,7 +5,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExtern
 import type { MutableRefObject } from 'react'
 import heroHandLeftUrl from '../assets/hero-hand-left.webp'
 import heroHandRightUrl from '../assets/hero-hand-right.webp'
-import { LiveClock } from '../components/LiveClock'
 import { Magnetic } from '../components/Magnetic'
 import { RollText } from '../components/RollText'
 import { site } from '../content'
@@ -92,9 +91,9 @@ const heroChar: Variants = {
 }
 
 const TITLE: { text: string; serif?: boolean }[] = [
-  { text: 'Building digital' },
-  { text: 'systems' },
-  { text: 'for the unreal.', serif: true },
+  { text: 'I design' },
+  { text: 'and build' },
+  { text: 'for the web.', serif: true },
 ]
 
 function HeroTitle({ shown, progress, reduced }: { shown: boolean; progress: MotionValue<number>; reduced: boolean }) {
@@ -226,11 +225,6 @@ export function Hero() {
             <motion.p className="hero-intro" variants={heroFade} custom={0} initial="hidden" animate={heroShown ? 'show' : 'hidden'}>
               {site.shortBio}
             </motion.p>
-            <motion.div className="hero-corner" aria-hidden="true" variants={heroFade} custom={1} initial="hidden" animate={heroShown ? 'show' : 'hidden'}>
-              <span>{site.coords[0]}</span>
-              <span>{site.coords[1]}</span>
-              <LiveClock />
-            </motion.div>
           </motion.div>
 
           <HeroTitle shown={heroShown} progress={heroProgress} reduced={reduced} />
@@ -244,11 +238,8 @@ export function Hero() {
                   <ArrowUpRight aria-hidden="true" />
                 </a>
               </Magnetic>
-              <span className="hero-avail">
-                <i aria-hidden="true" /> {site.availability}
-              </span>
             </motion.div>
-            <motion.a className="hero-scroll" href="#about" aria-label="Scroll to explore" style={{ opacity: cueOpacity }}>
+            <motion.a className="hero-scroll" href="#about" aria-label="Scroll down" style={{ opacity: cueOpacity }}>
               <span>Scroll</span>
               <i aria-hidden="true">
                 <b />

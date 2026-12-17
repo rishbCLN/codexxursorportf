@@ -1,22 +1,21 @@
 import { motion, useScroll, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
-import { Braces } from 'lucide-react'
 import { useRef } from 'react'
 import { SectionTag } from '../components/SectionTag'
-import { about, manifesto } from '../content'
+import { about, manifesto, sections } from '../content'
 import { usePrefersReducedMotion, useReveal } from '../lib/hooks'
 import { ease } from '../lib/motion'
 
 type Word = { text: string; accent?: 'serif' | 'gold' }
 
-// 01 / About. The manifesto is read, not watched: each word lights up as the
+// About. The manifesto is read, not watched: each word lights up as the
 // paragraph moves through the reading zone, so scroll speed becomes reading
 // speed. The facts below land as a quiet stagger once it has been read.
 export function Manifesto() {
   const foot = useReveal<HTMLDivElement>()
   return (
     <section className="statement" id="about">
-      <SectionTag index="01">Manifesto</SectionTag>
+      <SectionTag>{sections.about}</SectionTag>
       <ManifestoCopy />
       <motion.div ref={foot.ref} key={foot.key} className="statement-foot" {...foot.props}>
         <motion.p
@@ -39,14 +38,6 @@ export function Manifesto() {
             </motion.div>
           ))}
         </dl>
-        <motion.span
-          className="statement-glyph"
-          aria-hidden="true"
-          variants={{ hidden: { opacity: 0, rotate: -90, scale: 0.6 }, visible: { opacity: 1, rotate: 0, scale: 1 } }}
-          transition={{ duration: 1.2, ease: ease.out, delay: 0.3 }}
-        >
-          <Braces size={40} strokeWidth={1} />
-        </motion.span>
       </motion.div>
     </section>
   )

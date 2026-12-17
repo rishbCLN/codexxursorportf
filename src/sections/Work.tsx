@@ -4,24 +4,24 @@ import { useRef } from 'react'
 import { RollText } from '../components/RollText'
 import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
-import { projects } from '../content'
+import { projects, sections } from '../content'
 import type { Project as ProjectData } from '../content'
 import { usePrefersReducedMotion, useReveal } from '../lib/hooks'
 import { ease } from '../lib/motion'
 import { ProjectArt } from './ProjectDevices'
 
-// 02 / Work. Three case studies, each a live device on one side and the story
+// Work. Three case studies, each a live device on one side and the story
 // on the other, alternating down the page.
 export function Work() {
   return (
     <section className="work" id="work">
       <div className="work-heading">
-        <SectionTag index="02">Featured projects</SectionTag>
-        <SplitWords as="p" className="work-heading-title" parts={['Three systems.', { text: 'One continuous field.', className: 'is-dim' }]} />
+        <SectionTag>{sections.work}</SectionTag>
+        <SplitWords as="p" className="work-heading-title" parts={['Selected', { text: 'projects.', className: 'is-dim' }]} />
       </div>
       <div className="project-field">
         {projects.map((project, position) => (
-          <Project project={project} position={position} key={project.index} />
+          <Project project={project} position={position} key={project.id} />
         ))}
       </div>
     </section>
@@ -36,14 +36,10 @@ function Project({ project, position }: { project: ProjectData; position: number
   // separate planes as the case study passes.
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const infoY = useTransform(scrollYProgress, [0, 1], [70, -70])
-  const indexY = useTransform(scrollYProgress, [0, 1], [-60, 60])
   const reveal = useReveal<HTMLDivElement>()
 
   return (
     <article ref={ref} className={`project project-${position + 1}`}>
-      <motion.span className="project-index" aria-hidden="true" style={reduced ? undefined : { y: indexY }}>
-        {project.index}
-      </motion.span>
       <div className="project-art-wrap">
         <ProjectArt project={project} />
       </div>
@@ -59,7 +55,6 @@ function Project({ project, position }: { project: ProjectData; position: number
           variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.8, ease: ease.out }}
         >
-          <span>{project.index}</span>
           <span>{project.type}</span>
           <span>{project.year}</span>
         </motion.div>
@@ -93,8 +88,8 @@ function Project({ project, position }: { project: ProjectData; position: number
             <dd>{project.platform}</dd>
           </div>
           <div>
-            <dt>Outcome</dt>
-            <dd>{project.result}</dd>
+            <dt>Highlight</dt>
+            <dd>{project.highlight}</dd>
           </div>
         </motion.dl>
         <motion.ul
