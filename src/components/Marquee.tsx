@@ -15,7 +15,8 @@ export function Marquee({ words, baseVelocity = 3.2, tone = 'acid' }: { words: s
   const baseX = useMotionValue(0)
   const { scrollY } = useScroll()
   const velocity = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 })
-  const factor = useTransform(velocity, [-2400, 0, 2400], [-4, 0, 4], { clamp: false })
+  // Clamped so a fast fling (or a long jump) can't send the ribbon spinning.
+  const factor = useTransform(velocity, [-2400, 0, 2400], [-4, 0, 4], { clamp: true })
   const direction = useRef(1)
   const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`)
   const skew = useTransform(velocity, [-3000, 0, 3000], [4, 0, -4], { clamp: true })

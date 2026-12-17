@@ -1070,3 +1070,10 @@ a.project-visual { display: block; color: inherit; }
 .site-header.is-scrolled { height: 64px; }
 .menu-button-label { display: inline-flex; }
 .contact-copy.is-copied { color: var(--acid); }
+
+/* ---- long-jump curtain (see lib/scroll.ts) ------------------------------ */
+.page-cut { position: fixed; z-index: 8950; inset: 0; display: none; place-items: center; background: var(--ink); clip-path: inset(100% 0 0 0); pointer-events: none; }
+.page-cut.is-active { display: grid; pointer-events: auto; }
+.page-cut-label { display: inline-flex; align-items: center; gap: 14px; font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--acid); }
+.page-cut-label::before { content: ''; width: 28px; height: 1px; background: currentColor; }
+.page-cut-label:empty { display: none; }
