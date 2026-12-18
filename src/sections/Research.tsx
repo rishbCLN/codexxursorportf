@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import type { MotionStyle } from 'framer-motion'
 import { lazy, Suspense, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -19,12 +19,10 @@ const READING_SPAN = 0.76
 // Notes. A pinned room where thin glass pages turn toward you as you scroll,
 // with a list on the right that tracks where you are.
 //
-// The hand-off: once the last page has been read, the text steps back and a
-// gold line sweeps down the screen like a closing shutter. Above the line the
-// room is gone and the page is the same black as the next section; below it
-// the room is still visible. The line comes to rest on the bottom edge just as
-// the stage unpins, which is exactly where the next section's top rule sits,
-// so it scrolls on as that rule and the cut never shows.
+// The hand-off: once the last page has been read, the slabs keep sliding left
+// and the whole room follows them off screen, softening with a light blur and
+// fade. What is left is plain black, which the next section shares, and that
+// section slides in from the right with the same blur and fade in reverse.
 export function Research() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -51,20 +49,18 @@ export function Research() {
   const exit = reduced ? exitRaw : exitSmoothed
 
   // 1. The text steps back first.
-  const textOpacity = useTransform(exit, [0, 0.22], [1, 0], { clamp: true })
-  const headY = useTransform(exit, [0, 0.25], [0, -24], { clamp: true })
-  const readerY = useTransform(exit, [0, 0.25], [0, 24], { clamp: true })
-  const ledgerX = useTransform(exit, [0, 0.25], [0, 32], { clamp: true })
-  // 2. Then the shutter sweeps down. The line leads; the room is cut just
-  //    above it and dims slightly as it goes. It is tied to the raw scroll
-  //    (Lenis already smooths that), so the line lands on the bottom edge on
-  //    the exact frame the stage unpins, never a frame early or late.
-  const shutter = useTransform(exitRaw, [0.2, 1], [0, 100], { clamp: true })
-  const roomClip = useMotionTemplate`inset(${shutter}% 0% 0% 0%)`
-  const roomOpacity = useTransform(exitRaw, [0.2, 1], [1, 0.55], { clamp: true })
-  const lineY = useTransform(shutter, (v) => `${v}%`)
-  const lineOpacity = useTransform(exitRaw, [0.12, 0.22], [0, 1], { clamp: true })
-  const lineScale = useTransform(exitRaw, [0.12, 0.45], [0.3, 1], { clamp: true })
+  const textOpacity = useTransform(exit, [0, 0.2], [1, 0], { clamp: true })
+  const textX = useTransform(exit, [0, 0.25], [0, -40], { clamp: true })
+  // 2. Then the room slides left with the slabs, gathering speed (ease-in),
+  //    blurring and fading as it goes. It is gone well before the stage
+  //    unpins, so the last stretch is pure black.
+  const roomX = useTransform(exit, (v) => {
+    const t = clamp01((v - 0.04) / 0.68)
+    return `${-38 * t * t}vw`
+  })
+  const roomOpacity = useTransform(exit, [0.3, 0.72], [1, 0], { clamp: true })
+  const roomBlurPx = useTransform(exit, [0.12, 0.72], [0, 12], { clamp: true })
+  const roomFilter = useTransform(roomBlurPx, (b) => (b < 0.05 ? 'none' : `blur(${b.toFixed(2)}px)`))
 
   useMotionValueEvent(reading, 'change', (value) => {
     const next = Math.round(clamp01(value) * lastIndex)
@@ -89,7 +85,7 @@ export function Research() {
         ))}
 
         <div className="archive-stage">
-          <motion.div className="archive-room" style={{ clipPath: roomClip, opacity: roomOpacity }}>
+          <motion.div className="archive-room" style={reduced ? { opacity: roomOpacity } : lowPower ? { x: roomX, opacity: roomOpacity } : { x: roomX, opacity: roomOpacity, filter: roomFilter }}>
             {sceneMounted && (
               <SceneBoundary
                 label="ResearchArchive"
@@ -101,12 +97,12 @@ export function Research() {
               </SceneBoundary>
             )}
 
-            <motion.div className="archive-head" style={{ opacity: textOpacity, y: headY }}>
+            <motion.div className="archive-head" style={{ opacity: textOpacity, x: textX }}>
               <SectionTag>{sections.research}</SectionTag>
               <SplitWords as="h2" parts={['Project', { text: 'write-ups.', className: 'is-serif' }]} />
             </motion.div>
 
-            <motion.nav className="archive-ledger" aria-label={sections.research} style={{ opacity: textOpacity, x: ledgerX }}>
+            <motion.nav className="archive-ledger" aria-label={sections.research} style={{ opacity: textOpacity, x: textX }}>
               {researchPapers.map((paper, index) => (
                 <a
                   key={paper.id}
@@ -122,7 +118,7 @@ export function Research() {
 
             <motion.div
               className="archive-reader"
-              style={{ '--paper-accent': activePaper.accent, opacity: textOpacity, y: readerY } as unknown as MotionStyle}
+              style={{ '--paper-accent': activePaper.accent, opacity: textOpacity, x: textX } as unknown as MotionStyle}
             >
               <AnimatePresence mode="wait">
                 <motion.div
@@ -144,9 +140,6 @@ export function Research() {
             </motion.div>
           </motion.div>
 
-          <motion.div className="archive-shutter" aria-hidden="true" style={{ y: lineY }}>
-            <motion.span className="archive-shutter-line" style={{ opacity: lineOpacity, scaleX: lineScale }} />
-          </motion.div>
         </div>
       </div>
     </section>

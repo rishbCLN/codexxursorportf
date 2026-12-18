@@ -1,28 +1,40 @@
-import { motion } from 'framer-motion'
+import { motion, useScroll, useTransform } from 'framer-motion'
+import { useRef } from 'react'
 import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
 import { principles, sections } from '../content'
 import { usePrefersReducedMotion, useReveal } from '../lib/hooks'
-import { ease } from '../lib/motion'
+import { clamp01, ease } from '../lib/motion'
 
 // Approach. Four cards that rise and straighten as they arrive, each
 // with a small orbiting diagram and a pointer-tracked sheen.
 export function Principles() {
   const reduced = usePrefersReducedMotion()
+  const sectionRef = useRef<HTMLElement>(null)
+
+  // Coming out of the notes' black hand-off: the content slides in from the
+  // right (the way the slabs left), easing out of a light blur and fade.
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start end', 'start 0.25'] })
+  const x = useTransform(scrollYProgress, (v) => {
+    const t = 1 - clamp01(v)
+    return `${18 * t * t}vw`
+  })
+  const opacity = useTransform(scrollYProgress, [0.1, 0.85], [0, 1], { clamp: true })
+  const blurPx = useTransform(scrollYProgress, [0.1, 0.9], [10, 0], { clamp: true })
+  const filter = useTransform(blurPx, (b) => (b < 0.05 ? 'none' : `blur(${b.toFixed(2)}px)`))
+  const entrance = reduced ? undefined : { x, opacity, filter }
+
   return (
-    <section className="principles-section" id="principles">
-      <div className="principles-horizon-rim" aria-hidden="true">
-        <span className="horizon-line" />
-      </div>
-      <div className="principles-sticky">
+    <section className="principles-section" id="principles" ref={sectionRef}>
+      <motion.div className="principles-sticky" style={entrance}>
         <SectionTag>{sections.principles}</SectionTag>
         <SplitWords as="h2" parts={['How I', { text: 'work.', className: 'is-serif' }]} />
-      </div>
-      <div className="principles-cards">
+      </motion.div>
+      <motion.div className="principles-cards" style={entrance}>
         {principles.map((principle, index) => (
           <PrincipleCard principle={principle} index={index} reduced={reduced} key={principle.id} />
         ))}
-      </div>
+      </motion.div>
     </section>
   )
 }

@@ -89,7 +89,7 @@ export const researchPapers = [
     field: 'Offline-first',
     year: '2026',
     accent: '#e7b65c',
-    abstract: 'Phones can still reach each other over short-range radio when there is no signal. In MeshAlert each phone carries messages a few hops further, drops duplicates that arrive by more than one route, and uploads everything once any phone gets back online.',
+    abstract: 'Phones pass messages along over short-range radio when there is no signal, then upload them once any phone is back online.',
   },
   {
     id: 'civic',
@@ -97,7 +97,7 @@ export const researchPapers = [
     field: 'Blockchain',
     year: '2025',
     accent: '#ff64bc',
-    abstract: 'CivicLedger saves every status change as a new event instead of overwriting the old one. Photos are stored on IPFS and only their hashes go on chain, which keeps each update cheap while the full history stays checkable.',
+    abstract: 'Every status change is saved as a new event, so the full history of each civic issue stays checkable.',
   },
   {
     id: 'toolkit',
@@ -105,7 +105,7 @@ export const researchPapers = [
     field: 'Developer tools',
     year: '2026',
     accent: '#6df7ff',
-    abstract: 'Each tool in the set uses only the Node.js standard library. That keeps installs fast, leaves nothing third-party to audit, and keeps every tool short enough to read in one sitting.',
+    abstract: 'Small Node.js tools built on the standard library alone, each short enough to read in one sitting.',
   },
   {
     id: 'performance',
@@ -113,7 +113,7 @@ export const researchPapers = [
     field: 'Web performance',
     year: '2026',
     accent: '#ffad42',
-    abstract: 'Every 3D scene on this site loads only when it is about to be seen and stops drawing once it scrolls away. Lower-powered devices get a lighter version, and reduced-motion settings are respected throughout.',
+    abstract: 'Each 3D scene loads only when needed, pauses off screen and gets lighter on low-power phones.',
   },
 ]
 

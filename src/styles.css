@@ -374,70 +374,45 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 .archive-marker { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
 .archive-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; }
 
-/* The room is cut away from the top down by the shutter during the hand-off. */
-.archive-room { position: relative; width: 100%; height: 100%; background: #080706; will-change: clip-path, opacity; }
-
-/* The shutter: one thin gold rule that sweeps down the stage. It ends on the
-   bottom edge, where the next section's top rule (.horizon-line) takes over. */
-.archive-shutter { position: absolute; inset: 0; z-index: 10; pointer-events: none; will-change: transform; }
-.archive-shutter-line { position: absolute; top: 0; left: 0; right: 0; height: 1px; transform-origin: 50% 50%; background: linear-gradient(90deg, transparent 0%, rgba(231,182,92,.35) 18%, rgba(231,182,92,.9) 50%, rgba(231,182,92,.35) 82%, transparent 100%); box-shadow: 0 0 10px rgba(231,182,92,.25); }
+/* During the hand-off the room slides left with the slabs, blurs and fades,
+   leaving the stage plain black. */
+.archive-room { position: relative; width: 100%; height: 100%; background: #080706; will-change: transform, opacity, filter; }
 .archive-canvas { position: absolute; inset: 0; z-index: 1; }
 .archive-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
 
 /* Top-left title plate */
 .archive-head { position: absolute; z-index: 3; left: clamp(20px,3vw,60px); top: clamp(84px,12vh,130px); pointer-events: none; will-change: transform, opacity; }
-.archive-head h2 { margin: 14px 0 0; font-family: var(--serif); font-size: clamp(46px,7vw,104px); font-weight: 400; line-height: .82; letter-spacing: -.05em; text-shadow: 0 12px 40px rgba(0,0,0,.55); }
+.archive-head h2 { margin: 12px 0 0; font-family: var(--serif); font-size: clamp(26px,2.8vw,44px); font-weight: 400; line-height: .92; letter-spacing: -.04em; }
 .archive-head h2 i { color: #c7a367; }
 
 /* Right-hand index rail */
-.archive-ledger { position: absolute; z-index: 3; right: clamp(20px,3vw,56px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; width: clamp(220px,22vw,290px); padding-left: 20px; border-left: 1px solid rgba(199,163,103,.24); will-change: transform, opacity; }
+.archive-ledger { position: absolute; z-index: 3; right: clamp(20px,3vw,56px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; width: clamp(170px,15vw,220px); padding-left: 16px; border-left: 1px solid rgba(199,163,103,.18); will-change: transform, opacity; }
 .archive-ledger-tag { margin-bottom: 12px; color: #8d806e; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .2em; }
-.archive-ledger-row { display: block; padding: 9px 0; color: #7d7060; text-decoration: none; opacity: .5; transition: opacity .4s,color .4s,transform .4s cubic-bezier(.16,1,.3,1); }
-.archive-ledger-row strong { font-family: var(--serif); font-size: clamp(15px,1.3vw,20px); font-weight: 400; line-height: 1.05; letter-spacing: -.01em; }
+.archive-ledger-row { display: block; padding: 7px 0; color: #7d7060; text-decoration: none; opacity: .5; transition: opacity .4s,color .4s,transform .4s cubic-bezier(.16,1,.3,1); }
+.archive-ledger-row strong { font-family: var(--serif); font-size: clamp(13px,1vw,16px); font-weight: 400; line-height: 1.15; letter-spacing: -.01em; }
 .archive-ledger-row:hover { opacity: .85; }
-.archive-ledger-row.is-active { opacity: 1; color: #f1e4c8; transform: translateX(6px); }
+.archive-ledger-row.is-active { opacity: 1; color: #f1e4c8; transform: translateX(4px); }
 .archive-ledger-row.is-active strong { color: var(--row-accent); }
 
-/* Bottom reading slab — crisp typography over the softened 3D title.
-   Kept narrow + short so it frames the glass corridor instead of covering it. */
-.archive-reader { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: clamp(18px,3vh,36px) clamp(20px,3vw,60px) clamp(22px,3.5vh,40px); background: linear-gradient(transparent,rgba(8,7,6,.6) 40%,rgba(8,7,6,.92)); will-change: transform, opacity; }
+/* Reader caption. On wide screens the glass page and the index already show
+   the title and summary, so this stays for screen readers only. On phones,
+   where the index is hidden, it shows as a small caption. */
+.archive-reader { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .archive-reader-inner { min-width: 0; max-width: 440px; }
 .archive-reader-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: #9a8a70; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .14em; }
 .archive-reader-meta span:first-child { color: var(--paper-accent); }
-.archive-reader-title { margin: 9px 0 0; font-family: var(--serif); font-size: clamp(24px,2.4vw,38px); font-weight: 400; line-height: .95; letter-spacing: -.03em; color: #f4e8cd; }
-.archive-reader-body { margin: clamp(10px,1.4vw,16px) 0 0; max-width: 440px; color: #cabfa8; font-family: var(--serif); font-size: clamp(13px,1vw,15px); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-
-/* Top rule of the next section. Same gold hairline as the shutter, so the
-   hand-off from the notes reads as one line that never breaks. */
-.horizon-line {
-  position: absolute;
-  inset: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(231,182,92,.35) 18%, rgba(231,182,92,.9) 50%, rgba(231,182,92,.35) 82%, transparent 100%);
-  box-shadow: 0 0 10px rgba(231,182,92,.25);
-}
+.archive-reader-title { margin: 6px 0 0; font-family: var(--serif); font-size: 20px; font-weight: 400; line-height: .95; letter-spacing: -.03em; color: #f4e8cd; }
+.archive-reader-body { margin: 6px 0 0; max-width: 440px; color: #b9ad96; font-family: var(--serif); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .principles-section {
   position: relative;
   z-index: 5;
   background: #050505;
+  overflow-x: clip; /* the sideways entrance must not add a scrollbar */
   display: grid;
   grid-template-columns: .7fr 1.3fr;
   padding: 160px 3vw 150px;
   gap: 8vw;
-}
-
-.principles-horizon-rim {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
 }
 
 .principles-sticky { position: sticky; top: 50px; height: max-content; }
@@ -617,7 +592,7 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   .archive-ledger { display: none; }
   .archive-head { top: 78px; }
-  .archive-reader { padding: 40px 18px 26px; }
+  .archive-reader { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; padding: 40px 18px 24px; background: linear-gradient(transparent, rgba(8,7,6,.85) 45%); }
   .archive-reader-meta { gap: 6px 12px; }
   
   
@@ -925,7 +900,7 @@ a.project-visual { display: block; color: inherit; }
 
 /* ---- 03 reading room / 04 principles / 05 toolkit -------------------------- */
 .archive-head .section-tag, .toolkit-head .section-tag { color: #9b927f; }
-.archive-head h2 { font-family: var(--sans); font-weight: 800; text-transform: uppercase; letter-spacing: -.06em; }
+.archive-head h2 { font-family: var(--sans); font-weight: 700; text-transform: uppercase; letter-spacing: -.04em; }
 .archive-head h2 .split-mask.is-serif .split-word { color: #d6b06a; }
 .principles-sticky h2 { text-transform: uppercase; }
 .principle-card { position: relative; overflow: hidden; }

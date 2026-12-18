@@ -108,11 +108,11 @@ function drawPaper(canvas: HTMLCanvasElement, paper: ArchivePaper) {
   ctx.stroke()
 
   ctx.fillStyle = ink
-  ctx.font = '400 104px "Instrument Serif", Georgia, serif'
-  let y = 296
+  ctx.font = '400 92px "Instrument Serif", Georgia, serif'
+  let y = 290
   for (const l of wrapLines(ctx, paper.title, inner)) {
     ctx.fillText(l, M, y)
-    y += 98
+    y += 88
   }
 
   y += 24
@@ -122,10 +122,10 @@ function drawPaper(canvas: HTMLCanvasElement, paper: ArchivePaper) {
 
   y += 4
   ctx.fillStyle = '#3a2a1a'
-  ctx.font = '400 37px "Instrument Serif", Georgia, serif'
+  ctx.font = '400 42px "Instrument Serif", Georgia, serif'
   for (const l of wrapLines(ctx, paper.abstract, inner)) {
     ctx.fillText(l, M, y)
-    y += 52
+    y += 58
   }
 }
 
@@ -180,9 +180,9 @@ function CameraRig({ exit }: { exit?: MotionValue<number> }) {
     // `maath/easing`'s frame-rate-independent `damp`/`damp3` (pass `delta`) —
     // swap in when this rig is next revisited. Left as-is now to avoid changing
     // the tuned dive feel in a mechanical pass.
-    // Gentle push-in only: the section hands off with a shutter in the DOM.
-    const targetZ = 9 - e * 1.6
-    const targetY = 0.3 - e * 0.1
+    // Barely any push-in: the hand-off is a sideways slide, not a dive.
+    const targetZ = 9 - e * 0.5
+    const targetY = 0.3
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, 0.08)
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, 0.08)
   })
@@ -194,13 +194,11 @@ function GlassSlab({
   index,
   focus,
   exit,
-  isLast,
 }: {
   slide: Slide
   index: number
   focus: MotionValue<number>
   exit?: MotionValue<number>
-  isLast: boolean
 }) {
   const group = useRef<THREE.Group>(null)
   const paperMat = useRef<THREE.MeshStandardMaterial>(null)
@@ -233,29 +231,21 @@ function GlassSlab({
         ry += -p * 0.5
       }
 
-      if (isLast && e > 0) {
-        // As exit begins, smoothly align the last slab directly in front of the lens
-        x = THREE.MathUtils.lerp(x, 0, e)
-        y = THREE.MathUtils.lerp(y, 0, e)
-        ry = THREE.MathUtils.lerp(ry, 0, e)
-        const s = THREE.MathUtils.lerp(1, 1.04, e)
-        g.scale.set(s, s, s)
-        g.position.set(x, y, z)
-        g.rotation.set(0, ry, 0)
-      } else {
-        if (e > 0 && !isLast) {
-          // Preceding slabs gracefully sink and vanish during exit
-          y -= e * 3.5
-          z -= e * 4.0
-        }
-        g.position.set(x, y, z)
-        g.rotation.set(
-          Math.sin(t * 0.4 + seed) * 0.03,
-          ry,
-          d * 0.02 + Math.sin(t * 0.3 + seed) * 0.01,
-        )
-        g.scale.setScalar(Math.max(0.6, 1 - ad * 0.06))
+      if (e > 0) {
+        // Hand-off: every slab keeps sliding the way the reading already
+        // moved them (left), gathering speed, so the DOM room's slide reads
+        // as the same motion carried on.
+        const k = e * e
+        x -= k * 9
+        ry -= k * 0.35
       }
+      g.position.set(x, y, z)
+      g.rotation.set(
+        Math.sin(t * 0.4 + seed) * 0.03,
+        ry,
+        d * 0.02 + Math.sin(t * 0.3 + seed) * 0.01,
+      )
+      g.scale.setScalar(Math.max(0.6, 1 - ad * 0.06))
     }
 
     if (paperMat.current) {
@@ -328,8 +318,7 @@ function AccentLight({ accent, exit }: { accent: MotionValue<string>; exit?: Mot
     if (light.current) {
       light.current.color.set(accent.get())
       const e = exit ? exit.get() : 0
-      light.current.intensity = 18 + e * 10
-      light.current.position.set(0, 1.6, 4.5 - e * 1)
+      light.current.intensity = 18 - e * 8
     }
   })
   return <pointLight ref={light} position={[0, 1.6, 4.5]} intensity={18} distance={28} decay={2} />
@@ -355,7 +344,6 @@ function Scene({
   // glides to rest on a stop or reversal. tau 90 matches the exit feel.
   const smooth = useSmoothed(progress, 90)
   const focus = useTransform(smooth, (p) => p * Math.max(1, slides.length - 1))
-  const lastIndex = Math.max(0, slides.length - 1)
 
   return (
     <>
@@ -384,7 +372,6 @@ function Scene({
           index={index}
           focus={focus}
           exit={exit}
-          isLast={index === lastIndex}
         />
       ))}
     </>
