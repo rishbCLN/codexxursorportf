@@ -303,7 +303,7 @@ button { font: inherit; }
    recovered after retries — a subtle ambient wash in each section's palette so
    the area degrades gracefully instead of collapsing to nothing. Decorative. */
 .scene-poster { pointer-events: none; }
-.scene-poster--research { background: radial-gradient(60% 55% at 50% 42%, rgba(199,163,103,.20), transparent 70%), radial-gradient(92% 92% at 50% 60%, rgba(20,15,9,.92), rgba(5,5,5,0) 76%); }
+.scene-poster--research { background: radial-gradient(60% 55% at 50% 42%, rgba(199,163,103,.07), transparent 70%), #080706; }
 .scene-poster--toolkit { background: radial-gradient(58% 55% at 50% 45%, rgba(183,160,255,.20), transparent 70%), radial-gradient(92% 92% at 50% 60%, rgba(18,16,30,.92), rgba(5,5,5,0) 76%); }
 .scene-poster--contact { background: radial-gradient(55% 50% at 50% 48%, rgba(150,190,255,.16), transparent 72%), radial-gradient(92% 92% at 50% 55%, rgba(10,14,26,.88), rgba(5,5,5,0) 78%); }
 
@@ -363,32 +363,24 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 .back-top { font: 500 9px var(--mono); display: flex; align-items: center; gap: 8px; }
 .back-top svg { width: 15px; }
 
-.playground { --archive-ink: #241c15; --archive-paper: #e8dcc4; position: relative; overflow: clip; background: #17110d; color: #eadfca; isolation: isolate; }
+.playground { --archive-ink: #241c15; --archive-paper: #e8dcc4; position: relative; overflow: clip; background: #050505; color: #eadfca; isolation: isolate; }
 
 .playground::before { content: ''; position: absolute; inset: 0; z-index: -3; opacity: .24; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; }
 .playground .section-tag { color: #8d806e; }
 .playground .section-tag span { color: #c7a367; }
-.research-atmosphere { position: absolute; inset: 0; z-index: -2; pointer-events: none; overflow: clip; }
-.research-atmosphere i { position: absolute; border-radius: 50%; filter: blur(10px); background: radial-gradient(circle,rgba(197,147,73,.14),transparent 68%); animation: lamplight 11s ease-in-out infinite alternate; }
-.research-atmosphere i:first-child { width: 54vw; height: 54vw; right: -12vw; top: 4%; }
-.research-atmosphere i:nth-child(2) { width: 35vw; height: 35vw; left: -17vw; bottom: 8%; animation-delay: -4s; }
-.research-lamp { position: absolute; right: 6vw; top: 34%; width: 46vw; height: 46vw; max-width: 720px; max-height: 720px; border-radius: 50%; background: #c7a367; opacity: .16; filter: blur(90px); will-change: background-color; }
-
-/* Sticky card-catalog ledger — the living index that tracks reading position */
-
-/* Scroll-mapped manuscript stream — each paper lifts into the lamplight as it passes */
 
 /* ============ WebGL reading room: pinned stage + crisp DOM overlay ============ */
 .archive-scroll { position: relative; height: 640svh; }
 .archive-marker { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.archive-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; }
+.archive-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; }
 
-/* The stage rides a 200vw rail: panel 0 is the reading room, panel 1 is the
-   binding (the transition joint). The exit phase pans the rail one viewport left,
-   so the whole reading-room screen — WebGL included — is dragged off to the left
-   while the binding is pulled in from the right. */
-.archive-room { position: relative; width: 100%; height: 100%; transform-origin: 50% 50%; will-change: transform, filter; }
-.archive-room .research-atmosphere { z-index: 0; }
+/* The room is cut away from the top down by the shutter during the hand-off. */
+.archive-room { position: relative; width: 100%; height: 100%; background: #080706; will-change: clip-path, opacity; }
+
+/* The shutter: one thin gold rule that sweeps down the stage. It ends on the
+   bottom edge, where the next section's top rule (.horizon-line) takes over. */
+.archive-shutter { position: absolute; inset: 0; z-index: 10; pointer-events: none; will-change: transform; }
+.archive-shutter-line { position: absolute; top: 0; left: 0; right: 0; height: 1px; transform-origin: 50% 50%; background: linear-gradient(90deg, transparent 0%, rgba(231,182,92,.35) 18%, rgba(231,182,92,.9) 50%, rgba(231,182,92,.35) 82%, transparent 100%); box-shadow: 0 0 10px rgba(231,182,92,.25); }
 .archive-canvas { position: absolute; inset: 0; z-index: 1; }
 .archive-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
 
@@ -396,16 +388,6 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 .archive-head { position: absolute; z-index: 3; left: clamp(20px,3vw,60px); top: clamp(84px,12vh,130px); pointer-events: none; will-change: transform, opacity; }
 .archive-head h2 { margin: 14px 0 0; font-family: var(--serif); font-size: clamp(46px,7vw,104px); font-weight: 400; line-height: .82; letter-spacing: -.05em; text-shadow: 0 12px 40px rgba(0,0,0,.55); }
 .archive-head h2 i { color: #c7a367; }
-
-/* Upload control — cast your own PDF onto the glass */
-.archive-upload { position: absolute; z-index: 4; left: clamp(20px,3vw,60px); top: clamp(210px,34vh,340px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: min(88vw,420px); will-change: transform, opacity; }
-.archive-upload-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; background: rgba(20,15,9,.66); border: 1px solid rgba(199,163,103,.4); border-radius: 30px; color: #f1e4c8; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .16em; cursor: pointer; backdrop-filter: blur(8px); transition: background .3s,border-color .3s,color .3s,transform .3s cubic-bezier(.16,1,.3,1); }
-.archive-upload-btn:hover:not(:disabled) { background: #c7a367; border-color: #c7a367; color: #1a120a; transform: translateY(-1px); }
-.archive-upload-btn:disabled { opacity: .6; cursor: progress; }
-.archive-upload-reset { padding: 9px 13px; background: transparent; border: 1px solid rgba(199,163,103,.3); border-radius: 30px; color: #b09a78; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .16em; cursor: pointer; transition: color .3s,border-color .3s; }
-.archive-upload-reset:hover { color: #f1e4c8; border-color: rgba(199,163,103,.6); }
-.archive-upload-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #b3a488; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .12em; }
-.archive-upload-error { color: #ff8f8f; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .12em; }
 
 /* Right-hand index rail */
 .archive-ledger { position: absolute; z-index: 3; right: clamp(20px,3vw,56px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; width: clamp(220px,22vw,290px); padding-left: 20px; border-left: 1px solid rgba(199,163,103,.24); will-change: transform, opacity; }
@@ -416,62 +398,23 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 .archive-ledger-row.is-active { opacity: 1; color: #f1e4c8; transform: translateX(6px); }
 .archive-ledger-row.is-active strong { color: var(--row-accent); }
 
-/* Scroll progress hairline across the very top of the stage */
-.archive-meter { position: absolute; z-index: 4; left: 0; top: 0; width: 100%; height: 2px; background: rgba(199,163,103,.14); overflow: hidden; }
-.archive-meter i { display: block; width: 100%; height: 100%; transform-origin: 0 50%; background: #c7a367; box-shadow: 0 0 12px rgba(199,163,103,.6); }
-
 /* Bottom reading slab — crisp typography over the softened 3D title.
    Kept narrow + short so it frames the glass corridor instead of covering it. */
-.archive-reader { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: clamp(18px,3vh,36px) clamp(20px,3vw,60px) clamp(22px,3.5vh,40px); display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 16px clamp(24px,4vw,60px); background: linear-gradient(transparent,rgba(12,8,5,.55) 40%,rgba(12,8,5,.9)); will-change: transform, opacity; }
+.archive-reader { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: clamp(18px,3vh,36px) clamp(20px,3vw,60px) clamp(22px,3.5vh,40px); background: linear-gradient(transparent,rgba(8,7,6,.6) 40%,rgba(8,7,6,.92)); will-change: transform, opacity; }
 .archive-reader-inner { min-width: 0; max-width: 440px; }
 .archive-reader-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: #9a8a70; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .14em; }
 .archive-reader-meta span:first-child { color: var(--paper-accent); }
 .archive-reader-title { margin: 9px 0 0; font-family: var(--serif); font-size: clamp(24px,2.4vw,38px); font-weight: 400; line-height: .95; letter-spacing: -.03em; color: #f4e8cd; }
-.archive-reader-sub { margin: 6px 0 0; color: #b3a488; font-family: var(--serif); font-style: italic; font-size: clamp(14px,1.2vw,18px); line-height: 1.25; }
-.archive-reader-body { margin-top: clamp(10px,1.4vw,16px); }
-.archive-reader-body p { margin: 0; color: #cabfa8; font-family: var(--serif); font-size: clamp(13px,1vw,15px); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.archive-dropcap { float: left; margin: 5px 7px 0 0; color: var(--paper-accent); font-family: var(--serif); font-size: clamp(32px,3vw,44px); line-height: .6; }
-.archive-reader-keywords { display: flex; flex-wrap: wrap; gap: 6px; margin: clamp(10px,1.4vw,16px) 0 0; padding: 0; list-style: none; }
-.archive-reader-keywords li { padding: 6px 10px; border: 1px solid rgba(199,163,103,.32); color: #b09a78; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .1em; }
-.archive-reader-nav { display: flex; align-items: center; gap: 16px; color: #9a8a70; font: 500 9px var(--mono),monospace; letter-spacing: .1em; }
-.archive-reader-nav a { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(199,163,103,.3); border-radius: 50%; color: #e7d6b3; transition: background .3s,border-color .3s,color .3s; }
-.archive-reader-nav a:hover { background: var(--paper-accent); border-color: var(--paper-accent); color: #1a120a; }
-.archive-reader-nav a.is-disabled { opacity: .3; pointer-events: none; }
+.archive-reader-body { margin: clamp(10px,1.4vw,16px) 0 0; max-width: 440px; color: #cabfa8; font-family: var(--serif); font-size: clamp(13px,1vw,15px); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
-.archive-scrollcue { position: absolute; z-index: 3; left: 50%; top: clamp(24px,4vh,40px); transform: translateX(-50%); color: #8d806e; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .24em; opacity: .7; animation: cuepulse 3s ease-in-out infinite; will-change: opacity; }
-@keyframes cuepulse { 0%,100% { opacity: .3; } 50% { opacity: .8; } }
-
-/* ── 03 → 04 Masterwork Continuum: Luminous Laser Horizon ──────────────── */
-.archive-horizon-beam {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 10;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform-origin: center;
-  will-change: transform, opacity;
-}
-
+/* Top rule of the next section. Same gold hairline as the shutter, so the
+   hand-off from the notes reads as one line that never breaks. */
 .horizon-line {
   position: absolute;
   inset: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(231, 182, 92, .35) 15%, rgba(231, 182, 92, .95) 50%, rgba(109, 247, 255, .75) 85%, transparent 100%);
-  box-shadow: 0 0 16px rgba(231, 182, 92, .8), 0 0 36px rgba(231, 182, 92, .3);
-}
-
-.horizon-flare {
-  position: absolute;
-  top: -24px;
-  width: clamp(240px, 45vw, 680px);
-  height: 48px;
-  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(231, 182, 92, .24), rgba(109, 247, 255, .08) 50%, transparent 75%);
-  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(231,182,92,.35) 18%, rgba(231,182,92,.9) 50%, rgba(231,182,92,.35) 82%, transparent 100%);
+  box-shadow: 0 0 10px rgba(231,182,92,.25);
 }
 
 .principles-section {
@@ -535,7 +478,6 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 @keyframes pulse { 50% { opacity: .25; } }
 @keyframes bounce { 50% { transform: translateY(5px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes lamplight { to { transform: translate3d(-3%,4%,0) scale(1.07); opacity: .72; } }
 
 @media (max-width: 1024px) {
   .loader-hud { padding: 24px 4vw; }
@@ -591,7 +533,6 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   .contact, .capabilities, .playground-static, .experience-section, .principles-section, .recognition-section { padding-inline: 4vw; }
   .archive-ledger { width: clamp(180px,26vw,240px); }
-  .archive-reader-body { grid-template-columns: 1fr; gap: 14px; }
 }
 
 @media (max-width: 600px) {
@@ -676,9 +617,8 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   .archive-ledger { display: none; }
   .archive-head { top: 78px; }
-  .archive-reader { grid-template-columns: 1fr; gap: 16px; padding: 40px 18px 26px; }
+  .archive-reader { padding: 40px 18px 26px; }
   .archive-reader-meta { gap: 6px 12px; }
-  .archive-scrollcue { display: none; }
   
   
   
@@ -764,7 +704,6 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   /* Guarantee >=44px touch targets on the small circular/pill controls. */
   .socials a { width: 44px; height: 44px; }
-  .archive-reader-nav a { width: 44px; height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

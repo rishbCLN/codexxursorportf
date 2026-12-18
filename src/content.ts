@@ -86,42 +86,34 @@ export const researchPapers = [
   {
     id: 'mesh',
     title: 'Messaging without a network',
-    subtitle: 'How phones relay messages when the towers are down',
     field: 'Offline-first',
     year: '2026',
     accent: '#e7b65c',
     abstract: 'Phones can still reach each other over short-range radio when there is no signal. In MeshAlert each phone carries messages a few hops further, drops duplicates that arrive by more than one route, and uploads everything once any phone gets back online.',
-    keywords: ['Mesh', 'Offline-first', 'Flutter'],
   },
   {
     id: 'civic',
     title: 'Records that cannot be edited',
-    subtitle: 'Keeping an honest history of civic issues',
     field: 'Blockchain',
     year: '2025',
     accent: '#ff64bc',
     abstract: 'CivicLedger saves every status change as a new event instead of overwriting the old one. Photos are stored on IPFS and only their hashes go on chain, which keeps each update cheap while the full history stays checkable.',
-    keywords: ['Solidity', 'IPFS'],
   },
   {
     id: 'toolkit',
     title: 'Tools with no dependencies',
-    subtitle: 'Small command-line tools you can read end to end',
     field: 'Developer tools',
     year: '2026',
     accent: '#6df7ff',
     abstract: 'Each tool in the set uses only the Node.js standard library. That keeps installs fast, leaves nothing third-party to audit, and keeps every tool short enough to read in one sitting.',
-    keywords: ['Node.js', 'CLI'],
   },
   {
     id: 'performance',
     title: 'Keeping 3D fast on phones',
-    subtitle: 'Notes from building this site',
     field: 'Web performance',
     year: '2026',
     accent: '#ffad42',
     abstract: 'Every 3D scene on this site loads only when it is about to be seen and stops drawing once it scrolls away. Lower-powered devices get a lighter version, and reduced-motion settings are respected throughout.',
-    keywords: ['WebGL', 'React Three Fiber'],
   },
 ]
 
@@ -174,6 +166,3 @@ export const about = {
     { label: 'Available for', value: 'Internships, freelance' },
   ],
 }
-
-// Accent palette for uploaded PDF pages in the reading room.
-export const ARCHIVE_ACCENTS = ['#e7b65c', '#ff64bc', '#6df7ff', '#ffad42', '#b8a0ff']

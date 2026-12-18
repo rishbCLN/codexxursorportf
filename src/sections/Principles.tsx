@@ -13,7 +13,6 @@ export function Principles() {
     <section className="principles-section" id="principles">
       <div className="principles-horizon-rim" aria-hidden="true">
         <span className="horizon-line" />
-        <span className="horizon-flare" />
       </div>
       <div className="principles-sticky">
         <SectionTag>{sections.principles}</SectionTag>
