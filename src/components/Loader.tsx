@@ -8,8 +8,26 @@ import { whenHeroReady } from '../heroReady'
 import { lockScroll, unlockScroll } from '../lib/scroll'
 import { triggerReveal } from '../reveal'
 
+/*
+  Loading screen: "the name is the progress bar".
+
+  The name is set huge in two lines and drawn in hairline outline. Inside the
+  letterforms sits a bank of thin gold columns, like an equaliser or a timing
+  screen. As the site loads the columns rise through the type, uneven and alive,
+  bottom line first, each with a small white peak marker that hangs a moment and
+  then drops, the way a level meter does. A rolling odometer counts underneath.
+
+  At 100 the columns lock, the type turns solid gold, and the screen is sliced
+  through the gap between the two lines: the halves first shear sideways in
+  opposite directions, like a blade going through, then fly apart up and down
+  with a motion blur, opening onto the hero.
+
+  The whole face is rendered twice (top half and bottom half, each clipped) so
+  the slice can pull them apart; every live update writes to both copies.
+*/
+
 // Decode an image off-thread; resolves once the bitmap is actually ready to
-// paint (not merely fetched), with a 1.2s timeout so an external asset never blocks the loader.
+// paint (not merely fetched), with a 1.2s timeout so an asset never blocks.
 function decodeImage(src: string): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, 1200)
@@ -28,23 +46,136 @@ function decodeImage(src: string): Promise<void> {
   })
 }
 
-// How many horizontal bands the clouds curtain is sliced into for the parting
-// hand-off. Each slat shows its own strip of the SAME clouds image (positioned
-// with a negative offset) so together they read as one seamless sky while
-// loading, then peel away independently to reveal the hero beneath.
-const LOADER_SLATS = 7
+// Name artwork, in SVG units. Both lines share one letter size and one
+// horizontal squeeze (measured once the font is in, see SQUEEZE), so the type
+// reads condensed and line 1 runs exactly edge to edge; line 2 sits flush
+// right.
+const VB_W = 1000
+const VB_H = 520
+const BASE_1 = 232
+const BASE_2 = 496
+const COLS = 56
+const COL_W = VB_W / COLS
+const COL_GAP = 3.2
+const PEAK_H = 5
+
+const words = site.name.toUpperCase().split(/\s+/)
+const LINE_1 = words[0] ?? ''
+const LINE_2 = words.slice(1).join(' ')
+// Geist 800 at 282 units sets the first name about 1260 wide; squeezing it
+// to 1000 gives the condensed look. Re-measured at runtime for any name.
+const SQUEEZE = 0.79
+
+// A fixed spread per column so the meter looks irregular, but the same on
+// every load.
+const COL_PHASE = Array.from({ length: COLS }, (_, i) => (Math.sin(i * 12.9898) * 43758.5453) % 1)
+
+function NameLines({ sx }: { sx: number }) {
+  return (
+    <g transform={`scale(${sx} 1)`}>
+      <text className="ld-type ld-line-1" x={0} y={BASE_1}>{LINE_1}</text>
+      {LINE_2 && (
+        <text className="ld-type" x={VB_W / sx} y={BASE_2} textAnchor="end">{LINE_2}</text>
+      )}
+    </g>
+  )
+}
+
+function Face({ part, sx }: { part: 'top' | 'bottom'; sx: number }) {
+  const clipId = `ld-clip-${part}`
+  const gradId = `ld-grad-${part}`
+  const primary = part === 'top'
+  return (
+    <div className={`ld-face ld-face--${part}`} aria-hidden={primary ? undefined : true}>
+      <div className="ld-top">
+        <span>{site.initials}</span>
+        <span>{site.location}</span>
+      </div>
+
+      <div className="ld-stage">
+        <svg className="ld-name" viewBox={`0 0 ${VB_W} ${VB_H}`} role={primary ? 'img' : undefined} aria-label={primary ? site.name : undefined}>
+          <defs>
+            <clipPath id={clipId}>
+              <NameLines sx={sx} />
+            </clipPath>
+            <linearGradient id={gradId} x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stopColor="#b9822e" />
+              <stop offset="0.55" stopColor="#e7b65c" />
+              <stop offset="1" stopColor="#f6dfa6" />
+            </linearGradient>
+          </defs>
+
+          <g clipPath={`url(#${clipId})`}>
+            {Array.from({ length: COLS }).map((_, i) => (
+              <rect key={`b${i}`} className="ld-bar" x={i * COL_W + COL_GAP / 2} y={VB_H} width={COL_W - COL_GAP} height={0} fill={`url(#${gradId})`} />
+            ))}
+            {Array.from({ length: COLS }).map((_, i) => (
+              <rect key={`p${i}`} className="ld-peak" x={i * COL_W + COL_GAP / 2} y={VB_H} width={COL_W - COL_GAP} height={PEAK_H} />
+            ))}
+            <rect className="ld-solid" x={0} y={0} width={VB_W} height={VB_H} />
+          </g>
+
+          <g className="ld-outline">
+            <NameLines sx={sx} />
+          </g>
+        </svg>
+      </div>
+
+      <div className="ld-bottom">
+        <div className="ld-count" aria-hidden="true">
+          {[0, 1, 2].map((d) => (
+            <span className="ld-digit" key={d}>
+              <span className="ld-reel">
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, k) => (
+                  <span key={k}>{n}</span>
+                ))}
+              </span>
+            </span>
+          ))}
+          <i>%</i>
+        </div>
+        <em className="ld-role">{site.role}</em>
+      </div>
+    </div>
+  )
+}
+
+// Odometer positions (in digit cells) for a value 0..100: the lowest wheel
+// turns continuously, a higher wheel only moves while the one below it rolls
+// from 9 to 0.
+function reelPositions(v: number): [number, number, number] {
+  const units = v % 10
+  const carryUnits = Math.max(0, units - 9)
+  const tensWhole = Math.floor(v / 10) % 10
+  const tens = tensWhole + carryUnits
+  const carryTens = tensWhole === 9 ? carryUnits : 0
+  const hundreds = Math.floor(v / 100) + carryTens
+  return [hundreds, tens, units]
+}
 
 export function Loader() {
   const [visible, setVisible] = useState(true)
+  const [sx, setSx] = useState(SQUEEZE)
   const rootRef = useRef<HTMLDivElement>(null)
-  const numRef = useRef<HTMLSpanElement>(null)
-  const lineRef = useRef<HTMLSpanElement>(null)
-  const statusRef = useRef<HTMLDivElement>(null)
-  const seamRef = useRef<HTMLDivElement>(null)
-  const slatRefs = useRef<Array<HTMLDivElement | null>>([])
 
-  // Hold the page still while the curtain is down, so nobody scrolls the hero
-  // out from under the intro.
+  // Fit line 1 exactly to the artwork width once the real font is in.
+  useEffect(() => {
+    let cancelled = false
+    const measure = () => {
+      if (cancelled) return
+      const line = rootRef.current?.querySelector<SVGTextElement>('.ld-outline .ld-line-1')
+      const natural = line && typeof line.getComputedTextLength === 'function' ? line.getComputedTextLength() : 0
+      // Measured inside the squeezed group, so this is the unsqueezed width.
+      if (natural > 100) setSx(Math.min(1.2, Math.max(0.5, VB_W / natural)))
+    }
+    if (document.fonts?.ready) document.fonts.ready.then(measure, measure)
+    else measure()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Hold the page still while the loader is up.
   useEffect(() => {
     lockScroll()
     let released = false
@@ -64,16 +195,25 @@ export function Loader() {
   }, [])
 
   useEffect(() => {
-    // Name entrance: the block rises in and the name writes itself on left to
-    // right, the role following a beat later. It plays for everyone, whatever
-    // the reduced-motion setting, because it is short and does not move far.
-    gsap.from('.loader-quote-inner', { opacity: 0, y: 26, duration: 1.0, ease: 'power3.out', delay: 0.3 })
-    gsap.fromTo('.loader-quote-text', { clipPath: 'inset(0 100% -18% 0)' }, { clipPath: 'inset(0 0% -18% 0)', duration: 1.6, ease: 'power2.inOut', delay: 0.45 })
-    gsap.from('.loader-quote-author', { opacity: 0, y: 12, duration: 0.7, ease: 'power2.out', delay: 1.3 })
+    const root = rootRef.current
+    if (!root) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    // Snappy, reliable pacing: MIN ensures the name and counter entrance read
-    // with deliberate luxury (~1.4s), but never strands the user.
-    // MAX is a strict failsafe (3.5s) so no network hang or background tab delay can trap the site.
+    // Every live element exists twice (top and bottom face).
+    const faces = Array.from(root.querySelectorAll<HTMLElement>('.ld-face'))
+    const bars = faces.map((f) => Array.from(f.querySelectorAll<SVGRectElement>('.ld-bar')))
+    const peaks = faces.map((f) => Array.from(f.querySelectorAll<SVGRectElement>('.ld-peak')))
+    const reels = faces.map((f) => Array.from(f.querySelectorAll<HTMLElement>('.ld-reel')))
+
+    // Entrance: the outline draws itself on while the type block settles out
+    // of a blur, then the corner details and the counter rise in.
+    const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
+    intro
+      .fromTo(root.querySelectorAll('.ld-outline text'), { strokeDashoffset: 2600 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, 0.05)
+      .from(root.querySelectorAll('.ld-name'), { scale: 0.96, opacity: 0, filter: 'blur(14px)', duration: 1.0, clearProps: 'filter' }, 0)
+      .from(root.querySelectorAll('.ld-top > *, .ld-role'), { y: 14, opacity: 0, duration: 0.7, stagger: 0.06 }, 0.35)
+      .from(root.querySelectorAll('.ld-count'), { yPercent: 40, opacity: 0, duration: 0.8 }, 0.3)
+
     const MIN = 1400
     const PACE_DUR = 1200
     const MAX = 3500
@@ -81,13 +221,13 @@ export function Loader() {
     let cancelled = false
     let raf = 0
 
-    // Hold the loader until primary hero assets are cached
+    // Hold the loader until the primary hero assets are ready.
     const SITE_TARGET = 0.85
     type LoadTask = { p: Promise<unknown>; w: number; hero: boolean }
     const tasks: LoadTask[] = [
       { p: import('../SonicRing'), w: 6, hero: true },
-      // WarpField's chunk statically pulls the shared three/drei graph (~915kB),
-      // so this promise represents the bulk of the 3D download.
+      // WarpField's chunk pulls the shared three/drei graph, so this is the
+      // bulk of the 3D download.
       { p: import('../WarpField'), w: 1160, hero: true },
       { p: import('../SonicExitRing'), w: 4, hero: true },
       { p: decodeImage(cloudsUrl), w: 1400, hero: true },
@@ -103,142 +243,149 @@ export function Loader() {
     let doneW = 0
     let heroPending = tasks.reduce((n, t) => n + (t.hero ? 1 : 0), 0)
     tasks.forEach((t) => {
-      const settle = () => { doneW += t.w; if (t.hero) heroPending -= 1 }
+      const settle = () => {
+        doneW += t.w
+        if (t.hero) heroPending -= 1
+      }
       Promise.resolve(t.p).then(settle, settle)
     })
 
+    // Meter state, per column, shared by both faces.
+    const level = new Float32Array(COLS) // current fill height (svg units)
+    const peak = new Float32Array(COLS) // peak marker height
+    const peakHold = new Float32Array(COLS) // seconds left before the marker drops
+    let locked = false
+
+    const drawMeter = (p: number, t: number, dt: number) => {
+      for (let i = 0; i < COLS; i++) {
+        let target: number
+        if (locked) {
+          target = VB_H
+        } else {
+          // A slanted front (the left side leads a little) plus a live wobble
+          // that calms down as loading finishes.
+          const slant = (0.5 - i / COLS) * 0.16 * (1 - p)
+          const wobble = reduced
+            ? 0
+            : (Math.sin(t * 2.7 + i * 0.83 + COL_PHASE[i] * 6) * 0.07 + Math.sin(t * 5.3 + i * 1.9) * 0.035) * (1 - p * 0.85)
+          const f = Math.min(1, Math.max(0, p * 1.14 - 0.06 + slant + wobble))
+          target = f * VB_H
+        }
+        level[i] += (target - level[i]) * Math.min(1, dt * (locked ? 14 : 9))
+        if (level[i] >= peak[i]) {
+          peak[i] = level[i]
+          peakHold[i] = 0.35
+        } else if (peakHold[i] > 0) {
+          peakHold[i] -= dt
+        } else {
+          peak[i] = Math.max(level[i], peak[i] - dt * 260)
+        }
+        const h = level[i]
+        const py = VB_H - peak[i] - PEAK_H - 2
+        for (let f = 0; f < faces.length; f++) {
+          const bar = bars[f][i]
+          bar.setAttribute('y', String(VB_H - h))
+          bar.setAttribute('height', String(h))
+          peaks[f][i].setAttribute('y', String(py))
+        }
+      }
+    }
+
+    const drawCount = (shown: number) => {
+      const pos = reelPositions(shown * 100)
+      for (let f = 0; f < faces.length; f++) {
+        for (let d = 0; d < 3; d++) {
+          const reel = reels[f][d]
+          if (reel) reel.style.transform = `translate3d(0, ${(-pos[d] * 100) / 11}%, 0)`
+        }
+      }
+    }
+
     const reveal = () => {
       if (cancelled) return
-      const finish = () => { if (!cancelled) setVisible(false) }
-      const slats = slatRefs.current.filter(Boolean) as HTMLDivElement[]
+      const finish = () => {
+        if (!cancelled) setVisible(false)
+      }
+      locked = true
+      const top = root.querySelector<HTMLElement>('.ld-face--top')
+      const bottom = root.querySelector<HTMLElement>('.ld-face--bottom')
 
-      // Four-phase master timeline. Everything is placed on labels so the phases
-      // read top-to-bottom and stay easy to retune.
-      const tl = gsap.timeline({ defaults: { ease: 'power3.inOut' }, onComplete: finish })
+      if (reduced) {
+        gsap
+          .timeline({ onComplete: finish })
+          .to(root.querySelectorAll('.ld-solid'), { opacity: 1, duration: 0.3 }, 0)
+          .call(() => triggerReveal(), undefined, 0.45)
+          .to(root, { autoAlpha: 0, duration: 0.5, ease: 'power1.inOut' }, 0.45)
+        return
+      }
 
-      // Phase 1 — LOCK-IN: the count settles at 100 with a subtle swell, LOADING
-      // flips to READY on a widening letter-spacing, and the acid seam ignites
-      // across the base as a full-width hairline.
+      const tl = gsap.timeline({ onComplete: finish })
+      // 1. Lock: every column slams to full, the markers go out, and the type
+      //    turns solid gold with a small punch in scale.
       tl.addLabel('lock', 0)
-        .call(() => { if (statusRef.current) statusRef.current.textContent = 'READY' }, undefined, 'lock')
-        .fromTo('.loader-counter', { scale: 1 }, { scale: 1.035, duration: 0.5, ease: 'power2.out' }, 'lock')
-        .fromTo('.loader-status', { letterSpacing: '0.24em', opacity: 0.55 }, { letterSpacing: '0.52em', opacity: 1, duration: 0.5 }, 'lock')
-        .fromTo(seamRef.current, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.55, ease: 'power2.out' }, 'lock+=0.05')
+        .to(root.querySelectorAll('.ld-peak'), { opacity: 0, duration: 0.25, ease: 'power1.in' }, 'lock+=0.15')
+        .to(root.querySelectorAll('.ld-solid'), { opacity: 1, duration: 0.28, ease: 'power2.out' }, 'lock+=0.18')
+        .to(root.querySelectorAll('.ld-outline'), { opacity: 0, duration: 0.3 }, 'lock+=0.18')
+        .fromTo(root.querySelectorAll('.ld-name'), { scale: 1 }, { scale: 1.035, duration: 0.42, ease: 'back.out(3)' }, 'lock+=0.12')
+        .to(root.querySelectorAll('.ld-top, .ld-bottom'), { opacity: 0, y: (i: number) => (i % 2 === 0 ? -10 : 10), duration: 0.35, ease: 'power2.in' }, 'lock+=0.2')
 
-      // Phase 2 — CHARGE: the HUD, counter and progress line lift out and fade,
-      // the acid line completes and the seam thickens/brightens — priming the
-      // parting.
-      tl.addLabel('charge', 'lock+=0.55')
-        .to(['.loader-counter', '.loader-hud'], { yPercent: -18, opacity: 0, duration: 0.55, ease: 'power2.in' }, 'charge')
-        .to('.loader-quote-inner', { yPercent: -24, opacity: 0, duration: 0.6, ease: 'power2.in' }, 'charge')
-        .to('.loader-line span', { scaleX: 1, duration: 0.4, ease: 'power2.out' }, 'charge')
-        .to('.loader-line', { opacity: 0, duration: 0.3, ease: 'power1.in' }, 'charge+=0.35')
-        .to(seamRef.current, { scaleY: 2.4, filter: 'brightness(1.9)', duration: 0.45, ease: 'power2.out' }, 'charge')
-        .to('.loader-sky-fade', { opacity: 0, duration: 0.7, ease: 'power2.in' }, 'charge+=0.15')
+      // 2. Slice: the halves shear sideways in opposite directions, fast, like
+      //    a blade going through the gap between the two lines.
+      tl.addLabel('slice', 'lock+=0.6')
+        .to(top, { xPercent: -5, duration: 0.32, ease: 'expo.out' }, 'slice')
+        .to(bottom, { xPercent: 5, duration: 0.32, ease: 'expo.out' }, 'slice')
 
-      // Phase 3 — CURTAIN: the clouds sky is wrenched apart like blast doors —
-      // bands parting from the CENTRE outward, alternate slabs driving off
-      // opposite sides while the whole sky pushes toward the lens and a hot acid
-      // burst blooms from the middle. triggerReveal() fires here so the hero text
-      // intro (see useRevealed) plays in lock-step. The hero is already mounted +
-      // GPU-warm underneath, so this is a pure, hitch-free visual hand-off.
-      tl.addLabel('curtain', 'charge+=0.5')
-        .call(() => triggerReveal(), undefined, 'curtain')
-        // The seam-light scans down the parting line.
-        .to(seamRef.current, { top: '100%', duration: 1.0, ease: 'power2.inOut' }, 'curtain')
-        // A hot acid burst blooms from the hero's centre the instant the curtain
-        // breaks, then decays — the parting is a release of energy, not a fade.
-        .fromTo('.loader-flash', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.22, ease: 'power2.out' }, 'curtain')
-        .to('.loader-flash', { opacity: 0, duration: 0.85, ease: 'power2.in' }, 'curtain+=0.22')
-        // Each slat's trailing edge ignites, so a bright split races OUTWARD from
-        // the centre as the bands break apart.
-        .to('.loader-slat-edge', { opacity: 1, duration: 0.25, ease: 'power2.out', stagger: { each: 0.07, from: 'center' } }, 'curtain')
-        // The whole sky pushes toward the viewer as it splits — depth, not a
-        // flat wipe.
-        .fromTo('.loader-curtain', { scale: 1 }, { scale: 1.06, duration: 1.1, ease: 'power2.in' }, 'curtain')
-        // Blast doors: bands part from the centre outward, alternate slabs off
-        // opposite sides. Fully opaque, so it reads as a solid curtain torn
-        // apart rather than a dissolve.
-        .to(slats, {
-          xPercent: (i: number) => (i % 2 === 0 ? 122 : -122),
-          scale: 1.08,
-          duration: 1.05,
-          ease: 'power4.inOut',
-          stagger: { each: 0.07, from: 'center' },
-        }, 'curtain')
-        .to(seamRef.current, { opacity: 0, duration: 0.35, ease: 'power1.in' }, 'curtain+=0.8')
-
-      // Phase 4 — SETTLE: fade whatever shell remains and unmount.
-      tl.to(rootRef.current, { autoAlpha: 0, duration: 0.4, ease: 'power1.in' }, '>-0.15')
+      // 3. Part: the halves fly apart up and down with a motion blur and open
+      //    onto the hero, whose own intro starts on the same frame.
+      tl.addLabel('part', 'slice+=0.22')
+        .call(() => triggerReveal(), undefined, 'part')
+        .to(top, { yPercent: -100, xPercent: -12, filter: 'blur(10px)', duration: 0.95, ease: 'power4.inOut' }, 'part')
+        .to(bottom, { yPercent: 100, xPercent: 12, filter: 'blur(10px)', duration: 0.95, ease: 'power4.inOut' }, 'part')
+        .set(root, { autoAlpha: 0 })
     }
 
     let shown = 0 // eased 0..1 displayed value; never runs backward
+    let last = start
     const tick = (now: number) => {
       if (cancelled) return
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+      last = now
       const elapsed = now - start
       const siteProgress = totalW > 0 ? doneW / totalW : 1
-      // Rescale so the counter reads 100% once SITE_TARGET is reached
+      // Rescale so the counter reads 100 once SITE_TARGET is reached.
       const dataTarget = Math.min(1, siteProgress / SITE_TARGET)
       const paceCeil = Math.min(1, elapsed / PACE_DUR)
       const target = Math.min(dataTarget, paceCeil)
       shown += (target - shown) * 0.1
-      // Ready once hero has settled and MIN elapsed, or at 2.4s, or strict failsafe MAX
+      // Ready once the hero has settled and MIN has passed, or at 2.4s, or at
+      // the strict failsafe MAX.
       const ready = (heroPending <= 0 && siteProgress >= SITE_TARGET && elapsed >= MIN) || elapsed >= 2400 || elapsed >= MAX
-      if (ready) shown += (1 - shown) * 0.22 // smoothly complete to 100%
+      if (ready) shown += (1 - shown) * 0.22
       else shown = Math.min(shown, 0.99)
-      if (shown > 0.99) shown = 1
-      const pct = Math.round(shown * 100)
-      if (numRef.current) numRef.current.textContent = String(pct).padStart(2, '0')
-      if (lineRef.current) lineRef.current.style.transform = `scaleX(${shown})`
-      if (shown >= 1) { reveal(); return }
+      if (shown > 0.995) shown = 1
+      drawCount(shown)
+      drawMeter(shown, now / 1000, dt)
+      if (shown >= 1 && !locked) reveal()
+      // Keep the meter running through the lock until the loader unmounts.
       raf = requestAnimationFrame(tick)
     }
 
-    if (numRef.current) numRef.current.textContent = '00'
-    if (lineRef.current) lineRef.current.style.transform = 'scaleX(0)'
+    drawCount(0)
     raf = requestAnimationFrame(tick)
 
-    return () => { cancelled = true; cancelAnimationFrame(raf) }
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(raf)
+      intro.kill()
+    }
   }, [])
 
   if (!visible) return null
 
   return (
-    <div ref={rootRef} className="loader">
-      <div className="loader-curtain" aria-hidden="true">
-        {Array.from({ length: LOADER_SLATS }).map((_, i) => (
-          <div
-            key={i}
-            ref={(el) => { slatRefs.current[i] = el }}
-            className="loader-slat"
-            style={{ top: `${(i * 100) / LOADER_SLATS}%`, height: `calc(${100 / LOADER_SLATS}% + 1px)` }}
-          >
-            <img
-              className="loader-slat-img"
-              src={cloudsUrl}
-              alt=""
-              draggable={false}
-              style={{ height: '100vh', top: `${-(i * 100) / LOADER_SLATS}vh` }}
-            />
-            <i className="loader-slat-edge" style={i % 2 === 0 ? { left: 0 } : { right: 0 }} />
-          </div>
-        ))}
-      </div>
-      <div className="loader-sky-fade" aria-hidden="true" />
-      <div className="loader-seam" ref={seamRef} aria-hidden="true" />
-      <div className="loader-flash" aria-hidden="true" />
-      <figure className="loader-quote">
-        <div className="loader-quote-inner">
-          <p className="loader-quote-text">{site.name}</p>
-          <figcaption className="loader-quote-author">{site.role}</figcaption>
-        </div>
-      </figure>
-      <div className="loader-hud">
-        <div className="loader-mark">{site.initials}</div>
-        <div className="loader-status" ref={statusRef}>LOADING</div>
-      </div>
-      <div className="loader-counter"><span ref={numRef}>00</span><i>%</i></div>
-      <div className="loader-line"><span ref={lineRef} /></div>
+    <div ref={rootRef} className="loader" role="status" aria-label={`Loading ${site.name}`}>
+      <Face part="top" sx={sx} />
+      <Face part="bottom" sx={sx} />
     </div>
   )
 }

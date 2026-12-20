@@ -4,7 +4,6 @@ import { useEffect } from 'react'
 import { Cursor } from './components/Cursor'
 import { Header } from './components/Header'
 import { Loader } from './components/Loader'
-import { PointerGlow } from './components/PointerGlow'
 import { scrollToTarget, setLenis } from './lib/scroll'
 import { isRevealed, triggerReveal } from './reveal'
 import { Contact } from './sections/Contact'
@@ -89,7 +88,6 @@ function App() {
       </a>
       <Loader />
       <Cursor />
-      <PointerGlow />
       <div className="grain" aria-hidden="true" />
       <motion.div className="progress" style={{ scaleX: progress }} aria-hidden="true" />
       <Header />

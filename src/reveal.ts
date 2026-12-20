@@ -1,8 +1,8 @@
 /*
   Loader -> hero reveal bridge (pure, R3F-free — safe for the eager bundle).
 
-  The loader owns the exit choreography (the banded clouds curtain). At the exact
-  frame the curtain begins to part, it calls triggerReveal(). The hero DOM intro
+  The loader owns the exit choreography (the sliced name). At the exact
+  frame the slice begins to part, it calls triggerReveal(). The hero DOM intro
   (title lines, standfirst, corner marks, CTA/foot) subscribes via useRevealed()
   and plays its entrance in lock-step with the curtain lifting — instead of the
   old mount-time delays, which now finish behind a longer loader and leave the
