@@ -9,7 +9,7 @@
 
   Each canvas drops a <WarmupProbe/> (see WarmupProbe.tsx) that calls
   signalHeroReady() after it has actually rendered a few frames. The loader
-  awaits whenHeroReady() so the curtain only lifts once that GPU work is already
+  awaits whenHeroReady() so the loader only opens once that GPU work is already
   paid for — behind the loader, where it's invisible.
 
   NOTE: keep this file free of any @react-three/* import. It's imported eagerly

@@ -75,9 +75,9 @@ function HeroHandsScene({ progress, reduced }: { progress: MotionValue<number>; 
 }
 
 
-// Hero intro entrance. These play in lock-step with the loader curtain parting
+// Hero intro entrance. These play in lock-step with the loader halves parting
 // (gated on useRevealed / triggerReveal) rather than on mount, so nothing
-// finishes behind the curtain. `custom` is the per-element stagger index.
+// finishes behind the loader. `custom` is the per-element stagger index.
 const heroFade: Variants = {
   hidden: { opacity: 0, y: 18 },
   show: (i = 0) => ({ opacity: 1, y: 0, transition: { delay: 0.35 + i * 0.1, duration: 1, ease: EASE_OUT } }),

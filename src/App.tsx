@@ -22,7 +22,7 @@ function App() {
   const progress = useSmoothed(scrollYProgress, 110)
 
   // Own scroll restoration: always start the intro from the top, then land on
-  // a #hash once the curtain has lifted.
+  // a #hash once the loader has opened.
   useEffect(() => {
     if (!('scrollRestoration' in window.history)) return
     const previous = window.history.scrollRestoration

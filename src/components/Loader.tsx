@@ -1,6 +1,5 @@
 import gsap from 'gsap'
 import { useEffect, useRef, useState } from 'react'
-import cloudsUrl from '../assets/clouds.webp'
 import heroHandLeftUrl from '../assets/hero-hand-left.webp'
 import heroHandRightUrl from '../assets/hero-hand-right.webp'
 import { site } from '../content'
@@ -52,8 +51,11 @@ function decodeImage(src: string): Promise<void> {
 // right.
 const VB_W = 1000
 const VB_H = 520
-const BASE_1 = 232
-const BASE_2 = 496
+// Baselines put the gap between the lines (caps 28-228 and 292-492) centred
+// on y = 260, the middle of the artwork, which sits at the middle of the
+// screen, so the slice at 50% always runs through the gap.
+const BASE_1 = 228
+const BASE_2 = 492
 const COLS = 56
 const COL_W = VB_W / COLS
 const COL_GAP = 3.2
@@ -70,14 +72,18 @@ const SQUEEZE = 0.79
 // every load.
 const COL_PHASE = Array.from({ length: COLS }, (_, i) => (Math.sin(i * 12.9898) * 43758.5453) % 1)
 
+// The squeeze goes on each <text> itself: a <clipPath> may only hold shapes
+// and text, and browsers ignore a <g> inside one (which left the clip empty
+// and the meter invisible).
 function NameLines({ sx }: { sx: number }) {
+  const squeeze = `scale(${sx} 1)`
   return (
-    <g transform={`scale(${sx} 1)`}>
-      <text className="ld-type ld-line-1" x={0} y={BASE_1}>{LINE_1}</text>
+    <>
+      <text className="ld-type ld-line-1" x={0} y={BASE_1} transform={squeeze}>{LINE_1}</text>
       {LINE_2 && (
-        <text className="ld-type" x={VB_W / sx} y={BASE_2} textAnchor="end">{LINE_2}</text>
+        <text className="ld-type" x={VB_W / sx} y={BASE_2} textAnchor="end" transform={squeeze}>{LINE_2}</text>
       )}
-    </g>
+    </>
   )
 }
 
@@ -98,12 +104,18 @@ function Face({ part, sx }: { part: 'top' | 'bottom'; sx: number }) {
             <clipPath id={clipId}>
               <NameLines sx={sx} />
             </clipPath>
-            <linearGradient id={gradId} x1="0" y1="1" x2="0" y2="0">
+            <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="0" y1={VB_H} x2="0" y2="0">
               <stop offset="0" stopColor="#b9822e" />
               <stop offset="0.55" stopColor="#e7b65c" />
               <stop offset="1" stopColor="#f6dfa6" />
             </linearGradient>
           </defs>
+
+          {/* Outline first: its black fill (painted over the stroke) hides the
+              overlapping contours inside each glyph, and the meter draws on top. */}
+          <g className="ld-outline">
+            <NameLines sx={sx} />
+          </g>
 
           <g clipPath={`url(#${clipId})`}>
             {Array.from({ length: COLS }).map((_, i) => (
@@ -113,10 +125,6 @@ function Face({ part, sx }: { part: 'top' | 'bottom'; sx: number }) {
               <rect key={`p${i}`} className="ld-peak" x={i * COL_W + COL_GAP / 2} y={VB_H} width={COL_W - COL_GAP} height={PEAK_H} />
             ))}
             <rect className="ld-solid" x={0} y={0} width={VB_W} height={VB_H} />
-          </g>
-
-          <g className="ld-outline">
-            <NameLines sx={sx} />
           </g>
         </svg>
       </div>
@@ -205,14 +213,22 @@ export function Loader() {
     const peaks = faces.map((f) => Array.from(f.querySelectorAll<SVGRectElement>('.ld-peak')))
     const reels = faces.map((f) => Array.from(f.querySelectorAll<HTMLElement>('.ld-reel')))
 
+    // All tweens live in one gsap context that is reverted on cleanup. React
+    // (StrictMode, hot reload) can run this effect twice; reverting puts every
+    // element back to its CSS state, and explicit fromTo end values mean a
+    // second run can never "animate from 0 to 0" and leave the screen blank.
+    const ctx = gsap.context(() => {}, root)
+
     // Entrance: the outline draws itself on while the type block settles out
     // of a blur, then the corner details and the counter rise in.
-    const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
-    intro
-      .fromTo(root.querySelectorAll('.ld-outline text'), { strokeDashoffset: 2600 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, 0.05)
-      .from(root.querySelectorAll('.ld-name'), { scale: 0.96, opacity: 0, filter: 'blur(14px)', duration: 1.0, clearProps: 'filter' }, 0)
-      .from(root.querySelectorAll('.ld-top > *, .ld-role'), { y: 14, opacity: 0, duration: 0.7, stagger: 0.06 }, 0.35)
-      .from(root.querySelectorAll('.ld-count'), { yPercent: 40, opacity: 0, duration: 0.8 }, 0.3)
+    ctx.add(() => {
+      gsap
+        .timeline({ defaults: { ease: 'power3.out' } })
+        .fromTo('.ld-outline text', { strokeDashoffset: 2600 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, 0.05)
+        .fromTo('.ld-name', { scale: 0.96, opacity: 0, filter: 'blur(14px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1.0, clearProps: 'filter' }, 0)
+        .fromTo('.ld-top > *, .ld-role', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06 }, 0.35)
+        .fromTo('.ld-count', { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8 }, 0.3)
+    })
 
     const MIN = 1400
     const PACE_DUR = 1200
@@ -230,7 +246,6 @@ export function Loader() {
       // bulk of the 3D download.
       { p: import('../WarpField'), w: 1160, hero: true },
       { p: import('../SonicExitRing'), w: 4, hero: true },
-      { p: decodeImage(cloudsUrl), w: 1400, hero: true },
       { p: decodeImage(heroHandLeftUrl), w: 795, hero: true },
       { p: decodeImage(heroHandRightUrl), w: 640, hero: true },
       { p: document.fonts ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve(), w: 120, hero: true },
@@ -311,37 +326,41 @@ export function Loader() {
       const bottom = root.querySelector<HTMLElement>('.ld-face--bottom')
 
       if (reduced) {
-        gsap
-          .timeline({ onComplete: finish })
-          .to(root.querySelectorAll('.ld-solid'), { opacity: 1, duration: 0.3 }, 0)
-          .call(() => triggerReveal(), undefined, 0.45)
-          .to(root, { autoAlpha: 0, duration: 0.5, ease: 'power1.inOut' }, 0.45)
+        ctx.add(() => {
+          gsap
+            .timeline({ onComplete: finish })
+            .to('.ld-solid', { opacity: 1, duration: 0.3 }, 0)
+            .call(() => triggerReveal(), undefined, 0.45)
+            .to(root, { autoAlpha: 0, duration: 0.5, ease: 'power1.inOut' }, 0.45)
+        })
         return
       }
 
-      const tl = gsap.timeline({ onComplete: finish })
-      // 1. Lock: every column slams to full, the markers go out, and the type
-      //    turns solid gold with a small punch in scale.
-      tl.addLabel('lock', 0)
-        .to(root.querySelectorAll('.ld-peak'), { opacity: 0, duration: 0.25, ease: 'power1.in' }, 'lock+=0.15')
-        .to(root.querySelectorAll('.ld-solid'), { opacity: 1, duration: 0.28, ease: 'power2.out' }, 'lock+=0.18')
-        .to(root.querySelectorAll('.ld-outline'), { opacity: 0, duration: 0.3 }, 'lock+=0.18')
-        .fromTo(root.querySelectorAll('.ld-name'), { scale: 1 }, { scale: 1.035, duration: 0.42, ease: 'back.out(3)' }, 'lock+=0.12')
-        .to(root.querySelectorAll('.ld-top, .ld-bottom'), { opacity: 0, y: (i: number) => (i % 2 === 0 ? -10 : 10), duration: 0.35, ease: 'power2.in' }, 'lock+=0.2')
+      ctx.add(() => {
+        const tl = gsap.timeline({ onComplete: finish })
+        // 1. Lock: every column slams to full, the markers go out, and the type
+        //    turns solid gold with a small punch in scale.
+        tl.addLabel('lock', 0)
+          .to('.ld-peak', { opacity: 0, duration: 0.25, ease: 'power1.in' }, 'lock+=0.15')
+          .to('.ld-solid', { opacity: 1, duration: 0.28, ease: 'power2.out' }, 'lock+=0.18')
+          .to('.ld-outline', { opacity: 0, duration: 0.3 }, 'lock+=0.18')
+          .fromTo('.ld-name', { scale: 1 }, { scale: 1.035, duration: 0.42, ease: 'back.out(3)' }, 'lock+=0.12')
+          .to('.ld-top, .ld-bottom', { opacity: 0, y: (i: number) => (i % 2 === 0 ? -10 : 10), duration: 0.35, ease: 'power2.in' }, 'lock+=0.2')
 
-      // 2. Slice: the halves shear sideways in opposite directions, fast, like
-      //    a blade going through the gap between the two lines.
-      tl.addLabel('slice', 'lock+=0.6')
-        .to(top, { xPercent: -5, duration: 0.32, ease: 'expo.out' }, 'slice')
-        .to(bottom, { xPercent: 5, duration: 0.32, ease: 'expo.out' }, 'slice')
+        // 2. Slice: the halves shear sideways in opposite directions, fast, like
+        //    a blade going through the gap between the two lines.
+        tl.addLabel('slice', 'lock+=0.6')
+          .to(top, { xPercent: -5, duration: 0.32, ease: 'expo.out' }, 'slice')
+          .to(bottom, { xPercent: 5, duration: 0.32, ease: 'expo.out' }, 'slice')
 
-      // 3. Part: the halves fly apart up and down with a motion blur and open
-      //    onto the hero, whose own intro starts on the same frame.
-      tl.addLabel('part', 'slice+=0.22')
-        .call(() => triggerReveal(), undefined, 'part')
-        .to(top, { yPercent: -100, xPercent: -12, filter: 'blur(10px)', duration: 0.95, ease: 'power4.inOut' }, 'part')
-        .to(bottom, { yPercent: 100, xPercent: 12, filter: 'blur(10px)', duration: 0.95, ease: 'power4.inOut' }, 'part')
-        .set(root, { autoAlpha: 0 })
+        // 3. Part: the halves fly apart up and down with a motion blur and open
+        //    onto the hero, whose own intro starts on the same frame.
+        tl.addLabel('part', 'slice+=0.22')
+          .call(() => triggerReveal(), undefined, 'part')
+          .to(top, { yPercent: -100, xPercent: -12, filter: 'blur(10px)', duration: 0.95, ease: 'power4.inOut' }, 'part')
+          .to(bottom, { yPercent: 100, xPercent: 12, filter: 'blur(10px)', duration: 0.95, ease: 'power4.inOut' }, 'part')
+          .set(root, { autoAlpha: 0 })
+      })
     }
 
     let shown = 0 // eased 0..1 displayed value; never runs backward
@@ -376,7 +395,7 @@ export function Loader() {
     return () => {
       cancelled = true
       cancelAnimationFrame(raf)
-      intro.kill()
+      ctx.revert()
     }
   }, [])
 

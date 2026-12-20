@@ -4,7 +4,7 @@
   The loader owns the exit choreography (the sliced name). At the exact
   frame the slice begins to part, it calls triggerReveal(). The hero DOM intro
   (title lines, standfirst, corner marks, CTA/foot) subscribes via useRevealed()
-  and plays its entrance in lock-step with the curtain lifting — instead of the
+  and plays its entrance in lock-step with the loader opening — instead of the
   old mount-time delays, which now finish behind a longer loader and leave the
   hero looking static on hand-off.
 
@@ -19,7 +19,7 @@ import { useSyncExternalStore } from 'react'
 let revealed = false
 const listeners = new Set<() => void>()
 
-// Fired by the loader as the curtain starts to part. Idempotent.
+// Fired by the loader as the sliced loader starts to part. Idempotent.
 export function triggerReveal() {
   if (revealed) return
   revealed = true

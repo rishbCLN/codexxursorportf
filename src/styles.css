@@ -50,17 +50,19 @@ button { font: inherit; }
 .loader { position: fixed; z-index: 10000; inset: 0; overflow: hidden; color: var(--paper); }
 /* Two identical faces, one clipped to each half, so the exit can slice the
    screen through the gap between the two lines of the name. */
-.ld-face { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(20px, 3.2vh, 34px) var(--gutter); background: #050505; will-change: transform, filter; backface-visibility: hidden; }
+.ld-face { position: absolute; inset: 0; background: #050505; will-change: transform, filter; backface-visibility: hidden; }
 .ld-face--top { clip-path: inset(0 0 50% 0); }
 .ld-face--bottom { clip-path: inset(50% 0 0 0); }
-.ld-top { display: flex; justify-content: space-between; font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #8f8c83; }
-.ld-stage { display: grid; place-items: center; min-height: 0; }
-.ld-name { display: block; width: min(94vw, 128vh); height: auto; overflow: visible; transform-origin: 50% 50%; }
+.ld-top { position: absolute; z-index: 1; top: clamp(20px, 3.2vh, 34px); left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #8f8c83; }
+/* The name is centred on the screen itself, so the 50% slice line always
+   falls in the gap between its two lines. */
+.ld-stage { position: absolute; inset: 0; display: grid; place-items: center; }
+.ld-name { display: block; width: min(94vw, 118vh); height: auto; overflow: visible; transform-origin: 50% 50%; }
 .ld-type { font-family: var(--sans); font-weight: 800; font-size: 282px; letter-spacing: -.02em; }
-.ld-outline text { fill: none; stroke: rgba(242,241,235,.34); stroke-width: 1.2px; vector-effect: non-scaling-stroke; stroke-dasharray: 2600; stroke-dashoffset: 2600; }
+.ld-outline text { fill: #050505; paint-order: stroke fill; stroke: rgba(242,241,235,.42); stroke-width: 2.4px; vector-effect: non-scaling-stroke; stroke-dasharray: 2600; stroke-dashoffset: 2600; }
 .ld-peak { fill: #f2f1eb; }
 .ld-solid { fill: var(--acid); opacity: 0; }
-.ld-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 4vw; }
+.ld-bottom { position: absolute; z-index: 1; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 3.2vh, 34px); display: flex; justify-content: space-between; align-items: flex-end; gap: 4vw; }
 .ld-count { display: flex; align-items: flex-start; font: 800 clamp(56px, 9.5vw, 140px)/1 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--paper); }
 .ld-digit { display: block; height: 1em; overflow: hidden; }
 .ld-reel { display: flex; flex-direction: column; will-change: transform; }
