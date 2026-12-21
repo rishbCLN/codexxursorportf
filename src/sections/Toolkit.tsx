@@ -1,12 +1,11 @@
 import { motion, useScroll, useTransform } from 'framer-motion'
-import type { MotionValue } from 'framer-motion'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
 import { sections } from '../content'
 import SceneBoundary from '../SceneBoundary'
 import { TOOLKIT_CLUSTERS } from '../toolkitData'
-import { TOOLKIT_HEIGHT_SVH, chromeOf, focusOf, focusing, glowOf } from '../toolkitStory'
+import { TOOLKIT_HEIGHT_SVH, chromeOf, glowOf } from '../toolkitStory'
 import { useLatchedScene } from '../useNearViewport'
 import { useSmoothed } from '../useSmoothed'
 
@@ -17,8 +16,7 @@ const ToolkitCortex = lazy(() => import('../ToolkitCortex'))
    scroll (beats in toolkitStory.ts):
 
    - The bridge from Notes hands over on top of it.
-   - Each group of tools comes forward in turn: its ring of logos grows and
-     glows, the glass takes its colour, its line in the index lights up.
+   - The camera drifts slowly round the orbit and up, one continuous move.
    - The orbit is pulled into the glass, the camera follows it in, and the
      glass's light fills the screen. The Contact section opens in that light.
 --------------------------------------------------------------------------- */
@@ -67,8 +65,11 @@ export function Toolkit() {
         </motion.div>
 
         <motion.dl className="toolkit-index" style={{ opacity: chrome }}>
-          {TOOLKIT_CLUSTERS.map((cluster, c) => (
-            <Group key={cluster.name} c={c} tp={tp} />
+          {TOOLKIT_CLUSTERS.map((cluster) => (
+            <div key={cluster.name} className="toolkit-index-group" style={{ ['--cluster' as string]: cluster.accent }}>
+              <dt>{cluster.name}</dt>
+              <dd>{cluster.items.map((tool) => tool.name).join(', ')}</dd>
+            </div>
           ))}
         </motion.dl>
 
@@ -76,19 +77,5 @@ export function Toolkit() {
         <motion.div className="toolkit-glow" style={{ opacity: glow }} aria-hidden="true" />
       </div>
     </section>
-  )
-}
-
-function Group({ c, tp }: { c: number; tp: MotionValue<number> }) {
-  const cluster = TOOLKIT_CLUSTERS[c]
-  const opacity = useTransform(tp, (x) => 1 - focusing(x) * (1 - focusOf(x, c)) * 0.66)
-  const lift = useTransform(tp, (x) => -focusOf(x, c) * 6)
-  const rule = useTransform(tp, (x) => focusOf(x, c))
-  return (
-    <motion.div className="toolkit-index-group" style={{ opacity, y: lift, ['--cluster' as string]: cluster.accent }}>
-      <motion.i className="toolkit-index-rule" style={{ scaleX: rule }} />
-      <dt>{cluster.name}</dt>
-      <dd>{cluster.items.map((tool) => tool.name).join(', ')}</dd>
-    </motion.div>
   )
 }

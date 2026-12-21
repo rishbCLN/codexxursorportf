@@ -9,7 +9,7 @@ import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { TOOLKIT_CLUSTERS, TOOLKIT_TOOLS } from './toolkitData'
 import { CAMERA, ICONS, LOGO_FIT, MISSING_ICON, RING_RADIUS, RING_TILT, fitFor, logoPoint, orbitClock } from './toolkitOrbit'
-import { diveOf, focusOf, focusing, pullOf } from './toolkitStory'
+import { diveOf, driftOf, pullOf } from './toolkitStory'
 
 /*
   THE ORBIT — the toolkit as real 3D brand logos revolving around a central
@@ -22,8 +22,9 @@ import { diveOf, focusOf, focusing, pullOf } from './toolkitStory'
   (toolkitOrbit.ts), so the flat drawing in the bridge before this section
   lines up with them exactly.
 
-  The section's scroll (tp, see toolkitStory.ts) brings each ring forward in
-  turn, then pulls the orbit into the glass and takes the camera in after it.
+  The section's scroll (tp, see toolkitStory.ts) drifts the camera slowly
+  round the orbit, then pulls the orbit into the glass and takes the camera in
+  after it.
   The cursor knocks logos aside on desktop.
 */
 
@@ -34,7 +35,6 @@ const CLUSTER_COLORS = TOOLKIT_CLUSTERS.map((c) => new THREE.Color(c.accent))
 
 const RING_EULERS = RING_TILT.map(([x, y, z]) => new THREE.Euler(x, y, z))
 
-const CAM = new THREE.Vector3(0, 0.5, 9.4) // the point logos turn to face
 
 // Shared temporaries so useFrame does no per-frame allocation.
 const _pos = new THREE.Vector3()
@@ -167,7 +167,7 @@ function Logo({
     _pos.set(_pt[0], _pt[1], _pt[2])
 
     // Face the camera so the logo stays readable.
-    _dir.copy(CAM).sub(_pos).normalize()
+    _dir.copy(state.camera.position).sub(_pos).normalize()
 
     // --- Cursor push: if the pointer sweeps near this logo on screen, shove it
     // away in the camera plane; a spring pulls it back to its orbit slot. On
@@ -224,11 +224,8 @@ function Logo({
     // gentle idle sway so bevels catch the light
     g.rotateZ(Math.sin(t * 0.6 + seed) * 0.08)
 
-    // its ring's turn: forward and glowing; the others step back meanwhile
-    const lit = focusOf(tp, TOOLKIT_TOOLS[index].cluster)
-    const any = focusing(tp)
-    const targetScale = (1 + lit * 0.32 - any * (1 - lit) * 0.16) * (1 - pull * pull)
-    const targetEmissive = 0.3 + lit * 0.75 - any * (1 - lit) * 0.18
+    const targetScale = 1 - pull * pull
+    const targetEmissive = 0.3
     scaleAmt.current = THREE.MathUtils.lerp(scaleAmt.current, targetScale, k)
     emissiveAmt.current = THREE.MathUtils.lerp(emissiveAmt.current, targetEmissive, k)
     g.scale.setScalar(scaleAmt.current)
@@ -277,16 +274,6 @@ function RingGuide({ ring }: { ring: number }) {
 
 // --- The mind (central refractive glass + lattice) -----------------------
 
-// The glass's light: amber, tinted by whichever ring is forward.
-const AMBER = new THREE.Color('#e7b65c')
-function accentAt(tp: number, out: THREE.Color) {
-  out.copy(AMBER)
-  CLUSTER_COLORS.forEach((c, i) => {
-    const w = focusOf(tp, i)
-    if (w > 0) out.lerp(c, w * 0.85)
-  })
-  return out
-}
 
 function Mind({ progress }: { progress: MotionValue<number> }) {
   const core = useRef<THREE.Group>(null)
@@ -303,7 +290,7 @@ function Mind({ progress }: { progress: MotionValue<number> }) {
     const tp = progress.get()
     const pull = pullOf(tp)
     if (coreMat.current) {
-      coreMat.current.color.copy(accentAt(tp, coreColor))
+      coreMat.current.color.copy(coreColor)
       // slow breathing glow so the mind feels alive inside the glass; it
       // swells as the orbit is pulled into it
       coreMat.current.opacity = Math.min(1, 0.5 + Math.sin(t * 1.1) * 0.14 + pull * 0.45)
@@ -350,24 +337,25 @@ function Mind({ progress }: { progress: MotionValue<number> }) {
   )
 }
 
-function AccentLight({ progress }: { progress: MotionValue<number> }) {
-  const light = useRef<THREE.PointLight>(null)
-  const color = useMemo(() => new THREE.Color(), [])
-  useFrame(() => {
-    if (light.current) light.current.color.copy(accentAt(progress.get(), color))
-  })
-  return <pointLight ref={light} position={[0, 1.5, 4.5]} intensity={40} distance={22} decay={2} />
+function AccentLight() {
+  return <pointLight color="#e7b65c" position={[0, 1.5, 4.5]} intensity={40} distance={22} decay={2} />
 }
 
 // --- Camera: still while the bridge hands over (so the flat orbit lines up),
-// then into the glass at the end. ---------------------------------------------
+// then one slow drift round the orbit and up, then into the glass. ----------
 const DIVE_TO = new THREE.Vector3(0, 0.1, 1.85)
 const CAM_START = new THREE.Vector3(...CAMERA.position)
+const DRIFT_TURN = -0.62 // radians round the orbit over the whole drift
+const DRIFT_RISE = 1.1
+const _drift = new THREE.Vector3()
 function CameraRig({ progress }: { progress: MotionValue<number> }) {
   const cam = useThree((s) => s.camera)
   useFrame(() => {
-    const d = diveOf(progress.get())
-    cam.position.copy(CAM_START).lerp(DIVE_TO, d * d * (3 - 2 * d))
+    const tp = progress.get()
+    const a = driftOf(tp) * DRIFT_TURN
+    _drift.set(Math.sin(a) * CAM_START.z, CAM_START.y + driftOf(tp) * DRIFT_RISE, Math.cos(a) * CAM_START.z)
+    const d = diveOf(tp)
+    cam.position.copy(_drift).lerp(DIVE_TO, d * d * (3 - 2 * d))
     cam.lookAt(0, 0, 0)
   })
   return null
@@ -405,7 +393,7 @@ function Scene({
       <ambientLight intensity={0.55} color="#8a7aa0" />
       <directionalLight position={[4, 5, 6]} intensity={1.6} color="#ffe9c2" />
       <directionalLight position={[-6, -2, 2]} intensity={0.7} color="#8fb2ff" />
-      <AccentLight progress={progress} />
+      <AccentLight />
       <CameraRig progress={progress} />
 
       <Environment resolution={coarse ? 128 : 256} frames={1}>

@@ -75,7 +75,7 @@ export const RING_TILT: [number, number, number][] = [
   [-0.7, 0.9, 0.3],
   [0.5, -1.2, -0.2],
 ]
-export const RING_SPIN = [0.1, -0.08, 0.092, -0.11] // rad/s revolution, alternating
+export const RING_SPIN = [0.05, -0.04, 0.046, -0.055] // rad/s revolution, alternating; slow and calm
 export const MIND_RADIUS = 1.15
 // The camera: at this position, looking at the origin.
 export const CAMERA = { position: [0, 0.5, 8.4] as [number, number, number], fov: 34 }

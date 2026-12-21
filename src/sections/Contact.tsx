@@ -1,10 +1,13 @@
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import SceneBoundary from '../SceneBoundary'
 import { RollText } from '../components/RollText'
 import { sections, site, socials } from '../content'
 import { useSmoothed } from '../useSmoothed'
+
+const ContactCrystals = lazy(() => import('../ContactCrystals'))
 
 /* ---------------------------------------------------------------------------
    CONTACT — the last screen. Type on black, nothing else.
@@ -14,10 +17,13 @@ import { useSmoothed } from '../useSmoothed'
 
    1. The point of light hangs in the middle of the dark.
    2. The question rises, line by line: Have a project in mind? Let's talk.
-   3. A rule draws across, and the email comes up under it, big, to click or
+   3. Glass crystals rise into the empty space beside the question, one for
+      each way to reach me, with its mark in front: hover one and the cursor
+      names it, click to go there (ContactCrystals.tsx).
+   4. A rule draws across, and the email comes up under it, big, to click or
       copy. The point of light drops into place beside it as the "available"
       dot.
-   4. The links, the time where I am, and my name across the whole width.
+   5. The links, the time where I am, and my name across the whole width.
 
    One pinned screen. It overlaps the Toolkit's last screen (negative margin)
    and only shows from the moment the Toolkit lets go.
@@ -76,6 +82,10 @@ export function Contact() {
     },
     [dotX, dotY],
   )
+  // The crystals get the space to the right of the question, above the rule.
+  const title = useRef<HTMLHeadingElement>(null)
+  const ruleEl = useRef<HTMLElement>(null)
+  const [room, setRoom] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   useEffect(() => {
     const read = () => {
       const s = stage.current
@@ -84,6 +94,20 @@ export function Contact() {
       const at = offsetIn(t, s)
       home.current = { x: at.x, y: at.y, cx: s.offsetWidth / 2, cy: s.offsetHeight / 2 }
       place(p.get())
+      const h = title.current
+      const r = ruleEl.current
+      if (h && r) {
+        let right = 0
+        h.querySelectorAll<HTMLElement>('.ct-line > span').forEach((line) => {
+          right = Math.max(right, offsetIn(line, s).x + line.offsetWidth / 2)
+        })
+        const left = right + Math.max(24, s.offsetWidth * 0.03)
+        const top = offsetIn(h, s).y - h.offsetHeight / 2 - 30
+        const bottom = offsetIn(r, s).y - 18
+        const width = s.offsetWidth - left - 12
+        const height = bottom - top
+        setRoom(width > 220 && height > 200 && s.offsetWidth / s.offsetHeight > 0.9 ? { left, top, width, height } : null)
+      }
     }
     read()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null
@@ -105,6 +129,22 @@ export function Contact() {
   const detailsY = useTransform(details, (v) => (1 - v) * 18)
   const markY = useTransform(p, (x) => `${((1 - easeOut(smooth(0.6, 0.8, x))) * 105).toFixed(2)}%`)
 
+  // 3. The crystals, and the cursor naming whichever is under it.
+  const crystalsOn = useTransform(p, (x) => smooth(0.3, 0.44, x))
+  const [crystalsLive, setCrystalsLive] = useState(false)
+  useMotionValueEvent(crystalsOn, 'change', (v) => setCrystalsLive(v > 0.02))
+  const focus = useMotionValue(-1)
+  const crystalsRef = useRef<HTMLDivElement>(null)
+  useMotionValueEvent(focus, 'change', (value) => {
+    const el = crystalsRef.current
+    if (!el) return
+    // the crystals are the socials, in the same order
+    const name = value > -0.5 ? socials[Math.round(value)]?.label : undefined
+    if (name) el.setAttribute('data-cursor', name === 'Email' ? 'Write' : name)
+    else el.removeAttribute('data-cursor')
+    el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+  })
+
   return (
     <section className="ct" id="contact" ref={ref}>
       <motion.div className="ct-stage" ref={stage} style={{ opacity: cut, visibility, backgroundColor: ground }}>
@@ -115,14 +155,28 @@ export function Contact() {
           {sections.contact}
         </motion.p>
 
-        <h2 className="ct-title" aria-label="Have a project in mind? Let's talk.">
+        {room && (
+          <motion.div
+            ref={crystalsRef}
+            className="ct-crystals"
+            style={{ left: room.left, top: room.top, width: room.width, height: room.height, opacity: crystalsOn }}
+          >
+            <SceneBoundary label="Contact crystals" fallback={null}>
+              <Suspense fallback={null}>
+                <ContactCrystals focus={focus} active={crystalsLive} />
+              </Suspense>
+            </SceneBoundary>
+          </motion.div>
+        )}
+
+        <h2 className="ct-title" ref={title} aria-label="Have a project in mind? Let's talk.">
           {LINES.map((line, i) => (
             <Line key={line} i={i} p={p} text={line} />
           ))}
         </h2>
 
         <div className="ct-reach">
-          <motion.i className="ct-rule" style={{ scaleX: rule }} aria-hidden="true" />
+          <motion.i className="ct-rule" ref={ruleEl} style={{ scaleX: rule }} aria-hidden="true" />
           <div className="ct-mail-row">
             <span className="ct-mail-mask">
               <motion.span style={{ y: mailY }} className="ct-mail-inner">
