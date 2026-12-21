@@ -20,10 +20,13 @@ import { triggerReveal } from '../reveal'
   drifting toward each other the way the hands do. A short log lists what is
   actually loading and an odometer counts to 100.
 
-  Hand-off, on one timeline: the counter locks, the name halves accelerate off
-  screen with a skew and a motion blur, both openings grow until they merge
-  into the whole screen, the hero pulls back from 112% to 100% like a camera
-  settling, and the hero headline rises on the same beat.
+  Hand-off, one choreographed move: you fly through the sheet into the hero.
+  The small type steps back, the sheet draws back a breath (anticipation)
+  while the hero behind it softens, then the sheet breaks along its own grid
+  into tiles that rush past the camera from the centre outward, spinning and
+  thinning as they pass; the name and the crop marks are thrown past the lens
+  on the same perspective. Behind them the hero comes forward from 94% to
+  full size and out of the blur, and its headline rises as you arrive.
 
   Geometry is computed in one place (layout) and written as inline pixels or
   SVG path data each frame, so it is exact and testable.
@@ -52,7 +55,6 @@ function decodeImage(src: string): Promise<void> {
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3)
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 const words = site.name.toUpperCase().split(/\s+/)
 const WORD_A = words[0] ?? ''
@@ -77,9 +79,11 @@ function reelPositions(v: number): [number, number, number] {
 
 type Rect = { x: number; y: number; w: number; h: number }
 
-// The hero waits behind the sheet pushed in by this much, about this point
-// (as fractions of the screen), and settles to 1 at the hand-off.
-const HERO_PUSH = 1.12
+// The hero waits behind the sheet set back to this size, about this point
+// (as fractions of the screen, between the hands), and comes forward to full
+// size as you fly through. The same point is the vanishing point of the flight.
+// (Small enough that the hero's edges stay outside the openings.)
+const HERO_PUSH = 0.94
 const HERO_ORIGIN = { x: 0.55, y: 0.48 }
 
 // Where each hand is drawn inside its image (fractions of the hands' frame,
@@ -164,6 +168,7 @@ export function Loader() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)
     const holes = Array.from(root.querySelectorAll<SVGRectElement>('.ld-hole'))
+    const tileLayer = q<SVGGElement>('.ld-tiles')
     const gridTile = q<SVGPatternElement>('#ld-grid')
     const marks = Array.from(root.querySelectorAll<HTMLElement>('.ld-mark'))
     const dims = Array.from(root.querySelectorAll<HTMLElement>('.ld-dim'))
@@ -190,6 +195,7 @@ export function Loader() {
       H = window.innerHeight
       if (heroStage) gsap.set(heroStage, { scale: 1 })
       wins = handWindows(W, H, gutterOf(), padOf())
+      buildTiles()
       if (heroStage && !reduced && !locked) gsap.set(heroStage, { scale: HERO_PUSH, transformOrigin: `${W * HERO_ORIGIN.x}px ${H * HERO_ORIGIN.y}px` })
     }
     window.addEventListener('resize', onResize)
@@ -261,7 +267,8 @@ export function Loader() {
     })
 
     // ---- geometry -----------------------------------------------------------
-    const hand = { k: 0 } // 0 = loading openings, 1 = whole screen (hand-off)
+    // Hand-off state: breath draws the sheet back (0..1), t is the flight (0..1).
+    const fly = { breath: 0, t: 0 }
     let shown = 0 // eased 0..1 displayed progress; never runs backward
     let locked = false
 
@@ -269,20 +276,62 @@ export function Loader() {
     // wrist (width first, then height), then grows to the whole screen.
     const openings = (p: number): Rect[] =>
       wins.map((win, i) => {
-        if (win.w === 0) {
-          // No opening here (phone); it only appears as the sheet lifts.
-          const k = hand.k
-          return { x: W / 2 * (1 - k), y: H / 2 * (1 - k), w: W * k, h: H * k }
-        }
+        if (win.w === 0) return { x: 0, y: 0, w: 0, h: 0 } // no opening here (phone)
         const pw = easeOutCubic(clamp01((p - i * 0.06) / 0.55))
         const ph = easeInOutCubic(clamp01((p - 0.18 - i * 0.06) / 0.82))
         const w = Math.max(2, win.w * pw)
         const h = Math.max(2, win.h * ph)
         const x = win.tip === 'right' ? win.x + win.w - w : win.x
-        const y = win.y + (win.h - h) / 2
-        const k = hand.k
-        return k > 0 ? { x: lerp(x, 0, k), y: lerp(y, 0, k), w: lerp(w, W, k), h: lerp(h, H, k) } : { x, y, w, h }
+        return { x, y: win.y + (win.h - h) / 2, w, h }
       })
+
+    // The sheet as tiles cut along its own grid (two grid cells each, larger
+    // on small screens). Only tiles that cross an opening carry the mask.
+    type Tile = { g: SVGGElement; cx: number; cy: number; delay: number; spin: number }
+    let tiles: Tile[] = []
+    const SVGNS = 'http://www.w3.org/2000/svg'
+    const buildTiles = () => {
+      if (!tileLayer) return
+      tileLayer.replaceChildren()
+      tiles = []
+      const size = Math.max(W * 0.11, Math.min(W, H) * 0.16)
+      const cols = Math.ceil(W / size)
+      const rows = Math.ceil(H / size)
+      const vx = W * HERO_ORIGIN.x
+      const vy = H * HERO_ORIGIN.y
+      const maxD = Math.hypot(Math.max(vx, W - vx), Math.max(vy, H - vy))
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = Math.floor(c * size)
+          const y = Math.floor(r * size)
+          const w = Math.ceil(size) + 1
+          const h = Math.ceil(size) + 1
+          const g = document.createElementNS(SVGNS, 'g')
+          const crosses = wins.some((o) => o.w > 0 && x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y)
+          if (crosses) g.setAttribute('mask', 'url(#ld-holes)')
+          for (const fill of ['#050505', 'url(#ld-grid)']) {
+            const rect = document.createElementNS(SVGNS, 'rect')
+            rect.setAttribute('x', String(x))
+            rect.setAttribute('y', String(y))
+            rect.setAttribute('width', String(w))
+            rect.setAttribute('height', String(h))
+            rect.setAttribute('fill', fill)
+            g.appendChild(rect)
+          }
+          tileLayer.appendChild(g)
+          const cx = x + w / 2
+          const cy = y + h / 2
+          // Centre tiles leave first; a fixed per-tile spin, no randomness.
+          tiles.push({ g, cx, cy, delay: Math.hypot(cx - vx, cy - vy) / maxD, spin: Math.sin(r * 12.9898 + c * 78.233) })
+        }
+      }
+    }
+    buildTiles()
+
+    // Perspective of the flight: something at depth progress e (0 = on the
+    // sheet, 1 = at the lens) is drawn this many times larger, away from the
+    // vanishing point.
+    const depth = (e: number) => 1 / (1 - 0.9 * e)
 
     const layout = () => {
       const rects = openings(shown)
@@ -305,14 +354,31 @@ export function Loader() {
         gridTile.setAttribute('width', step)
         gridTile.setAttribute('height', step)
       }
-      // Crop marks just outside each opening's corners, and its readout.
-      const off = lerp(10, -24, hand.k)
+      // The flight. cam is the breath: the whole sheet draws back slightly.
+      const vx = W * HERO_ORIGIN.x
+      const vy = H * HERO_ORIGIN.y
+      const cam = 1 - 0.035 * fly.breath
+      const project = (x: number, y: number, s: number): [number, number] => [vx + (x - vx) * s, vy + (y - vy) * s]
+      if (fly.breath > 0 || fly.t > 0) {
+        for (const tile of tiles) {
+          const pr = clamp01((fly.t - tile.delay * 0.4) / 0.6)
+          const e = Math.pow(pr, 1.7)
+          const s = depth(e) * cam
+          const [nx, ny] = project(tile.cx, tile.cy, s)
+          const rot = tile.spin * 38 * e
+          tile.g.setAttribute('transform', `translate(${nx.toFixed(1)} ${ny.toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${s.toFixed(4)}) translate(${(-tile.cx).toFixed(1)} ${(-tile.cy).toFixed(1)})`)
+          tile.g.setAttribute('opacity', (1 - clamp01((e - 0.3) / 0.45)).toFixed(3))
+        }
+      }
+      // Crop marks just outside each opening's corners, thrown past the lens
+      // with the flight, and each opening's size readout.
+      const markS = depth(easeInOutCubic(clamp01(fly.t / 0.7))) * cam
       rects.forEach((r, i) => {
         const corners: Array<[number, number]> = [
-          [r.x - off, r.y - off],
-          [r.x + r.w + off, r.y - off],
-          [r.x - off, r.y + r.h + off],
-          [r.x + r.w + off, r.y + r.h + off],
+          project(r.x - 10, r.y - 10, markS),
+          project(r.x + r.w + 10, r.y - 10, markS),
+          project(r.x - 10, r.y + r.h + 10, markS),
+          project(r.x + r.w + 10, r.y + r.h + 10, markS),
         ]
         for (let c = 0; c < 4; c++) {
           const m = marks[i * 4 + c]
@@ -356,6 +422,20 @@ export function Loader() {
         const drift = 1 - easeOutCubic(clamp01(shown))
         wordA.style.translate = `${(-W * 0.04 * drift).toFixed(1)}px 0`
         wordB.style.translate = `${(W * 0.04 * drift).toFixed(1)}px 0`
+        // In the flight the name is thrown past the lens on the same
+        // perspective as the tiles, blurring as it goes.
+        if (fly.breath > 0 || fly.t > 0) {
+          const e = Math.pow(clamp01(fly.t / 0.7), 2)
+          const s = depth(e) * cam
+          for (const word of [wordA, wordB]) {
+            const ox = vx - word.offsetLeft
+            const oy = vy - word.offsetTop
+            word.style.transformOrigin = '0 0'
+            word.style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px) scale(${s.toFixed(4)}) translate(${(-ox).toFixed(1)}px, ${(-oy).toFixed(1)}px)`
+            word.style.filter = e > 0.01 ? `blur(${(18 * e).toFixed(2)}px)` : ''
+            word.style.opacity = (1 - clamp01((e - 0.2) / 0.5)).toFixed(3)
+          }
+        }
       }
     }
 
@@ -373,7 +453,7 @@ export function Loader() {
       STAGES.forEach(markStage)
       const finish = () => {
         if (cancelled) return
-        if (heroStage) gsap.set(heroStage, { clearProps: 'transform,transformOrigin' })
+        if (heroStage) gsap.set(heroStage, { clearProps: 'transform,transformOrigin,filter' })
         setVisible(false)
       }
 
@@ -390,18 +470,24 @@ export function Loader() {
       ctx.add(() => {
         const tl = gsap.timeline({ onComplete: finish })
         tl.addLabel('lock', 0)
-          // Chrome steps back first.
-          .to('.ld-hud, .ld-log, .ld-count, .ld-dim', { opacity: 0, y: 10, duration: 0.45, ease: 'power2.in', stagger: 0.04 }, 'lock+=0.1')
-          // The name leaves fast, each half out its own side.
-          .to('.ld-word--a', { xPercent: -80, skewX: 14, filter: 'blur(14px)', opacity: 0, duration: 0.85, ease: 'power3.in' }, 'lock+=0.15')
-          .to('.ld-word--b', { xPercent: 80, skewX: -14, filter: 'blur(14px)', opacity: 0, duration: 0.85, ease: 'power3.in' }, 'lock+=0.15')
-          // The openings grow until they merge into the whole screen, while
-          // the hero settles back to full size.
-          .to(hand, { k: 1, duration: 1.25, ease: 'expo.inOut' }, 'lock+=0.3')
-          .to('.ld-mark', { opacity: 0, duration: 0.35, ease: 'power1.in' }, 'lock+=1.05')
-          .call(() => triggerReveal(), undefined, 'lock+=0.7')
-        if (heroStage) tl.to(heroStage, { scale: 1, duration: 1.6, ease: 'power3.inOut' }, 'lock+=0.3')
-        tl.set(root, { autoAlpha: 0 }, 'lock+=1.6')
+          // 1. The small type steps back.
+          .to('.ld-hud, .ld-log, .ld-count, .ld-dim', { opacity: 0, y: 10, duration: 0.4, ease: 'power2.in', stagger: 0.04 }, 'lock+=0.05')
+          // 2. Breath: the sheet draws back a touch and the hero behind it
+          //    softens, like a camera pulling focus before it moves.
+          .to(fly, { breath: 1, duration: 0.45, ease: 'power2.inOut' }, 'lock+=0.1')
+          // 3. Flight: the sheet breaks along its grid and rushes past the
+          //    lens from the centre outward (the per-tile easing is in layout).
+          .to(fly, { t: 1, duration: 1.2, ease: 'none' }, 'lock+=0.4')
+          .to('.ld-mark', { opacity: 0, duration: 0.3, ease: 'power1.in' }, 'lock+=0.8')
+          // 4. Arrival: the headline rises as the hero lands.
+          .call(() => triggerReveal(), undefined, 'lock+=1.0')
+        if (heroStage) {
+          tl.to(heroStage, { filter: 'blur(8px)', duration: 0.45, ease: 'power2.inOut' }, 'lock+=0.1')
+            // It comes forward while the tiles clear, and sharpens as it lands.
+            .to(heroStage, { scale: 1, duration: 1.35, ease: 'power2.out' }, 'lock+=0.7')
+            .to(heroStage, { filter: 'blur(0px)', duration: 1.0, ease: 'power2.out' }, 'lock+=0.8')
+        }
+        tl.set(root, { autoAlpha: 0 }, 'lock+=1.62')
       })
     }
 
@@ -433,7 +519,7 @@ export function Loader() {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
       ctx.revert()
-      if (heroStage) gsap.set(heroStage, { clearProps: 'transform,transformOrigin' })
+      if (heroStage) gsap.set(heroStage, { clearProps: 'transform,transformOrigin,filter' })
     }
   }, [])
 
@@ -452,10 +538,8 @@ export function Loader() {
             <rect className="ld-hole" x="0" y="0" width="0" height="0" fill="#000" />
           </mask>
         </defs>
-        <g mask="url(#ld-holes)">
-          <rect width="100%" height="100%" fill="#050505" />
-          <rect width="100%" height="100%" fill="url(#ld-grid)" />
-        </g>
+        {/* The sheet: tiles along its grid, built in the effect. */}
+        <g className="ld-tiles" />
       </svg>
 
       <div className="ld-word ld-word--a" aria-hidden="true">
