@@ -1256,34 +1256,3 @@ a.project-visual { display: block; color: inherit; }
   .wf-tag-note { display: none; }
   .wf-tag-text { white-space: normal; width: 118px; }
 }
-
-/* ---- emergence: the other side of the warp ---------------------------- */
-/* It overlaps the hero's last screen (both are black there) so the sequence
-   starts the instant the exit ring lets go, with no dead scroll in between.
-   The section stays transparent so nothing wipes over the exit ring. */
-.emerge { position: relative; z-index: 2; height: 440svh; margin-top: -100svh; pointer-events: none; }
-.emerge-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.emerge-canvas { position: absolute; inset: 0; }
-.emerge-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
-.emerge-caption { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(50% + min(15vw, 21svh) + 1svh); margin: 0; text-align: center; font: italic 400 clamp(17px, 1.7vw, 26px)/1.3 var(--serif); letter-spacing: .005em; color: #e9e4d6; will-change: transform, opacity, clip-path; }
-.emerge-time { position: absolute; left: var(--gutter); bottom: clamp(24px, 4.2vh, 46px); display: grid; gap: 9px; will-change: opacity; }
-.emerge-time-label { font: 500 9.5px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: #6f6c65; }
-.emerge-time-value { font: 500 13px/1 var(--mono); letter-spacing: .12em; color: #ece8dc; font-variant-numeric: tabular-nums; }
-.emerge-acts { position: absolute; right: var(--gutter); bottom: clamp(24px, 4.2vh, 46px); display: grid; gap: 12px; will-change: opacity; }
-.emerge-acts ol { display: flex; gap: clamp(14px, 2vw, 30px); margin: 0; padding: 0; list-style: none; font: 500 10px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; }
-.emerge-act-no { margin-right: 8px; opacity: .55; font-variant-numeric: tabular-nums; }
-.emerge-bar { height: 1px; background: rgba(236, 232, 220, .12); overflow: hidden; }
-.emerge-bar span { display: block; height: 100%; background: var(--acid); transform-origin: left center; }
-.emerge.is-still { height: auto; margin-top: 0; padding: clamp(110px, 18vh, 190px) var(--gutter) 0; text-align: center; pointer-events: auto; }
-.emerge-still-word { margin: 0; font: italic 400 clamp(90px, 18vw, 260px)/1 var(--serif); color: var(--acid); }
-.emerge-caption.is-still { position: static; margin-top: 18px; }
-@media (max-width: 600px) {
-  .emerge-acts ol { gap: 12px; font-size: 9px; letter-spacing: .14em; }
-  .emerge-act-no { display: none; }
-  .emerge-time-label { display: none; }
-}
-@media (max-width: 600px) {
-  .emerge-time { display: none; }
-  .emerge-acts { left: var(--gutter); }
-  .emerge-acts ol { justify-content: space-between; }
-}

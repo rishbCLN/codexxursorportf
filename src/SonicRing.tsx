@@ -400,7 +400,7 @@ function Hole({ progress }: { progress: MotionValue<number> }) {
   )
 }
 
-const STAR_COUNT = 650
+const STAR_COUNT = 1600
 // Corridor geometry (TUNNEL, WARP_WRAPS) and the depth-travel origin
 // (WARP_ANCHOR) are shared with the encounter layer via ./warp so both fields
 // move through the identical space at the identical, purely scroll-driven speed.
