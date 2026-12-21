@@ -15,8 +15,13 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
+    "@fontsource/alfa-slab-one": "5.3.1",
+    "@fontsource/anton": "5.3.1",
+    "@fontsource/eb-garamond": "5.3.1",
     "@fontsource/instrument-serif": "5.3.1",
+    "@fontsource/josefin-sans": "5.3.1",
     "@fontsource/mrs-saint-delafield": "^5.3.1",
+    "@fontsource/playfair-display": "5.3.1",
     "@react-three/drei": "10.7.6",
     "@react-three/fiber": "9.3.0",
     "@react-three/postprocessing": "3.0.4",

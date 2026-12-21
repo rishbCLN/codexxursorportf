@@ -15,6 +15,7 @@ import { useRevealed } from '../reveal'
 import SceneBoundary from '../SceneBoundary'
 import { useLatchedScene, useLowPower } from '../useNearViewport'
 import { useSmoothed } from '../useSmoothed'
+import { HeroWord } from './HeroWord'
 
 const SonicRing = lazy(() => import('../SonicRing'))
 const WarpField = lazy(() => import('../WarpField'))
@@ -81,60 +82,6 @@ function HeroHandsScene({ progress, reduced }: { progress: MotionValue<number>; 
 const heroFade: Variants = {
   hidden: { opacity: 0, y: 18 },
   show: (i = 0) => ({ opacity: 1, y: 0, transition: { delay: 0.35 + i * 0.1, duration: 1, ease: EASE_OUT } }),
-}
-
-// Each character rises out of the line's mask with a slight tilt that
-// straightens as it lands, staggered across the whole headline.
-const heroChar: Variants = {
-  hidden: { y: '118%', rotate: 8 },
-  show: (i = 0) => ({ y: '0%', rotate: 0, transition: { delay: 0.12 + i * 0.022, duration: 1.1, ease: EASE_OUT } }),
-}
-
-const TITLE: { text: string; serif?: boolean }[] = [
-  { text: 'I design' },
-  { text: 'and build' },
-  { text: 'for the web.', serif: true },
-]
-
-function HeroTitle({ shown, progress, reduced }: { shown: boolean; progress: MotionValue<number>; reduced: boolean }) {
-  // As the hands close, the three lines slide gently apart in opposite
-  // directions, so the type and the hands move as one composition.
-  const drift = [
-    useTransform(progress, [0, 0.46], ['0vw', '-3.5vw']),
-    useTransform(progress, [0, 0.46], ['0vw', '2.5vw']),
-    useTransform(progress, [0, 0.46], ['0vw', '-1.5vw']),
-  ]
-  let charIndex = 0
-  return (
-    <h1 className="hero-title" aria-label={TITLE.map((l) => l.text).join(' ')}>
-      {TITLE.map((line, li) => (
-        <motion.span
-          key={line.text}
-          className={`hero-line${line.serif ? ' hero-line-serif' : ''}`}
-          aria-hidden="true"
-          style={reduced ? undefined : { x: drift[li] }}
-        >
-          <span className="hero-line-mask">
-            {Array.from(line.text).map((char, ci) => {
-              const i = charIndex++
-              return (
-                <motion.span
-                  key={ci}
-                  className="hero-char"
-                  variants={heroChar}
-                  custom={i}
-                  initial={reduced ? false : 'hidden'}
-                  animate={shown ? 'show' : 'hidden'}
-                >
-                  {char === ' ' ? '\u00a0' : char}
-                </motion.span>
-              )
-            })}
-          </span>
-        </motion.span>
-      ))}
-    </h1>
-  )
 }
 
 // Progress slices in which each hero scene keeps a live render loop. They are
@@ -227,7 +174,7 @@ export function Hero() {
             </motion.p>
           </motion.div>
 
-          <HeroTitle shown={heroShown} progress={heroProgress} reduced={reduced} />
+          <HeroWord shown={heroShown} progress={heroProgress} reduced={reduced} />
 
           <motion.div className="hero-foot" variants={heroFade} custom={3} initial="hidden" animate={heroShown ? 'show' : 'hidden'}>
             <motion.div className="hero-actions" style={reduced ? undefined : { opacity: chromeOpacity }}>

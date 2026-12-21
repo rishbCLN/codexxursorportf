@@ -5,6 +5,7 @@ import { Environment, Lightformer, Preload } from '@react-three/drei'
 import { Suspense, useMemo, useRef } from 'react'
 import type { Ref } from 'react'
 import { motion, useTransform, useVelocity, useSpring, cubicBezier } from 'framer-motion'
+import { RING_LEAVE, RING_SLOT_SELECTOR, ringIntro } from './heroWord'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { TUNNEL, warpScrollTravel } from './warp'
@@ -79,6 +80,7 @@ function Ring({ progress }: { progress: MotionValue<number> }) {
   const spinner = useRef<THREE.Group>(null)
   const mat = useRef<THREE.MeshStandardMaterial>(null)
   const wrapRef = useRef<Element | null>(null)
+  const slotRef = useRef<Element | null>(null)
   const { camera, size, viewport } = useThree()
 
   // Grow small -> rest, then blow up as we dive into the hole.
@@ -93,7 +95,7 @@ function Ring({ progress }: { progress: MotionValue<number> }) {
   // Fade the gold band out as the hole engulfs the view.
   const fade = useTransform(progress, [STOP + 0.12, STOP + 0.2], [1, 0], { clamp: true })
 
-  useFrame(() => {
+  useFrame((state) => {
     const p = progress.get()
     // a = normalised progress across the whole pre-stop stretch.
     const a = THREE.MathUtils.clamp(p / STOP, 0, 1)
@@ -106,7 +108,11 @@ function Ring({ progress }: { progress: MotionValue<number> }) {
       // very start and fades to nothing (and zero velocity) by the stop.
       const s = smoother(a)
       const idle = IDLE_TURNS * a * (1 - s)
-      spinner.current.rotation.y = (SPIN_TURNS * s + idle) * Math.PI * 2
+      // In the word it breathes a little, and spins up as it arrives.
+      const rest = 1 - THREE.MathUtils.smoothstep(p, RING_LEAVE[0], RING_LEAVE[1])
+      const sway = Math.sin(state.clock.elapsedTime * 0.9) * 0.32 * rest
+      const arrive = (1 - ringIntro.value) * Math.PI * 3
+      spinner.current.rotation.y = (SPIN_TURNS * s + idle) * Math.PI * 2 + sway + arrive
       // Relax the tilt to near-flat so the hole faces us cleanly on stop.
       const settle = THREE.MathUtils.smoothstep(a, 0.8, 1)
       spinner.current.rotation.x = THREE.MathUtils.lerp(0.34, 0.06, settle)
@@ -140,18 +146,44 @@ function Ring({ progress }: { progress: MotionValue<number> }) {
       claspY = ndcY * halfHeightWorld
     }
 
+    if (!slotRef.current && typeof document !== 'undefined') {
+      slotRef.current = document.querySelector(RING_SLOT_SELECTOR)
+    }
+
     if (group.current) {
       // Aspect-fit keeps the ring inside a narrow/portrait frame; it multiplies
       // the animated scale so the grow + dive-blowup stay proportional.
-      group.current.scale.setScalar(scale.get() * fitFor(viewport.width))
+      let sNow = scale.get() * fitFor(viewport.width)
 
       // Waits at the clasp point (centered between fingertips) then smoothly
       // drifts to dead centre (0, 0) by STOP so the dive & warp stay centered.
       const t = THREE.MathUtils.clamp((p - TOUCH) / (STOP - TOUCH), 0, 1)
       const driftEase = ease(t)
-      const curX = THREE.MathUtils.lerp(claspX, 0, driftEase)
-      const curY = THREE.MathUtils.lerp(claspY, 0, driftEase)
+      let curX = THREE.MathUtils.lerp(claspX, 0, driftEase)
+      let curY = THREE.MathUtils.lerp(claspY, 0, driftEase)
 
+      // Before that it is the second O of PORTFOLIO: it sits in its slot in
+      // the word, sized to the letters, and leaves for the fingertips over
+      // RING_LEAVE while the other letters are thrown clear.
+      const slot = slotRef.current?.getBoundingClientRect()
+      if (slot && slot.width > 0 && p < RING_LEAVE[1]) {
+        const persCam = camera as THREE.PerspectiveCamera
+        const halfH = Math.tan((persCam.fov * Math.PI) / 360) * camera.position.z
+        const halfW = halfH * (size.width / size.height)
+        const sx = (((slot.left + slot.width / 2) / size.width) * 2 - 1) * halfW
+        const sy = (-((slot.top + slot.height / 2) / size.height) * 2 + 1) * halfH
+        // Outer diameter of the torus is 2.32 at scale 1.
+        const slotScale = ((Math.min(slot.width, slot.height) * 0.94) / size.height) * 2 * halfH / 2.32
+        const leave = smoother(THREE.MathUtils.clamp((p - RING_LEAVE[0]) / (RING_LEAVE[1] - RING_LEAVE[0]), 0, 1))
+        const intro = THREE.MathUtils.lerp(ringIntro.value, 1, leave)
+        // Thrown up and over on its way, not slid.
+        const arc = Math.sin(leave * Math.PI) * halfH * 0.18
+        curX = THREE.MathUtils.lerp(sx, claspX, leave)
+        curY = THREE.MathUtils.lerp(sy, claspY, leave) + arc
+        sNow = THREE.MathUtils.lerp(slotScale, sNow, leave) * Math.max(0.001, intro)
+      }
+
+      group.current.scale.setScalar(sNow)
       group.current.position.set(curX, curY, posZ.get())
     }
     if (mat.current) {

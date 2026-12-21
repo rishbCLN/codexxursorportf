@@ -314,6 +314,14 @@ export function Loader() {
           fonts.load('500 1em "Geist Mono Variable"'),
           fonts.load('italic 400 1em "Instrument Serif"'),
           fonts.load('400 1em "Mrs Saint Delafield"'),
+          // The hero word's objects.
+          fonts.load('500 1em "EB Garamond"'),
+          fonts.load('400 1em "EB Garamond"'),
+          fonts.load('900 1em "Playfair Display"'),
+          fonts.load('italic 700 1em "Playfair Display"'),
+          fonts.load('400 1em "Alfa Slab One"'),
+          fonts.load('400 1em "Anton"'),
+          fonts.load('700 1em "Josefin Sans"'),
         ]).then(() => fonts.ready)
       : Promise.resolve(fonts?.ready)
     const tasks: LoadTask[] = [
