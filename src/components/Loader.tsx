@@ -6,6 +6,7 @@ import { site } from '../content'
 import { whenHeroReady } from '../heroReady'
 import { lockScroll, unlockScroll } from '../lib/scroll'
 import { triggerReveal } from '../reveal'
+import { prefersReducedMotion } from '../lib/motionPolicy'
 
 /*
   Loading screen.
@@ -190,7 +191,7 @@ export function Loader() {
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = prefersReducedMotion()
     const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)
     const stage = q<HTMLElement>('.ld-stage')
     const plate = q<HTMLElement>('.ld-plate')

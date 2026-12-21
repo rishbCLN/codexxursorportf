@@ -23,6 +23,7 @@ import App from './App'
 import SceneBoundary from './SceneBoundary'
 import { DevLeva } from './DevLeva'
 import './styles.css'
+import { prefersReducedMotion } from './lib/motionPolicy'
 
 // Root-level boundary so a single unexpected throw can never blank the whole
 // page to black again — the user gets a readable message and a way to recover
@@ -64,6 +65,9 @@ const rootFallback = (error: Error) => (
     </div>
   </div>
 )
+
+// CSS that tones motion down is scoped under this class (see motionPolicy).
+if (prefersReducedMotion()) document.documentElement.classList.add('reduce-motion')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

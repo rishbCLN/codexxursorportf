@@ -1,4 +1,5 @@
 import type Lenis from 'lenis'
+import { prefersReducedMotion } from './motionPolicy'
 
 // The single Lenis instance (null when smooth scrolling is off), plus a
 // reference-counted scroll lock used by the loader.
@@ -104,7 +105,7 @@ export function scrollToTarget(hash: string) {
   }
   const top = el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY) : 0
   const distance = Math.abs(top - window.scrollY)
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduced = prefersReducedMotion()
 
   if (reduced) {
     jumpTo(top)

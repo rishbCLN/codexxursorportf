@@ -541,18 +541,11 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   .socials a { width: 44px; height: 44px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* Creative showcase: we intentionally keep the full animated experience for
-     everyone. Only NATIVE scrolling is left un-smoothed (Lenis is gated in JS),
-     and the process/brain dissection stays static because its transforms are
-     JS-driven and paired with these layout rules. */
-  html { scroll-behavior: auto; }
-  
-  
-  
-  
-  body, a, button { cursor: auto; }
-}
+/* Only when the site honours reduced motion (src/lib/motionPolicy.ts): plain
+   native scrolling and the system cursor. */
+html.reduce-motion { scroll-behavior: auto; }
+
+html.reduce-motion body, html.reduce-motion a, html.reduce-motion button { cursor: auto; }
 
 /* ============================================================================
    TABLET TIER (dedicated). The rest of the sheet jumps straight from the
@@ -631,9 +624,9 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 .roll-row span { display: inline-block; transition: transform .6s var(--ease-out); transition-delay: calc(var(--i) * 12ms); }
 .roll-b { position: absolute; top: 0; left: 0; padding-block: inherit; }
 .roll-b span { transform: translateY(115%); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :is(a, button):is(:hover, :focus-visible) .roll-a span { transform: translateY(-115%); }
-  :is(a, button):is(:hover, :focus-visible) .roll-b span { transform: translateY(0); }
+@media (hover: hover) {
+  html:not(.reduce-motion) :is(a, button):is(:hover, :focus-visible) .roll-a span { transform: translateY(-115%); }
+  html:not(.reduce-motion) :is(a, button):is(:hover, :focus-visible) .roll-b span { transform: translateY(0); }
 }
 .magnetic { display: inline-block; }
 
@@ -746,10 +739,9 @@ html:not(.has-custom-cursor) .cursor { display: none; }
   
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .grain, .hero-scroll i b, .availability i { animation: none; }
-  .roll-row span, .hero-cta-fill { transition: none; }
-}
+html.reduce-motion .grain, html.reduce-motion .hero-scroll i b, html.reduce-motion .availability i { animation: none; }
+html.reduce-motion .roll-row span, html.reduce-motion .hero-cta-fill { transition: none; }
+
 .site-header { transition: height .5s var(--ease-out); }
 .site-header.is-scrolled { height: 64px; }
 .contact-copy.is-copied { color: var(--acid); }
@@ -916,9 +908,7 @@ html:not(.has-custom-cursor) .cursor { display: none; }
   .hw-entry-in { font-size: 11px; gap: .2em .7em; }
   .hw-entry-in > span { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hw-cell--sign:hover .hw-sign-shine { animation: none; }
-}
+html.reduce-motion .hw-cell--sign:hover .hw-sign-shine { animation: none; }
 
 /* ==========================================================================
    The small print, in the hero word's found-object language
@@ -1032,10 +1022,8 @@ html:not(.has-custom-cursor) .cursor { display: none; }
   .ticket { height: 58px; }
   .ticket-title { font-size: 19px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .flap, .pto-card i, .availability i, .cutline-scissors svg { animation: none; }
-  .tn-caret { display: none; }
-}
+html.reduce-motion .flap, html.reduce-motion .pto-card i, html.reduce-motion .availability i, html.reduce-motion .cutline-scissors svg { animation: none; }
+html.reduce-motion .tn-caret { display: none; }
 
 /* Warp craft captions: hairline + small mono caption, drawn from the 3D scene */
 .wf-tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; pointer-events: none; will-change: transform, opacity; color: #ece8dc; --line: 0; --txt: 0; }
@@ -1130,7 +1118,6 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 .wk-rail-fill { position: absolute; inset: 0; background: var(--acid); transform-origin: 50% 100%; }
 .wk-rail-mark { position: absolute; right: 0; display: flex; align-items: center; gap: 10px; transform: translateY(-50%); font: 500 10px/1 var(--mono); letter-spacing: .12em; }
 .wk-rail-mark i { order: 2; width: 7px; height: 7px; margin-right: -3px; border-radius: 50%; background: currentColor; }
-
 
 @media (max-aspect-ratio: 9/10) {
   .wk-shade { background: linear-gradient(0deg, rgba(5,5,5,.94) 0%, rgba(5,5,5,.7) 40%, rgba(5,5,5,0) 64%); }

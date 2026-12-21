@@ -165,7 +165,7 @@ export const principles = [
   {
     id: 'speed',
     title: 'FAST ON\nANY DEVICE',
-    body: 'Heavy scenes load only when they are needed, and every page respects reduced-motion settings.',
+    body: 'Heavy scenes load only when they are needed, and the motion stays smooth on phones and laptops alike.',
     accent: 'cyan',
   },
   {

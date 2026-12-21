@@ -16,6 +16,7 @@ import { Research } from './sections/Research'
 import { Toolkit } from './sections/Toolkit'
 import { Work } from './sections/Work'
 import { useSmoothed } from './useSmoothed'
+import { RESPECT_REDUCED_MOTION, prefersReducedMotion } from './lib/motionPolicy'
 
 // Rendered only if the loader crashes: reveal the hero. (The loader's own
 // cleanup releases the scroll lock as it unmounts.)
@@ -45,7 +46,7 @@ function App() {
   }, [])
 
   // Inertial scrolling. Everything scroll-driven rides on top of Lenis. It is
-  // skipped entirely for visitors who prefer reduced motion.
+  // skipped for visitors who prefer reduced motion, when the site honours that.
   useEffect(() => {
     const onAnchorClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey) return
@@ -58,7 +59,7 @@ function App() {
 
     let lenis: Lenis | null = null
     let frame = 0
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!prefersReducedMotion()) {
       lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, touchMultiplier: 1.6, smoothWheel: true })
       setLenis(lenis)
       const raf = (time: number) => {
@@ -94,7 +95,7 @@ function App() {
   }, [])
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={RESPECT_REDUCED_MOTION ? 'user' : 'never'}>
       <a className="skip-link" href="#about">
         Skip the intro
       </a>

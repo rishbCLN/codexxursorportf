@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { REDUCED_MOTION_QUERY } from './motionPolicy'
 
 /** Live media-query match. Starts from the real value on the first render. */
 export function useMediaQuery(query: string) {
@@ -19,8 +20,8 @@ export function useMediaQuery(query: string) {
 /** True on devices with a precise pointer that can hover (mouse, trackpad). */
 export const useFinePointer = () => useMediaQuery('(hover: hover) and (pointer: fine)')
 
-/** True when the visitor asked the OS for less motion. */
-export const usePrefersReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')
+/** True when the visitor asked the OS for less motion and the site honours it (see motionPolicy). */
+export const usePrefersReducedMotion = () => useMediaQuery(REDUCED_MOTION_QUERY)
 
 export type Reveal<T extends Element> = {
   ref: RefObject<T | null>
