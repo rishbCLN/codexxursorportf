@@ -48,27 +48,39 @@ button { font: inherit; }
 .progress { position: fixed; z-index: 1000; left: 0; top: 0; right: 0; height: 2px; background: var(--acid); transform-origin: 0 50%; }
 
 .loader { position: fixed; z-index: 10000; inset: 0; overflow: hidden; color: var(--paper); }
-/* Two identical faces, one clipped to each half, so the exit can slice the
-   screen through the gap between the two lines of the name. */
-.ld-face { position: absolute; inset: 0; background: #050505; will-change: transform, filter; backface-visibility: hidden; }
-.ld-face--top { clip-path: inset(0 0 50% 0); }
-.ld-face--bottom { clip-path: inset(50% 0 0 0); }
-.ld-top { position: absolute; z-index: 1; top: clamp(20px, 3.2vh, 34px); left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #8f8c83; }
-/* The name is centred on the screen itself, so the 50% slice line always
-   falls in the gap between its two lines. */
-.ld-stage { position: absolute; inset: 0; display: grid; place-items: center; }
-.ld-name { display: block; width: min(94vw, 118vh); height: auto; overflow: visible; transform-origin: 50% 50%; }
-.ld-type { font-family: var(--sans); font-weight: 800; font-size: 282px; letter-spacing: -.02em; }
-.ld-outline text { fill: #050505; paint-order: stroke fill; stroke: rgba(242,241,235,.42); stroke-width: 2.4px; vector-effect: non-scaling-stroke; stroke-dasharray: 2600; stroke-dashoffset: 2600; }
-.ld-peak { fill: #f2f1eb; }
-.ld-solid { fill: var(--acid); opacity: 0; }
-.ld-bottom { position: absolute; z-index: 1; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 3.2vh, 34px); display: flex; justify-content: space-between; align-items: flex-end; gap: 4vw; }
-.ld-count { display: flex; align-items: flex-start; font: 800 clamp(56px, 9.5vw, 140px)/1 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--paper); }
+/* Black sheet (an SVG path) with two openings cut out over the hero's hands.
+   It carries the hero panel's faint grid, so sheet and page read as one. */
+.ld-shade { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The name in a Z between the openings: first name solid, top left; surname
+   in outline, bottom right. */
+.ld-word { position: absolute; z-index: 2; font-family: var(--sans); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-transform: uppercase; white-space: nowrap; color: var(--paper); will-change: transform, filter, opacity; }
+.ld-word--b { color: transparent; -webkit-text-stroke: max(1px, .012em) var(--paper); }
+.ld-mask { display: block; overflow: hidden; padding: .12em .04em; }
+.ld-char { display: inline-block; will-change: transform; }
+/* Crop marks on each opening's corners, and its live size readout. */
+.ld-mark { position: absolute; z-index: 3; left: 0; top: 0; width: 18px; height: 18px; border: 0 solid var(--acid); will-change: transform; }
+.ld-mark--tl { border-top-width: 2px; border-left-width: 2px; }
+.ld-mark--tr { margin-left: -18px; border-top-width: 2px; border-right-width: 2px; }
+.ld-mark--bl { margin-top: -18px; border-bottom-width: 2px; border-left-width: 2px; }
+.ld-mark--br { margin: -18px 0 0 -18px; border-bottom-width: 2px; border-right-width: 2px; }
+.ld-mark.is-off, .ld-dim.is-off { display: none; }
+.ld-dim { position: absolute; z-index: 3; left: 0; top: 0; translate: -100% 0; font: 500 10px/1 var(--mono); letter-spacing: .14em; color: var(--acid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ld-hud { position: absolute; z-index: 3; top: clamp(20px, 3.2vh, 34px); font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #8f8c83; }
+.ld-hud--tl { left: var(--gutter); }
+/* What is loading, for real: each row flips to OK when its assets settle. */
+.ld-log { position: absolute; z-index: 3; left: var(--gutter); top: calc(clamp(20px, 3.2vh, 34px) + 26px); width: min(240px, 46vw); margin: 0; padding: 0; list-style: none; font: 500 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #6f6c65; }
+.ld-log li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(242,241,235,.08); transition: color .3s; }
+.ld-log li b { font-weight: 500; }
+.ld-log li.is-done { color: #c9c6bd; }
+.ld-log li.is-done b { color: var(--acid); }
+.ld-count { position: absolute; z-index: 3; right: var(--gutter); bottom: clamp(20px, 3.2vh, 34px); display: flex; align-items: flex-start; font: 800 clamp(44px, 6vw, 96px)/1 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--paper); }
 .ld-digit { display: block; height: 1em; overflow: hidden; }
 .ld-reel { display: flex; flex-direction: column; will-change: transform; }
 .ld-reel span { display: block; height: 1em; line-height: 1; }
+@media (max-aspect-ratio: 10/11) {
+  .ld-log { top: auto; bottom: clamp(20px, 3.2vh, 34px); }
+}
 .ld-count i { margin: .12em 0 0 .08em; font: 500 clamp(11px, 1vw, 14px)/1 var(--mono); letter-spacing: .1em; color: var(--acid); font-style: normal; }
-.ld-role { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 2.3vw, 36px); line-height: 1; letter-spacing: -.01em; color: #cfcdc4; padding-bottom: .1em; }
 
 .hero { position: relative; height: 1200svh; background: var(--ink); }
 .hero-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: var(--ink); }
