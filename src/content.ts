@@ -187,30 +187,44 @@ export const researchPapers: Note[] = [
   },
 ]
 
-export const principles = [
+// How I work. Each principle is shown working, not just described: `demo`
+// picks the small live demonstration drawn beside it (see approachDemos.tsx),
+// and `proof` is the caption under that demonstration.
+export type Demo = 'motion' | 'speed' | 'system' | 'details'
+export type Principle = { id: string; title: string; body: string; accent: 'acid' | 'cyan' | 'pink' | 'orange'; demo: Demo; proof: string }
+
+export const principles: Principle[] = [
   {
     id: 'motion',
     title: 'MOTION\nEXPLAINS',
     body: 'Animation shows where things come from and what changed. If it does neither, it goes.',
     accent: 'acid',
+    demo: 'motion',
+    proof: 'Every tile keeps the path it came in on',
   },
   {
     id: 'speed',
     title: 'FAST ON\nANY DEVICE',
     body: 'Heavy scenes load only when they are needed, and the motion stays smooth on phones and laptops alike.',
     accent: 'cyan',
+    demo: 'speed',
+    proof: 'Measured live, on the device you are using now',
   },
   {
     id: 'system',
     title: 'ONE\nSYSTEM',
     body: 'Shared rules for type, spacing and timing keep a project consistent as it grows.',
     accent: 'pink',
+    demo: 'system',
+    proof: 'One scale each for space, type and time',
   },
   {
     id: 'details',
     title: 'THE SMALL\nTHINGS',
     body: 'Focus states, loading states, empty states and copy get the same care as the first screen.',
     accent: 'orange',
+    demo: 'details',
+    proof: 'Look closer: focus, typing, loading, empty',
   },
 ]
 

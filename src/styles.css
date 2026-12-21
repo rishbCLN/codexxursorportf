@@ -245,34 +245,6 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
    the title and summary, so this stays for screen readers only. On phones,
    where the index is hidden, it shows as a small caption. */
 
-.principles-section {
-  position: relative;
-  z-index: 5;
-  background: #050505;
-  overflow-x: clip; /* the sideways entrance must not add a scrollbar */
-  display: grid;
-  grid-template-columns: .7fr 1.3fr;
-  padding: 160px 3vw 150px;
-  gap: 8vw;
-}
-
-.principles-sticky { position: sticky; top: 50px; height: max-content; }
-.principles-sticky h2 { margin: 70px 0 40px; font-size: clamp(48px, 6vw, 96px); line-height: .82; letter-spacing: -.075em; }
-.principles-sticky h2 i { color: var(--acid); font-family: var(--serif); font-weight: 400; }
-.principles-sticky > p { max-width: 420px; color: #888; font-size: 13px; line-height: 1.75; }
-.principles-cards { display: flex; flex-direction: column; gap: 50px; }
-.principle-card { --card-color: var(--acid); position: relative; min-height: 600px; padding: 35px; overflow: hidden; background: #111; border: 1px solid #2f2f2f; display: flex; flex-direction: column; }
-.principle-card.accent-cyan { --card-color: var(--cyan); }
-.principle-card.accent-pink { --card-color: #ff5bbd; }
-.principle-card.accent-orange { --card-color: #ff7b32; }
-.principle-card h3 { margin: auto 0 35px; font-size: clamp(42px, 6vw, 88px); line-height: .8; letter-spacing: -.07em; }
-.principle-card h3 span { display: block; }
-.principle-card > p { position: relative; z-index: 2; max-width: 470px; color: #999; font-size: 13px; line-height: 1.75; }
-.principle-diagram { position: absolute; right: -80px; bottom: -100px; width: 360px; height: 360px; border: 1px solid color-mix(in srgb,var(--card-color) 40%,transparent); border-radius: 50%; }
-.principle-diagram i { position: absolute; inset: 15%; border: 1px solid color-mix(in srgb,var(--card-color) 30%,transparent); border-radius: 50%; }
-.principle-diagram i:nth-child(2) { inset: 30%; }
-.principle-diagram i:nth-child(3) { inset: 45%; }
-.principle-diagram b { position: absolute; inset: 3%; border-top: 2px solid var(--card-color); border-radius: 50%; }
 
 /* 05 / TOOLKIT — "THE CORTEX": a single ambient WebGL constellation of tool
    logos orbiting a glass "mind", with crisp DOM text layered on top. No scroll
@@ -335,15 +307,12 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   
   
-  .principles-section { grid-template-columns: 1fr; }
-  .principles-sticky { position: relative; top: auto; padding-bottom: 70px; }
-  .principle-card { min-height: 520px; }
   
   
   
   
   
-  .contact, .capabilities, .experience-section, .principles-section, .recognition-section { padding-inline: 4vw; }
+  .contact, .capabilities, .experience-section, .recognition-section { padding-inline: 4vw; }
   
 }
 
@@ -447,11 +416,6 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   
   
-  .principles-section { padding: 100px 18px; }
-  .principles-sticky h2 { font-size: 14vw; }
-  .principle-card { min-height: 510px; padding: 24px; }
-  .principle-card h3 { font-size: 13vw; }
-  .principle-diagram { width: 250px; height: 250px; }
   .toolkit-head { top: clamp(64px,10vh,96px); }
   
   
@@ -493,8 +457,6 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   
   
-  .principle-card { min-height: 460px; padding: 20px; }
-  .principle-diagram { right: -120px; opacity: .7; }
   
   
   
@@ -525,32 +487,6 @@ html.reduce-motion body, html.reduce-motion a, html.reduce-motion button { curso
    never get a layout tuned for their width. These bands fill that gap and are
    placed last so they win over the earlier <=1024 block on the cascade.
    ============================================================================ */
-
-/* Portrait tablets & large phones — stack the editorial project rows and give
-   the (already single-column) principles a comfortable, capped measure. */
-@media (min-width: 601px) and (max-width: 834px) {
-  
-  
-  
-  
-  
-  
-  
-
-  .principles-cards { width: 100%; max-width: 620px; }
-  .principle-card { min-height: 460px; }
-  .principles-sticky > p, .principle-card > p { max-width: none; }
-
-  
-}
-
-/* Landscape tablets & small laptops — keep real two-column layouts instead of
-   collapsing principles to a single stacked column. */
-@media (min-width: 835px) and (max-width: 1024px) {
-  .principles-section { grid-template-columns: .82fr 1.18fr; gap: clamp(36px, 5vw, 64px); }
-  .principles-sticky { position: sticky; top: 60px; padding-bottom: 0; }
-  .principle-card { min-height: 500px; }
-}
 
 /* Landscape phones with very little height — reclaim vertical space in the
    pinned hero so the title + footer aren't crushed against the fold. */
@@ -668,13 +604,9 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 
 /* ---- 02 work ------------------------------------------------------------ */
 
-/* ---- 03 reading room / 04 principles / 05 toolkit -------------------------- */
+/* ---- 05 toolkit -------------------------- */
 .toolkit-head .section-tag { color: #9b927f; }
 
-.principles-sticky h2 { text-transform: uppercase; }
-.principle-card { position: relative; overflow: hidden; }
-.principle-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.16), transparent 45%); transition: opacity .5s var(--ease-out); }
-.principle-card:hover::after { opacity: 1; }
 .toolkit-head h2 { text-transform: uppercase; }
 .toolkit-index { position: absolute; z-index: 3; left: clamp(20px,3vw,60px); right: clamp(20px,3vw,60px); bottom: clamp(24px, 5vh, 56px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px clamp(18px, 3vw, 48px); margin: 0; pointer-events: none; }
 .toolkit-index-group { padding-top: 14px; border-top: 1px solid rgba(242,241,235,.14); }
@@ -1136,6 +1068,62 @@ html.reduce-motion .tn-caret { display: none; }
 @media (max-aspect-ratio: 9/10) {
   .br-plan { width: 84px; height: 98px; }
   .br-figs { font-size: 9.5px; letter-spacing: .16em; }
+}
+
+/* ---- how I work: four principles, each shown working --------------------- */
+.ap { position: relative; background: #050505; }
+.ap-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.ap-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(48% 56% at 72% 52%, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%); will-change: opacity; }
+.ap-enter { position: absolute; inset: 0; pointer-events: none; will-change: transform, filter, opacity; }
+.ap-head { position: absolute; z-index: 3; left: var(--gutter); top: 92px; transform-origin: 0 0; pointer-events: auto; will-change: transform; }
+.ap-title { margin: 22px 0 0; display: grid; font: 800 clamp(64px, 12vw, 230px)/.82 var(--sans); letter-spacing: -.07em; text-transform: uppercase; color: #ece8dc; }
+.ap-title em { font: italic 400 1.02em/.9 var(--serif); letter-spacing: -.03em; text-transform: none; color: var(--acid); padding-left: .3em; }
+.ap-beat { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 4vw; padding: clamp(110px, 16vh, 170px) var(--gutter) clamp(70px, 12vh, 120px); box-sizing: border-box; }
+.ap-copy { display: grid; gap: clamp(18px, 3vh, 30px); align-content: center; }
+.ap-kicker { margin: 0; font: 500 11px/1 var(--mono); letter-spacing: .2em; color: #8f8c83; }
+.ap-kicker b { font-weight: 500; color: var(--c); }
+.ap-name { margin: 0; display: grid; font: 800 clamp(48px, 7.4vw, 140px)/.86 var(--sans); letter-spacing: -.065em; color: #ece8dc; }
+.ap-line { display: block; overflow: hidden; padding-bottom: .05em; margin-bottom: -.05em; }
+.ap-line > span { display: block; will-change: transform; }
+.ap-line:last-child > span { color: var(--c); }
+.ap-body { margin: 0; max-width: 36ch; font: 400 clamp(16px, 1.3vw, 21px)/1.5 var(--serif); color: #b9b5aa; }
+.ap-demo { position: relative; margin: 0; width: 100%; height: min(64svh, 46vw); display: grid; grid-template-rows: 1fr auto; gap: 14px; will-change: transform, opacity; }
+.ap-demo-svg { width: 100%; height: 100%; overflow: visible; }
+.ap-demo figcaption { font: 500 10.5px/1.4 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #8f8c83; text-align: right; }
+.ap-index { position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: clamp(26px, 5vh, 46px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; pointer-events: none; }
+.ap-index i { height: 2px; background: rgba(236, 232, 220, .12); overflow: hidden; }
+.ap-index b { display: block; height: 100%; transform-origin: 0 50%; }
+/* demos */
+.ap-demo-svg text { font-family: var(--mono); }
+.ap-label { font: 500 11px var(--mono); letter-spacing: .16em; fill: #ece8dc; }
+.ap-label-dim { fill: #8f8c83; }
+.ap-trail { fill: none; stroke-width: 1.4; stroke-dasharray: 1 0; stroke-linecap: round; }
+.ap-origin { fill: #050505; stroke-width: 1.4; }
+.ap-tile { stroke-width: 1.4; }
+.ap-tile-line { fill: rgba(236, 232, 220, .16); }
+.ap-ring { fill: none; stroke-width: 1.6; }
+.ap-fps { font: 800 132px/1 var(--sans) !important; letter-spacing: -.06em; }
+.ap-device { fill: none; stroke: rgba(236, 232, 220, .55); stroke-width: 1.4; }
+.ap-bar { opacity: .75; }
+.ap-bar.is-slow { fill: #ff5b5b !important; opacity: 1; }
+.ap-guide { fill: none; stroke: rgba(236, 232, 220, .22); stroke-width: 1; stroke-dasharray: 3 5; }
+.ap-baseline { stroke: rgba(236, 232, 220, .07); stroke-width: 1; }
+.ap-curve { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.ap-aa { font-family: var(--serif) !important; font-style: italic; fill: #ece8dc; }
+.ap-ui-text { font: 500 15px var(--sans) !important; }
+.ap-ui-small { font: 500 11px var(--mono) !important; letter-spacing: .1em; }
+.ap-focus { fill: none; stroke-width: 2; }
+.ap-lens-bg { fill: #0b0b0b; }
+.ap-lens { fill: none; stroke-width: 2; filter: drop-shadow(0 0 10px rgba(0, 0, 0, .8)); }
+.ap-shimmer { animation: ap-shimmer 1.4s ease-in-out infinite; }
+@keyframes ap-shimmer { 0%, 100% { fill-opacity: .55; } 50% { fill-opacity: 1; } }
+@media (max-aspect-ratio: 9/10) {
+  .ap-beat { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 3vh; padding: 120px 6vw 80px; }
+  .ap-demo { order: -1; height: 36svh; }
+  .ap-name { font-size: clamp(40px, 12vw, 76px); }
+  .ap-body { font-size: 15px; }
+  .ap-title { font-size: 20vw; }
+  .ap-demo figcaption { text-align: left; }
 }
 
 /* ---- leaves: Work to Notes, the laurel turns into paper ----------------- */
