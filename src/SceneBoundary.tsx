@@ -6,13 +6,13 @@ import type { ErrorInfo, ReactNode } from 'react'
 // driver, etc.) we contain the failure to that scene and keep the rest of the
 // page alive instead of blanking the entire React tree to a black screen.
 export default class SceneBoundary extends Component<
-  { children: ReactNode; fallback?: ReactNode; label?: string },
-  { failed: boolean }
+  { children: ReactNode; fallback?: ReactNode | ((error: Error) => ReactNode); label?: string },
+  { failed: boolean; error: Error | null }
 > {
-  state = { failed: false }
+  state: { failed: boolean; error: Error | null } = { failed: false, error: null }
 
-  static getDerivedStateFromError() {
-    return { failed: true }
+  static getDerivedStateFromError(error: Error) {
+    return { failed: true, error }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -20,7 +20,11 @@ export default class SceneBoundary extends Component<
   }
 
   render() {
-    if (this.state.failed) return this.props.fallback ?? null
+    if (this.state.failed) {
+      const { fallback } = this.props
+      if (typeof fallback === 'function') return fallback(this.state.error ?? new Error('Unknown error'))
+      return fallback ?? null
+    }
     return this.props.children
   }
 }

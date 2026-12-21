@@ -27,7 +27,7 @@ import './styles.css'
 // Root-level boundary so a single unexpected throw can never blank the whole
 // page to black again — the user gets a readable message and a way to recover
 // instead of a dead screen, and the error still lands in the console.
-const RootFallback = (
+const rootFallback = (error: Error) => (
   <div
     role="alert"
     style={{
@@ -58,13 +58,16 @@ const RootFallback = (
       >
         Reload
       </button>
+      <p style={{ margin: '1.25rem auto 0', maxWidth: '60ch', fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', lineHeight: 1.5, color: '#8f8c83', wordBreak: 'break-word' }}>
+        {String(error?.message || error).slice(0, 300)}
+      </p>
     </div>
   </div>
 )
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SceneBoundary label="root" fallback={RootFallback}>
+    <SceneBoundary label="root" fallback={rootFallback}>
       <App />
       {/* Vercel telemetry — no-ops locally, beacons to Vercel only in
           production. DevLeva renders nothing unless in dev with the ?perf /
