@@ -188,11 +188,9 @@ function Cutout() {
 
 function RingSlot() {
   // The ring itself is drawn by the WebGL layer above; this cell only holds
-  // its place and shows a faint registration mark if WebGL is unavailable.
+  // its place, and stays empty when the ring leaves.
   return (
-    <span className="hw-obj hw-slot" aria-hidden="true">
-      <span className="hw-slot-mark" />
-    </span>
+    <span className="hw-obj hw-slot" aria-hidden="true" />
   )
 }
 
@@ -403,7 +401,6 @@ export function HeroWord({ shown, reduced, progress }: { shown: boolean; reduced
   const py = useSpring(rawY, { stiffness: 60, damping: 16, mass: 0.7 })
   const recordHot = useMotionValue(0)
   const rootRef = useRef<HTMLHeadingElement>(null)
-  const lightRef = useRef<HTMLSpanElement>(null)
   const [u, setU] = useState(() => letterUnit())
   useEffect(() => {
     const measure = () => {
@@ -421,14 +418,6 @@ export function HeroWord({ shown, reduced, progress }: { shown: boolean; reduced
       if (event.pointerType === 'touch') return
       rawX.set((event.clientX / window.innerWidth - 0.5) * 2)
       rawY.set((event.clientY / window.innerHeight - 0.5) * 2)
-      // A warm raking light follows the pointer across the objects.
-      // Set on the light alone so the letters are not restyled per move.
-      const light = lightRef.current
-      if (light) {
-        const r = light.getBoundingClientRect()
-        light.style.setProperty('--lx', `${(((event.clientX - r.left) / r.width) * 100).toFixed(1)}%`)
-        light.style.setProperty('--ly', `${(((event.clientY - r.top) / r.height) * 100).toFixed(1)}%`)
-      }
     }
     window.addEventListener('pointermove', move)
     return () => window.removeEventListener('pointermove', move)
@@ -503,7 +492,6 @@ export function HeroWord({ shown, reduced, progress }: { shown: boolean; reduced
         <span className="hw-line">{WORD.slice(0, BREAK).map((g, i) => letter(g, i))}</span>
         <span className="hw-line">{WORD.slice(BREAK).map((g, i) => letter(g, i + BREAK))}</span>
       </span>
-      <motion.span className="hw-light" ref={lightRef} aria-hidden="true" style={{ opacity: entryOpacity }} />
     </h1>
   )
 }
