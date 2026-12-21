@@ -8,6 +8,7 @@ import SceneBoundary from './SceneBoundary'
 import { scrollToTarget, setLenis } from './lib/scroll'
 import { isRevealed, triggerReveal } from './reveal'
 import { Contact } from './sections/Contact'
+import { Emergence } from './sections/Emergence'
 import { Hero } from './sections/Hero'
 import { Manifesto } from './sections/Manifesto'
 import { Principles } from './sections/Principles'
@@ -107,6 +108,7 @@ function App() {
       <Header />
       <main id="top">
         <Hero />
+        <Emergence />
         <Manifesto />
         <Work />
         <Research />
