@@ -431,6 +431,19 @@ const FADE_FAR = 18
 // as the encounter craft (no ambient coast). Trail length rides scroll VELOCITY
 // (fast scroll = long streaks) on top of the resting baseline, easing back
 // gracefully to REST_TRAIL instead of snapping shut.
+//
+// On top of that, three things carry the speed:
+//  - Each streak is split like light through a prism: a blue-white head and a
+//    tail that runs out through amber into red, stronger the faster you go,
+//    the same spectrum that wrapped the ring at the touch.
+//  - At speed the corridor twists: every star turns round the axis by its
+//    depth, so the far field lags the near one and straight streaks bend into
+//    a vortex. Stop scrolling and it unwinds straight.
+//  - The jump: just past the hole the streaks are flung to full length for a
+//    beat, as if the ring had kicked you to light speed, then settle.
+const JUMP = [WARP_IN, WARP_IN + 0.022, WARP_FULL + 0.012] as const
+const MAX_TRAIL = 9
+
 function Warp({ progress }: { progress: MotionValue<number> }) {
   const lines = useRef<THREE.LineSegments>(null)
   const mat = useRef<THREE.LineBasicMaterial>(null)
@@ -444,23 +457,23 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
   const velocity = useVelocity(progress)
   const smoothVel = useSpring(velocity, { stiffness: 55, damping: 28, mass: 0.9 })
 
-  // Fixed x/y per star; z is derived every frame from scroll progress alone.
+  // Fixed x/y per star (as radius + angle, so the twist can turn it); z is
+  // derived every frame from scroll progress alone.
   const seed = useMemo(() => {
-    const s = new Float32Array(STAR_COUNT * 3)
+    const s = new Float32Array(STAR_COUNT * 4)
     for (let i = 0; i < STAR_COUNT; i++) {
-      const r = 0.25 + Math.random() * 7
-      const a = Math.random() * Math.PI * 2
-      s[i * 3] = Math.cos(a) * r
-      s[i * 3 + 1] = Math.sin(a) * r
-      s[i * 3 + 2] = Math.random() * TUNNEL // base depth offset
+      s[i * 4] = 0.25 + Math.random() * 7 // radius
+      s[i * 4 + 1] = Math.random() * Math.PI * 2 // angle
+      s[i * 4 + 2] = Math.random() * TUNNEL // base depth offset
+      s[i * 4 + 3] = Math.random() // colour temperature
     }
     return s
   }, [])
 
   // Two vertices per star (head + tail) for the trail segment.
   const positions = useMemo(() => new Float32Array(STAR_COUNT * 6), [])
-  // Per-vertex brightness. The lines blend additively, so a dimmer colour is a
-  // more transparent star. Used to fade stars in at the far end.
+  // Per-vertex colour. The lines blend additively, so a dimmer colour is a
+  // more transparent star: the far fade and the prism split both live here.
   const colors = useMemo(() => new Float32Array(STAR_COUNT * 6), [])
 
   useFrame(() => {
@@ -472,28 +485,46 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
       // Depth flown down the corridor — pure scroll, shared with the encounter
       // layer so stars and craft rest together the instant scrolling stops.
       const travel = warpScrollTravel(p)
-      // Streak = resting baseline + eased scroll-velocity contribution.
-      const trail = THREE.MathUtils.clamp(Math.abs(smoothVel.get()) * 26 + REST_TRAIL, REST_TRAIL, 7)
+      const speed = Math.abs(smoothVel.get())
+      const jump = bump(p, JUMP[0], JUMP[1], JUMP[2])
+      // Streak = resting baseline + eased scroll-velocity contribution, flung
+      // to full length through the jump.
+      const trail = Math.max(THREE.MathUtils.clamp(speed * 26 + REST_TRAIL, REST_TRAIL, 7), REST_TRAIL + jump * (MAX_TRAIL - REST_TRAIL))
+      // 0 at rest, 1 at a hard fling: how far the light splits and the tunnel turns.
+      const rush = THREE.MathUtils.clamp(speed * 3.2 + jump, 0, 1)
+      const twist = rush * 0.85 // radians of turn across one tunnel length
       const arr = positions
 
       for (let i = 0; i < STAR_COUNT; i++) {
-        const x = seed[i * 3]
-        const y = seed[i * 3 + 1]
+        const r = seed[i * 4]
+        const ang0 = seed[i * 4 + 1]
+        const temp = seed[i * 4 + 3]
         // Wrap through the tunnel so the stream is endless as we scroll. A true
         // (always positive) modulo: travel is negative just before the anchor,
         // and JS % keeps the sign, which dropped those stars a whole tunnel back.
-        const wrapped = (((seed[i * 3 + 2] + travel) % TUNNEL) + TUNNEL) % TUNNEL
+        const wrapped = (((seed[i * 4 + 2] + travel) % TUNNEL) + TUNNEL) % TUNNEL
         const z = wrapped - TUNNEL + 6 + BEHIND_LENS
-        const glow = THREE.MathUtils.smoothstep(wrapped, 0, FADE_FAR)
+        const fade = THREE.MathUtils.smoothstep(wrapped, 0, FADE_FAR)
+        // Far stars are turned further than near ones: the vortex.
+        const angH = ang0 - twist * (1 - wrapped / TUNNEL)
+        const angT = ang0 - twist * (1 - Math.max(0, wrapped - trail) / TUNNEL)
         const h = i * 6
-        arr[h] = x
-        arr[h + 1] = y
+        arr[h] = Math.cos(angH) * r
+        arr[h + 1] = Math.sin(angH) * r
         arr[h + 2] = z // head (nearer camera)
-        arr[h + 3] = x
-        arr[h + 4] = y
+        arr[h + 3] = Math.cos(angT) * r
+        arr[h + 4] = Math.sin(angT) * r
         arr[h + 5] = z - trail // tail (streaks back)
-        colors[h] = colors[h + 1] = colors[h + 2] = glow
-        colors[h + 3] = colors[h + 4] = colors[h + 5] = glow
+        // Head: white, cooling to blue-violet with speed.
+        const hb = fade
+        colors[h] = hb * (1 - 0.45 * rush + 0.1 * temp)
+        colors[h + 1] = hb * (1 - 0.18 * rush)
+        colors[h + 2] = hb
+        // Tail: warm white at rest, amber then red as the light splits.
+        const tb = fade * (0.55 + 0.35 * rush)
+        colors[h + 3] = tb
+        colors[h + 4] = tb * (0.9 - 0.62 * rush - 0.1 * temp)
+        colors[h + 5] = tb * (0.82 - 0.8 * rush)
       }
       lines.current.geometry.attributes.position.needsUpdate = true
       lines.current.geometry.attributes.color.needsUpdate = true
@@ -506,16 +537,74 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
-      <lineBasicMaterial
-        ref={mat}
-        vertexColors
-        color="#eaf2ff"
-        transparent
-        opacity={0}
-        blending={THREE.AdditiveBlending}
-        depthWrite={false}
-      />
+      <lineBasicMaterial ref={mat} vertexColors transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
     </lineSegments>
+  )
+}
+
+/*
+  Gates. The ring you dove through echoes down the corridor: thin gold hoops
+  parked at fixed depths, so you fly through one every few scrolls. Each is
+  the size of the corridor, tilted a little differently, and as it nears the
+  lens it splits into red, green and blue ghosts, like the shockwave that
+  started the jump. Depth is pure scroll, like the stars.
+*/
+const GATES = 5
+const GATE_RADIUS = 2.3
+function Gates({ progress }: { progress: MotionValue<number> }) {
+  const groups = useRef<Array<THREE.Group | null>>([])
+  const active = useTransform(progress, [WARP_FULL, WARP_FULL + 0.03, 0.92, 0.95], [0, 1, 1, 0], { clamp: true })
+  const tilts = useMemo(() => Array.from({ length: GATES }, (_, i) => [Math.sin(i * 2.3) * 0.22, Math.cos(i * 1.7) * 0.22, i * 0.9] as const), [])
+
+  useFrame(() => {
+    const a = active.get()
+    const travel = warpScrollTravel(progress.get())
+    groups.current.forEach((g, i) => {
+      if (!g) return
+      const wrapped = ((((i / GATES) * TUNNEL + travel) % TUNNEL) + TUNNEL) % TUNNEL
+      const z = wrapped - TUNNEL + 6 + BEHIND_LENS
+      // Fade up out of the far haze; gone just before it would fill the lens.
+      const far = THREE.MathUtils.smoothstep(wrapped, 0, FADE_FAR)
+      const near = 1 - THREE.MathUtils.smoothstep(z, 3.2, 5.4)
+      const o = a * far * near
+      g.visible = o > 0.004
+      if (!g.visible) return
+      g.position.set(0, 0, z)
+      const [tx, ty, tz] = tilts[i]
+      g.rotation.set(tx, ty, tz + travel * 0.02)
+      // Closer = wider split between the colour ghosts.
+      const split = THREE.MathUtils.smoothstep(z, -20, 4) * 0.06
+      g.children.forEach((child, k) => {
+        const m = child as THREE.Mesh
+        const mat = m.material as THREE.MeshBasicMaterial
+        if (k === 0) {
+          mat.opacity = o * 0.85
+          m.scale.setScalar(1)
+        } else {
+          mat.opacity = o * 0.55
+          m.scale.setScalar(1 + (k - 2) * split)
+        }
+      })
+    })
+  })
+
+  return (
+    <>
+      {Array.from({ length: GATES }, (_, i) => (
+        <group key={i} ref={(el) => void (groups.current[i] = el)} visible={false}>
+          <mesh>
+            <torusGeometry args={[GATE_RADIUS, 0.012, 8, 220]} />
+            <meshBasicMaterial color="#ffc94a" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+          </mesh>
+          {['#ff2a2a', '#2aff6a', '#3a6bff'].map((c) => (
+            <mesh key={c}>
+              <torusGeometry args={[GATE_RADIUS, 0.007, 6, 220]} />
+              <meshBasicMaterial color={c} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </>
   )
 }
 
@@ -546,6 +635,7 @@ export default function SonicRing({ progress, active = true, lowPower = false }:
         <Suspense fallback={null}>
           <Hole progress={progress} />
           <Warp progress={progress} />
+          <Gates progress={progress} />
           <Ring progress={progress} />
           <Environment resolution={256}>
             <Lightformer form="rect" intensity={4} color="#ffe6a6" position={[-4, 3, 4]} scale={[6, 9, 1]} />

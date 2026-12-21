@@ -96,7 +96,7 @@ button { font: inherit; }
 }
 .ld-count i { margin: .12em 0 0 .08em; font: 500 clamp(11px, 1vw, 14px)/1 var(--mono); letter-spacing: .1em; color: var(--acid); font-style: normal; }
 
-.hero { position: relative; height: 1200svh; background: var(--ink); }
+.hero { position: relative; height: 1530svh; background: var(--ink); }
 .hero-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: var(--ink); }
 .hero-panel { position: absolute; z-index: 1; inset: 0; overflow: hidden; background: var(--ink); transform-origin: 56% 45%; display: grid; grid-template-rows: auto 1fr auto; gap: clamp(24px, 4vh, 60px); padding: clamp(104px, 13vh, 150px) 3vw clamp(30px, 4vh, 46px); will-change: transform, opacity; }
 .hero-panel::before { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px); background-size: 5.5vw 5.5vw; mask-image: radial-gradient(120% 100% at 30% 20%, black, transparent 78%); }
@@ -522,7 +522,7 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   
   
-  .hero { height: 1200svh; } /* keep in sync with HERO_VH (1200) in App.tsx */
+  .hero { height: 1530svh; } /* keep in sync with HERO_VH (1530) in Hero.tsx */
   .hero-stage { padding: 88px 18px 26px; gap: 24px; }
   .hero-top { flex-direction: column; gap: 16px; }
   .hero-intro { max-width: none; font-size: 14px; }

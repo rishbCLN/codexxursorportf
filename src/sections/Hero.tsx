@@ -85,16 +85,21 @@ export function Hero() {
   const heroRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress: heroRaw } = useScroll({ target: heroRef, offset: ['start start', 'end end'] })
 
-  // The hands close over the first part of the scroll and that timing was tuned
-  // against a 420svh hero. The hero is now 1200svh so the dive and warp have
-  // room to breathe; raw scroll is remapped so the hands still finish after the
-  // same scroll distance. HERO_VH must match .hero height in styles.css.
-  const HERO_VH = 1200
-  const HERO_VH_OLD = 420
+  // Raw scroll is remapped so each beat of the opening gets its own,
+  // unhurried stretch of scroll; the dive and warp keep the distance they
+  // had. Lengths are in viewport heights of scroll. HERO_VH must match .hero
+  // height in styles.css.
+  //   0.00 -> 0.30  PORTFOLIO scatters, the ring leaves its slot   190vh
+  //   0.30 -> 0.46  the hands close on the ring                    130vh
+  //   0.46 -> 0.52  contact and activation                         220vh
+  //   0.52 -> 0.60  the ring lets go and expands                   170vh
+  //   0.60 -> 1.00  dive, warp, exit gate                          720vh
+  const BEATS = [190, 130, 220, 170, 720]
+  const HERO_VH = 1530
   const VIEW_VH = 100
-  const HAND_SCROLL = 0.46 * (HERO_VH_OLD - VIEW_VH)
-  const R_TOUCH = HAND_SCROLL / (HERO_VH - VIEW_VH)
-  const heroMapped = useTransform(heroRaw, [0, R_TOUCH, 1], [0, 0.46, 1])
+  const SCROLL_VH = HERO_VH - VIEW_VH
+  const rawStops = BEATS.reduce<number[]>((acc, vh) => [...acc, acc[acc.length - 1] + vh / SCROLL_VH], [0])
+  const heroMapped = useTransform(heroRaw, rawStops, [0, 0.3, 0.46, 0.52, 0.6, 1])
   // Monotonic smoothing (not a spring) so the sequence never overshoots a
   // scroll stop and corrects backward. Lenis adds inertia on top.
   const heroProgress = useSmoothed(heroMapped, 80)
@@ -111,7 +116,7 @@ export function Hero() {
   )
   const heroLowPower = useLowPower()
 
-  // Only the scenes in frame get a render loop. The hero is 1200svh, and before
+  // Only the scenes in frame get a render loop. The hero is 1530svh, and before
   // this all three canvases (two of them with a post-processing stack) drew
   // every frame across all of it, in both directions, which is where the stutter
   // scrolling back up through the opening came from. Each scene now runs only
