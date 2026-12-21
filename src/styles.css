@@ -1238,3 +1238,21 @@ a.project-visual { display: block; color: inherit; }
   .flap, .pto-card i, .availability i, .cutline-scissors svg { animation: none; }
   .tn-caret { display: none; }
 }
+
+/* Warp craft captions: hairline + small mono caption, drawn from the 3D scene */
+.wf-tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; pointer-events: none; will-change: transform, opacity; color: #ece8dc; --line: 0; --txt: 0; }
+.wf-tag.is-left { flex-direction: row-reverse; }
+.wf-tag-dot { flex: none; width: 8px; height: 8px; border: 1px solid rgba(236, 232, 220, .85); border-radius: 50%; box-shadow: inset 0 0 0 2px #000, inset 0 0 0 4px var(--acid); opacity: calc(var(--line) * 1.6); }
+.wf-tag-line { flex: none; width: clamp(36px, 5vw, 72px); height: 1px; background: linear-gradient(90deg, rgba(236, 232, 220, .85), rgba(236, 232, 220, .35)); transform: scaleX(var(--line)); transform-origin: left center; }
+.wf-tag.is-left .wf-tag-line { transform-origin: right center; background: linear-gradient(270deg, rgba(236, 232, 220, .85), rgba(236, 232, 220, .35)); }
+.wf-tag-text { display: grid; gap: 5px; padding: 0 12px; white-space: nowrap; opacity: var(--txt); clip-path: inset(-2px calc((1 - var(--txt)) * 100%) -2px 0); transform: translateX(calc((1 - var(--txt)) * -6px)); }
+.wf-tag.is-left .wf-tag-text { text-align: right; clip-path: inset(-2px 0 -2px calc((1 - var(--txt)) * 100%)); transform: translateX(calc((1 - var(--txt)) * 6px)); }
+.wf-tag-no { font: 500 9.5px/1 var(--mono); letter-spacing: .22em; color: var(--acid); font-variant-numeric: tabular-nums; }
+.wf-tag-name { font: 500 12px/1.1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.wf-tag-note { font: 400 9.5px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #8f8c83; }
+@media (max-width: 560px) {
+  .wf-tag-line { width: 28px; }
+  .wf-tag-name { font-size: 10.5px; letter-spacing: .1em; }
+  .wf-tag-note { display: none; }
+  .wf-tag-text { white-space: normal; width: 118px; }
+}

@@ -1,9 +1,10 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useWebGLResilience } from './useWebGLResilience'
 import { DevPerf } from './DevPerf'
-import { Environment, Lightformer, RoundedBox, Float, Preload } from '@react-three/drei'
+import { Environment, Lightformer, RoundedBox, Preload } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, N8AO } from '@react-three/postprocessing'
 import { Suspense, useMemo, useRef, useEffect } from 'react'
+import type { MutableRefObject } from 'react'
 import { motion, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
@@ -28,15 +29,22 @@ import { FramerClock } from './FramerClock'
    great distance rather than popping in, but the emergence is carried by the
    corridor haze (fog) + an opacity fade-up — not a focus pull.
 
-   Depth is a PURE, DETERMINISTIC function of the hero scroll (no wall-clock
-   drift): every body is anchored at a FIXED MILESTONE COORDINATE down the
-   corridor, so it sits at the exact same place every time you reach a given
-   scroll position — a landmark rendered ahead of you like level geometry in a
-   game, never a random fly-in. As you warp forward you approach each milestone,
-   it FADES UP out of the far haze, resolves into crisp focus, and — because it
-   holds a real off-axis (x, y) — naturally swings out and glides PAST YOUR SIDE
-   rather than being flung down the optical axis at your face. Framer MotionValue
-   drives the focus + layer fade.
+   Depth is a PURE, DETERMINISTIC function of the hero scroll, so a given scroll
+   position always looks the same. Each craft is choreographed in three acts,
+   all driven by its depth:
+
+   1. ARRIVAL: it fades up out of the corridor haze turned partly away, its
+      running lights switch on one by one (red, green, then the white strobe),
+      and it eases round into its best three-quarter angle, slowing as it
+      settles onto a third of the frame.
+   2. HERO BEAT: at HERO_DIST from the lens a hairline draws out from it and a
+      small caption types on (index, name, role).
+   3. EXIT: the caption retracts, then the craft keeps turning the same way and
+      peels off past the edge of the frame, fading before the lens can slice it.
+
+   Lanes are fractions of the frame, converted against the live aspect ratio,
+   so phones get the same composition with the craft scaled to fit. Depths sit
+   between the gold gates so a hoop never cuts through a craft.
 --------------------------------------------------------------------------- */
 
 // Warp travel window these encounters live in (after the ring dive opens the
@@ -77,30 +85,49 @@ type Craft = 'satellite' | 'probe' | 'shuttle' | 'capsule' | 'station'
 
 type Encounter = {
   kind: Craft
-  // Fixed MILESTONE COORDINATE in the corridor: [x, y, zBase]. x/y are the real
-  // off-axis offset (world units) the body holds forever — small enough to be
-  // framed nicely off-centre when it resolves at the focus plane, big enough that
-  // as it closes on the lens it swings out and glides PAST YOUR SIDE (never down
-  // the axis into your face). zBase is its birth depth; rendered z = zBase +
-  // travel(scroll), so bigger magnitude = you reach it LATER in the warp.
-  pos: [number, number, number]
+  // Where it sits in the FRAME at its hero moment, as a fraction of the half
+  // frame (x: -1 left edge … 1 right edge, y: -1 bottom … 1 top). Converted to
+  // world units against the live aspect ratio, so the composition holds on a
+  // wide monitor and a tall phone alike.
+  lane: [number, number]
+  // Birth depth down the corridor. Rendered z = zBase + travel(scroll). Every
+  // value is picked to sit between two gold gates (gates repeat every 14 units
+  // and line up with depth ≡ 8 mod 14), so no hoop ever slices through a craft.
+  zBase: number
   scale: number
-  tilt: [number, number, number]
-  spin: number // ambient spin speed (rad/s)
+  tilt: [number, number, number] // hero pose: its best three-quarter angle
+  turn: number // how far (rad) it is turned away while approaching, and keeps turning as it leaves
+  name: string
+  note: string
 }
 
-// Five DISTINCT craft at five fixed milestones. Their (x, y) are scattered around
-// the clock (upper-left, right, lower-left, upper-right, left) — NOT a mechanical
-// left/right/left alternation — and none sit on the optical axis, so each one
-// sweeps past a different side of you. Staggered in depth so their focus beats
-// arrive one after another as you warp deeper, never stacked.
+// Hero depth: each craft is shown off at this distance from the lens, then
+// handed on. 11 units at a 30° lens frames a ~2-unit body at about a third of
+// the screen height.
+const HERO_DIST = 11
+const HERO_Z = CAM_Z - HERO_DIST
+
+// Five craft on the thirds of the frame, walking clockwise around the screen
+// (upper-left → right → lower-left → upper-right → left), 21 units apart so one
+// arrives roughly every 60vh of scroll, each one between two gates.
 const ENCOUNTERS: Encounter[] = [
-  { kind: 'satellite', pos: [-1.5, 1.0, -52], scale: 0.9, tilt: [0.5, -0.6, 0.15], spin: 0.12 },
-  { kind: 'shuttle', pos: [1.75, -0.5, -74], scale: 0.92, tilt: [0.12, -0.5, 0.28], spin: 0.05 },
-  { kind: 'capsule', pos: [-1.35, -1.15, -96], scale: 0.95, tilt: [0.3, 0.5, -0.1], spin: 0.14 },
-  { kind: 'probe', pos: [1.5, 1.15, -118], scale: 0.95, tilt: [-0.3, 0.7, -0.2], spin: 0.16 },
-  { kind: 'station', pos: [-1.8, 0.35, -140], scale: 1.05, tilt: [-0.15, 0.6, 0.08], spin: 0.045 },
+  { kind: 'satellite', lane: [-0.5, 0.36], zBase: -51, scale: 0.9, tilt: [0.5, -0.6, 0.15], turn: 0.9, name: 'Communications satellite', note: 'Relay · geostationary' },
+  { kind: 'shuttle', lane: [0.52, -0.2], zBase: -72, scale: 0.92, tilt: [0.12, -0.5, 0.28], turn: -0.7, name: 'Orbiter', note: 'Reusable · crewed' },
+  { kind: 'capsule', lane: [-0.44, -0.4], zBase: -93, scale: 0.95, tilt: [0.3, 0.5, -0.1], turn: 1.1, name: 'Crew capsule', note: 'Re-entry module' },
+  { kind: 'probe', lane: [0.46, 0.38], zBase: -114, scale: 0.95, tilt: [-0.3, 0.7, -0.2], turn: -1.0, name: 'Deep-space probe', note: 'Outbound · heliopause' },
+  { kind: 'station', lane: [-0.48, 0.04], zBase: -135, scale: 1.05, tilt: [-0.15, 0.6, 0.08], turn: 0.5, name: 'Orbital station', note: 'Modular · crewed' },
 ]
+
+const TAN_HALF_FOV = Math.tan(THREE.MathUtils.degToRad(WARP_FOV / 2))
+
+// Running lights: red to port, green to starboard, a white anti-collision strobe
+// on top. Colours pushed past 1.0 with tone mapping off, so only these tiny
+// points bloom.
+const NAV_RED = new THREE.Color('#ff3b30').multiplyScalar(5)
+const NAV_GREEN = new THREE.Color('#34ff8a').multiplyScalar(4)
+const NAV_WHITE = new THREE.Color('#ffffff').multiplyScalar(6)
+
+export type TagRefs = MutableRefObject<Array<HTMLDivElement | null>>
 
 /* ----- procedural textures (built once, no network) ---------------------- */
 
@@ -664,6 +691,9 @@ function Shuttle({ detail }: { detail?: THREE.Texture }) {
 
 /* ----- one flying encounter ---------------------------------------------- */
 
+const smooth = THREE.MathUtils.smoothstep
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+
 function FlyBy({
   enc,
   index,
@@ -671,6 +701,7 @@ function FlyBy({
   foil,
   panel,
   detail,
+  tags,
 }: {
   enc: Encounter
   index: number
@@ -678,27 +709,29 @@ function FlyBy({
   foil: THREE.Texture
   panel: THREE.Texture
   detail: THREE.Texture
+  tags: TagRefs
 }) {
   const group = useRef<THREE.Group>(null)
   const spinner = useRef<THREE.Group>(null)
-  const clock = useRef(Math.random() * 100)
-  // Counts the GPU warm-up frames this craft has been force-rendered for (see
-  // WARM_FRAMES). Once it's had its warm frames, normal scroll-driven culling
-  // takes over for the rest of the session.
+  const body = useRef<THREE.Group>(null)
+  const red = useRef<THREE.Mesh>(null)
+  const green = useRef<THREE.Mesh>(null)
+  const strobe = useRef<THREE.Mesh>(null)
+  // Deterministic per craft (no Math.random), so a given scroll position always
+  // looks the same.
+  const clock = useRef(index * 7.3)
   const warm = useRef(0)
-  // Every material on the craft, so we can fade the whole body UP out of the far
-  // corridor haze as it streams in (and hard-restore full opacity for its hero
-  // beat, so the in-focus pass is a perfect solid, never a ghost).
   const mats = useRef<THREE.Material[]>([])
+  // Bounding-sphere radius of the craft at scale 1, for framing and the label.
+  const radius = useRef(1.5)
+  const proj = useMemo(() => new THREE.Vector3(), [])
 
-  // Every sub-mesh of the craft casts AND receives, so a body self-shadows (wing
-  // over fuselage, dish over bus) and neighbouring craft shadow each other —
-  // they're lit as solids sharing one space, not flat cutouts pasted on.
   useEffect(() => {
     const g = group.current
-    if (!g) return
+    const b = body.current
+    if (!g || !b) return
     const found: THREE.Material[] = []
-    g.traverse((o) => {
+    b.traverse((o) => {
       const m = o as THREE.Mesh
       if (m.isMesh) {
         m.castShadow = true
@@ -708,90 +741,174 @@ function FlyBy({
       }
     })
     mats.current = found
+
+    // Measure the body in its own space, then hang the running lights on its
+    // extremities: wingtips for red/green, the highest point for the strobe.
+    b.updateWorldMatrix(true, true)
+    const box = new THREE.Box3().setFromObject(b)
+    box.applyMatrix4(b.matrixWorld.clone().invert())
+    const c = box.getCenter(new THREE.Vector3())
+    radius.current = box.getBoundingSphere(new THREE.Sphere()).radius
+    red.current?.position.set(box.min.x, c.y, c.z)
+    green.current?.position.set(box.max.x, c.y, c.z)
+    strobe.current?.position.set(c.x, box.max.y, c.z)
   }, [])
 
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
     clock.current += delta
     const g = group.current
+    const tag = tags.current[index]
     if (!g) return
 
-    // ── GPU WARM-UP SWEEP ────────────────────────────────────────────────
-    // For the first WARM_FRAMES rendered frames, ignore culling and park the
-    // craft in a near, in-frustum depth band (pulled toward centre so the whole
-    // body — wings, truss, arrays — rasterises, never edge-clipped). This forces
-    // its geometry upload, shadow-depth program compile and composer passes to
-    // happen NOW, behind the opacity:0 canvas, instead of hitching on the first
-    // real scroll into the warp. Fully opaque so it takes the solid render path.
+    // GPU warm-up: park it near and solid for a few hidden frames so shaders and
+    // shadows compile before the first real scroll into the warp.
     if (warm.current < WARM_FRAMES) {
       warm.current += 1
       g.visible = true
-      g.position.set(enc.pos[0] * 0.5, enc.pos[1] * 0.5, -9 - index * 1.3)
+      g.position.set(enc.lane[0], enc.lane[1], -9 - index * 1.3)
       for (let i = 0; i < mats.current.length; i++) {
         mats.current[i].transparent = false
         mats.current[i].opacity = 1
       }
-      if (spinner.current) {
-        spinner.current.rotation.set(enc.tilt[0], enc.tilt[1], enc.tilt[2])
-      }
+      spinner.current?.rotation.set(enc.tilt[0], enc.tilt[1], enc.tilt[2])
+      if (tag) tag.style.visibility = 'hidden'
       return
     }
 
-    const p = progress.get()
-
-    // Fixed milestone coordinate, flown toward the lens by the shared scroll field.
-    // (x, y) never change — the body is pinned in space; only z advances with the
-    // warp. So it sits at the EXACT same place every time you reach progress p:
-    // deterministic, and it swings out to pass your side purely from perspective.
-    const [mx, my, zBase] = enc.pos
-    const z = zBase + warpScrollTravel(p)
-
-    // Cull only when genuinely lost in the far haze or already behind the lens.
+    const z = enc.zBase + warpScrollTravel(progress.get())
     if (z < FAR_CULL || z > NEAR_CULL) {
       g.visible = false
+      if (tag) tag.style.visibility = 'hidden'
       return
     }
     g.visible = true
-    g.position.set(mx, my, z)
 
-    // FADE UP out of the haze across the first REVEAL_DEPTH units past the draw
-    // distance, so the body materialises from the void instead of popping in.
-    // Below full reveal it's transparent (sorting errors lost in fog); once fully
-    // in, we restore opaque solidity for the crisp hero beat.
-    const reveal = THREE.MathUtils.smoothstep(z, FAR_CULL, FAR_CULL + REVEAL_DEPTH)
-    const revealing = reveal < 0.999
+    // ── FRAMING ──────────────────────────────────────────────────────────
+    // The lane is a spot in the frame at the hero distance. Size the craft so
+    // it never takes more than ~55% of the frame width (phones), then keep the
+    // whole body inside the frame at its hero beat.
+    const aspect = state.size.width / Math.max(1, state.size.height)
+    const halfH = HERO_DIST * TAN_HALF_FOV
+    const halfW = halfH * aspect
+    const fit = Math.min(1, (halfW * 2 * 0.55) / (radius.current * 2 * enc.scale))
+    const scale = enc.scale * fit
+    const foot = radius.current * scale * 0.82
+    const tall = aspect < 1 ? 1.15 : 1 // spread vertically on tall screens
+    const sx = Math.sign(enc.lane[0]) || 1
+    const sy = Math.sign(enc.lane[1]) || 1
+    const lx = sx * Math.max(0, Math.min(Math.abs(enc.lane[0]) * halfW, halfW * 0.97 - foot))
+    const ly = sy * Math.max(0, Math.min(Math.abs(enc.lane[1] * tall) * halfH, halfH * 0.94 - foot))
+
+    // ── CHOREOGRAPHY, all from depth (so all from scroll) ────────────────
+    // a: 1 far away → 0 at the hero beat. e: 0 at the hero beat → 1 at the lens.
+    const a = clamp01((HERO_Z - z) / 30)
+    const e = clamp01((z - HERO_Z) / (NEAR_CULL - HERO_Z))
+    const arrive = a * a // settles into its pose, slowing as it arrives
+    const leave = e * e // then peels away, gathering speed
+
+    // Exit: slide outward past the edge of the frame instead of into the lens.
+    const t = clock.current
+    g.position.set(lx + sx * 2.2 * leave, ly + sy * 0.6 * leave + Math.sin(t * 0.5 + index) * 0.035, z)
+    g.scale.setScalar(scale)
+
+    // Fade up out of the haze on arrival; fade out before the near plane on exit
+    // so it never gets sliced by the lens.
+    const reveal = smooth(z, FAR_CULL, FAR_CULL + REVEAL_DEPTH)
+    const gone = 1 - smooth(z, CAM_Z - 4.5, CAM_Z - 0.6)
+    const alpha = reveal * gone
+    const see = alpha < 0.999
     for (let i = 0; i < mats.current.length; i++) {
       const mat = mats.current[i]
-      mat.transparent = revealing
-      mat.opacity = reveal
+      mat.transparent = see
+      mat.opacity = alpha
     }
 
-    // Ambient spin (keeps a body alive even when the scroll is still). All actual
-    // travel/parallax comes from the fixed coordinate + scroll — no faked motion.
+    // Turned away while far, turning into its best angle as it arrives, and
+    // still turning the same way as it leaves. A small bounded drift keeps it
+    // alive when the scroll is still, without spinning off its pose.
     if (spinner.current) {
-      spinner.current.rotation.x = enc.tilt[0] + clock.current * enc.spin * 0.4
-      spinner.current.rotation.y = enc.tilt[1] + clock.current * enc.spin
-      spinner.current.rotation.z = enc.tilt[2]
+      spinner.current.rotation.x = enc.tilt[0] + 0.28 * arrive - 0.18 * leave + Math.sin(t * 0.23 + index * 1.7) * 0.03
+      spinner.current.rotation.y = enc.tilt[1] - enc.turn * arrive + enc.turn * 0.7 * leave + Math.sin(t * 0.3 + index) * 0.05
+      spinner.current.rotation.z = enc.tilt[2] + 0.1 * sx * leave
+    }
+
+    // Running lights switch on one after another as it comes out of the haze.
+    const lightsOn = (k: number) => smooth(z, HERO_Z - 26 + k * 2, HERO_Z - 20 + k * 2)
+    const phase = (t + index * 0.37) % 1.6
+    const flash = (phase < 0.06 ? 1 : 0) + (phase > 0.2 && phase < 0.26 ? 0.8 : 0)
+    const lit = [
+      [red.current, lightsOn(0) * (0.85 + 0.15 * Math.sin(t * 2.1))],
+      [green.current, lightsOn(1) * (0.85 + 0.15 * Math.sin(t * 2.1 + 1))],
+      [strobe.current, lightsOn(2) * flash],
+    ] as const
+    for (const [m, v] of lit) {
+      if (!m) continue
+      const mat = m.material as THREE.MeshBasicMaterial
+      mat.opacity = v * alpha
+      m.visible = mat.opacity > 0.003
+      m.scale.setScalar(1 / scale) // same light size whatever the craft's scale
+    }
+
+    // ── LABEL ────────────────────────────────────────────────────────────
+    // A hairline draws out from the craft, then the caption types on; on the
+    // way out it reverses (caption first, then the line).
+    if (tag) {
+      const k = Math.min(smooth(z, HERO_Z - 10, HERO_Z - 3), 1 - smooth(z, HERO_Z + 2, HERO_Z + 5))
+      if (k <= 0.001) {
+        tag.style.visibility = 'hidden'
+      } else {
+        proj.set(g.position.x, g.position.y, z).project(state.camera)
+        const px = (proj.x * 0.5 + 0.5) * state.size.width
+        const py = (-proj.y * 0.5 + 0.5) * state.size.height
+        const dist = Math.max(0.5, CAM_Z - z)
+        const rpx = ((foot * 0.75) / (dist * TAN_HALF_FOV)) * (state.size.height / 2)
+        // Caption sits on the side facing the middle of the screen.
+        // If that side is short of room, take whichever side has more.
+        let toRight = sx < 0
+        const roomR = state.size.width - (px + rpx)
+        const roomL = px - rpx
+        if ((toRight ? roomR : roomL) < 220) toRight = roomR >= roomL
+        const ax = px + (toRight ? rpx : -rpx)
+        tag.classList.toggle('is-left', !toRight)
+        tag.style.visibility = 'visible'
+        tag.style.transform = `translate3d(${ax.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(${toRight ? '-4px' : 'calc(-100% + 4px)'}, -50%)`
+        tag.style.setProperty('--line', clamp01(k * 2).toFixed(3))
+        tag.style.setProperty('--txt', clamp01(k * 2 - 1).toFixed(3))
+        tag.style.opacity = Math.min(1, k * 5 * alpha).toFixed(3)
+      }
     }
   })
 
   return (
-    <group ref={group} scale={enc.scale} visible={false}>
-      <Float speed={0.8} rotationIntensity={0.1} floatIntensity={0.14}>
-        <group ref={spinner} rotation={enc.tilt}>
+    <group ref={group} visible={false}>
+      <group ref={spinner} rotation={enc.tilt}>
+        <group ref={body}>
           {enc.kind === 'satellite' && <Satellite foil={foil} panel={panel} />}
           {enc.kind === 'probe' && <Probe foil={foil} />}
           {enc.kind === 'shuttle' && <Shuttle detail={detail} />}
           {enc.kind === 'capsule' && <Capsule foil={foil} />}
           {enc.kind === 'station' && <Station foil={foil} panel={panel} />}
         </group>
-      </Float>
+        {(
+          [
+            [red, NAV_RED, 0.03],
+            [green, NAV_GREEN, 0.03],
+            [strobe, NAV_WHITE, 0.026],
+          ] as const
+        ).map(([ref, color, r], i) => (
+          <mesh key={i} ref={ref} visible={false}>
+            <sphereGeometry args={[r, 10, 8]} />
+            <meshBasicMaterial color={color} toneMapped={false} transparent opacity={0} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
     </group>
   )
 }
 
 /* ----- scene + post ------------------------------------------------------- */
 
-function FieldScene({ progress }: { progress: MotionValue<number> }) {
+function FieldScene({ progress, tags }: { progress: MotionValue<number>; tags: TagRefs }) {
   const foil = useMemo(() => {
     const t = makeFoil()
     t.colorSpace = THREE.SRGBColorSpace
@@ -834,7 +951,7 @@ function FieldScene({ progress }: { progress: MotionValue<number> }) {
       <directionalLight position={[0, 0.5, -9]} intensity={0.7} color="#bcd4ff" />
 
       {ENCOUNTERS.map((enc, i) => (
-        <FlyBy key={i} enc={enc} index={i} progress={progress} foil={foil} panel={panel} detail={detail} />
+        <FlyBy key={i} enc={enc} index={i} progress={progress} foil={foil} panel={panel} detail={detail} tags={tags} />
       ))}
 
       <Environment resolution={256}>
@@ -867,6 +984,7 @@ export default function WarpField({ progress, active = true, lowPower = false }:
   })
 
   const { canvasKey, onCreated } = useWebGLResilience()
+  const tags = useRef<Array<HTMLDivElement | null>>([])
 
   return (
     <motion.div className="hero-warp-canvas" aria-hidden="true" style={{ opacity }}>
@@ -885,7 +1003,7 @@ export default function WarpField({ progress, active = true, lowPower = false }:
       >
         <FramerClock active={active} />
         <Suspense fallback={null}>
-          <FieldScene progress={progress} />
+          <FieldScene progress={progress} tags={tags} />
           <Preload all />
           {/* Report ready only AFTER the warm-up sweep (WARM_FRAMES) has run all
               five craft through the shadow + composer paths, so the loader never
@@ -894,6 +1012,20 @@ export default function WarpField({ progress, active = true, lowPower = false }:
         </Suspense>
         <DevPerf />
       </Canvas>
+      {/* Captions for the craft, positioned every frame from the 3D scene. */}
+      {ENCOUNTERS.map((enc, i) => (
+        <div key={enc.kind} className="wf-tag" ref={(el) => void (tags.current[i] = el)} style={{ visibility: 'hidden' }}>
+          <span className="wf-tag-dot" />
+          <span className="wf-tag-line" />
+          <span className="wf-tag-text">
+            <span className="wf-tag-no">
+              {String(i + 1).padStart(2, '0')} / {String(ENCOUNTERS.length).padStart(2, '0')}
+            </span>
+            <span className="wf-tag-name">{enc.name}</span>
+            <span className="wf-tag-note">{enc.note}</span>
+          </span>
+        </div>
+      ))}
     </motion.div>
   )
 }
