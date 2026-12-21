@@ -22,6 +22,7 @@
     "@fontsource/josefin-sans": "5.3.1",
     "@fontsource/mrs-saint-delafield": "^5.3.1",
     "@fontsource/playfair-display": "5.3.1",
+    "@fontsource/special-elite": "5.3.1",
     "@react-three/drei": "10.7.6",
     "@react-three/fiber": "9.3.0",
     "@react-three/postprocessing": "3.0.4",

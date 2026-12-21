@@ -1,20 +1,17 @@
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from 'framer-motion'
-import type { MotionValue, Variants } from 'framer-motion'
-import { ArrowUpRight } from 'lucide-react'
+import type { MotionValue } from 'framer-motion'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MutableRefObject } from 'react'
 import heroHandLeftUrl from '../assets/hero-hand-left.webp'
 import heroHandRightUrl from '../assets/hero-hand-right.webp'
-import { Magnetic } from '../components/Magnetic'
-import { RollText } from '../components/RollText'
 import { site } from '../content'
 import { usePrefersReducedMotion } from '../lib/hooks'
-import { EASE_OUT } from '../lib/motion'
 import { heroWarmed, subscribeHeroWarm } from '../heroReady'
 import { useRevealed } from '../reveal'
 import SceneBoundary from '../SceneBoundary'
 import { useLatchedScene, useLowPower } from '../useNearViewport'
 import { useSmoothed } from '../useSmoothed'
+import { CutLine, Pto, Ticket, TypedNote } from './HeroNotes'
 import { HeroWord } from './HeroWord'
 
 const SonicRing = lazy(() => import('../SonicRing'))
@@ -53,7 +50,8 @@ function HeroHandsScene({ progress, reduced }: { progress: MotionValue<number>; 
   const leftY = useTransform(progress, [0, 0.46], ['20%', `${GAP_Y}%`])
   const rightX = useTransform(progress, [0, 0.46], [`${24 - HAND_SHIFT}%`, `${GAP_X - HAND_SHIFT}%`])
   const rightY = useTransform(progress, [0, 0.46], ['-20%', `${-GAP_Y}%`])
-  const glowOpacity = useTransform(progress, [0, 0.46], [0.28, 0.9])
+  // The stage stays pitch black at rest; the glow rises only as the hands meet.
+  const glowOpacity = useTransform(progress, [0.12, 0.46], [0, 0.9])
 
   return (
     <div className="hero-canvas" aria-hidden="true">
@@ -75,14 +73,6 @@ function HeroHandsScene({ progress, reduced }: { progress: MotionValue<number>; 
   )
 }
 
-
-// Hero intro entrance. These play in lock-step with the loader opening onto it
-// (gated on useRevealed / triggerReveal) rather than on mount, so nothing
-// finishes behind the loader. `custom` is the per-element stagger index.
-const heroFade: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  show: (i = 0) => ({ opacity: 1, y: 0, transition: { delay: 0.35 + i * 0.1, duration: 1, ease: EASE_OUT } }),
-}
 
 // Progress slices in which each hero scene keeps a live render loop. They are
 // wider than the slices in which each layer is visible (see the opacity ramps in
@@ -169,30 +159,18 @@ export function Hero() {
           <HeroHandsScene progress={heroProgress} reduced={reduced} />
 
           <motion.div className="hero-top" style={reduced ? undefined : { opacity: chromeOpacity, y: chromeY }}>
-            <motion.p className="hero-intro" variants={heroFade} custom={0} initial="hidden" animate={heroShown ? 'show' : 'hidden'}>
-              {site.shortBio}
-            </motion.p>
+            <TypedNote text={site.shortBio} shown={heroShown} reduced={reduced} />
           </motion.div>
 
           <HeroWord shown={heroShown} progress={heroProgress} reduced={reduced} />
 
-          <motion.div className="hero-foot" variants={heroFade} custom={3} initial="hidden" animate={heroShown ? 'show' : 'hidden'}>
+          <div className="hero-foot">
+            <CutLine shown={heroShown} reduced={reduced} />
             <motion.div className="hero-actions" style={reduced ? undefined : { opacity: chromeOpacity }}>
-              <Magnetic strength={0.22}>
-                <a href="#work" className="hero-cta" data-cursor="Explore">
-                  <span className="hero-cta-fill" aria-hidden="true" />
-                  <RollText>See the work</RollText>
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
-              </Magnetic>
+              <Ticket shown={heroShown} reduced={reduced} />
             </motion.div>
-            <motion.a className="hero-scroll" href="#about" aria-label="Scroll down" style={{ opacity: cueOpacity }}>
-              <span>Scroll</span>
-              <i aria-hidden="true">
-                <b />
-              </i>
-            </motion.a>
-          </motion.div>
+            <Pto opacity={cueOpacity} />
+          </div>
         </motion.div>
 
         {heroMounted && (

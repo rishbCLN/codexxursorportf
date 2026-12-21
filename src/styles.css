@@ -54,7 +54,7 @@ button { font: inherit; }
 /* Black plate with the openings cut out (an even-odd clip-path set inline).
    It carries the hero panel's faint grid, so plate and page read as one. At
    the hand-off it is swapped for tiles cut along the same grid. */
-.ld-plate, .ld-tile { position: absolute; background-color: #050505; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); }
+.ld-plate, .ld-tile { position: absolute; background-color: #000; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); }
 .ld-plate { inset: 0; }
 .ld-tile { backface-visibility: hidden; will-change: transform, opacity; }
 /* The name in a Z between the openings: first name solid, top left; surname
@@ -1112,4 +1112,130 @@ a.project-visual { display: block; color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hw-cell--sign:hover .hw-sign-shine { animation: none; }
+}
+
+/* ==========================================================================
+   The small print, in the hero word's found-object language
+   (HeroNotes.tsx, Header.tsx, LiveClock flaps). The hero is pitch black.
+   ========================================================================== */
+.hero, .hero-stage, .hero-panel { background: #000; }
+.hero-panel::before, .hero-panel::after { content: none; }
+.hero-emerge { background: #000; }
+
+/* Header: objects carry their own backgrounds, so no blend trick is needed */
+.site-header, .site-header.is-open { mix-blend-mode: normal; color: var(--paper); }
+.site-header.is-open { color: var(--ink); }
+
+/* RK: a wax seal */
+.wordmark { gap: 12px; }
+.wordmark-mark { position: relative; display: grid; place-items: center; width: 42px; height: 42px; font: italic 600 17px/1 'EB Garamond', serif; letter-spacing: -.04em; transition: transform .5s var(--ease-out); }
+.seal-wax { position: absolute; inset: 0; border-radius: 47% 53% 44% 56% / 52% 45% 55% 48%;
+  background: radial-gradient(circle at 34% 28%, rgba(255,190,170,.55), transparent 32%), radial-gradient(circle at 50% 55%, #b3191f 0 52%, #8a0f14 70%, #6d0a0e);
+  box-shadow: 0 3px 6px rgba(0,0,0,.6), inset 0 -2px 4px rgba(0,0,0,.45); }
+.seal-ring { position: absolute; inset: 16%; border-radius: 50%; box-shadow: inset 0 1px 1px rgba(0,0,0,.5), 0 1px 0 rgba(255,170,150,.35); }
+.seal-letters { position: relative; color: #6a0a0d; text-shadow: 0 1px 0 rgba(255,170,150,.45), 0 -1px 0 rgba(0,0,0,.4); }
+.wordmark-mark .seal-letters span, .site-header.is-open .wordmark-mark .seal-letters span { color: inherit; }
+.wordmark:hover .wordmark-mark { transform: rotate(-14deg) scale(.94); }
+.wordmark-name { font: italic 400 17px/1 'EB Garamond', serif; letter-spacing: .01em; text-transform: none; opacity: 1; }
+
+/* Availability: embossed label tape */
+.availability { position: relative; gap: 9px; padding: 8px 16px 8px 12px; border: 0; border-radius: 2px; rotate: -1.2deg;
+  background: linear-gradient(180deg, #2a8a4f, #1d6b3a 55%, #175a30); color: #f4fff6;
+  font: 700 10.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase;
+  text-shadow: 0 -1px 0 rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.28);
+  box-shadow: 0 2px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.22);
+  clip-path: polygon(0 12%, 3px 0, calc(100% - 3px) 0, 100% 12%, calc(100% - 2px) 50%, 100% 88%, calc(100% - 3px) 100%, 3px 100%, 0 88%, 2px 50%); }
+.availability i { width: 7px; height: 7px; background: #0c3a1d; box-shadow: inset 0 1px 1px rgba(0,0,0,.6), 0 0 0 1.5px rgba(244,255,246,.7); animation: tape-live 1.6s ease-in-out infinite; }
+@keyframes tape-live { 50% { box-shadow: inset 0 1px 1px rgba(0,0,0,.6), 0 0 0 1.5px rgba(244,255,246,.15); } }
+
+/* Clock: split-flap cards */
+.header-time { opacity: 1; }
+.live-clock--flaps { display: inline-flex; align-items: center; gap: 2px; perspective: 140px; }
+.flap { position: relative; display: inline-grid; place-items: center; width: 15px; height: 22px; border-radius: 2px; overflow: hidden;
+  background: linear-gradient(180deg, #2a2a2a 0 49%, #0d0d0d 49% 51%, #1e1e1e 51%); color: #f2f1eb;
+  font: 600 13px/1 var(--mono); box-shadow: 0 1px 2px rgba(0,0,0,.6); transform-origin: 50% 50%; animation: flap-in .5s cubic-bezier(.3,.7,.3,1.4) both; }
+.flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.85); }
+.flap-colon { display: inline-block; width: 3px; height: 9px; margin: 0 1px; background: radial-gradient(circle, #e7b65c 1.4px, transparent 1.6px) 0 0 / 3px 4.5px; }
+.flap-zone { margin-left: 6px; font: 500 10px/1 var(--mono); letter-spacing: .14em; color: #9a978d; }
+@keyframes flap-in { from { transform: rotateX(-90deg); } to { transform: none; } }
+
+/* Menu: a manila folder tab */
+.menu-button { position: relative; gap: 12px; padding: 11px 16px 9px; margin-left: 4px; color: #3b2a12;
+  background: linear-gradient(180deg, #f0d898, #e3c47a); border-radius: 6px 6px 1px 1px;
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%); box-shadow: inset 0 -2px 0 rgba(120,80,20,.25);
+  font: 700 11px/1 var(--mono); transition: transform .45s var(--ease-out); }
+.menu-button:hover { transform: translateY(-3px); }
+.menu-button b i { background: #3b2a12; }
+
+/* The bio, typed onto a pinned index card */
+.hero-top { pointer-events: none; }
+.tn { position: relative; display: inline-block; max-width: 30ch; margin: 0; transform-origin: 0 0; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+.tn-paper { position: relative; display: block; padding: 16px 22px 14px 30px;
+  font: 400 clamp(14px, 1.1vw, 17px)/1.5 'Special Elite', 'Courier New', monospace; color: #1d1a16;
+  background:
+    linear-gradient(90deg, transparent 18px, rgba(214,72,72,.55) 18px 19px, transparent 19px),
+    repeating-linear-gradient(180deg, transparent 0 calc(1.5em - 1px), rgba(70,110,180,.28) calc(1.5em - 1px) 1.5em) 0 16px / 100% calc(100% - 26px) no-repeat,
+    #f4efe2;
+  clip-path: polygon(0 0, 100% 2%, 98.5% 18%, 100% 34%, 98.8% 52%, 100% 70%, 98.6% 86%, 100% 100%, 0 98%); }
+.tn-pin { position: absolute; left: 7px; top: 10px; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #c9962e 45%, #6b4a10); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.tn-text { display: block; }
+.tn-ch { opacity: 0; }
+.tn.is-typing .tn-ch { animation: tn-strike .16s var(--at) both; }
+.tn.is-still .tn-ch { animation: none; opacity: var(--ink); }
+.tn-caret { display: inline-block; width: .5em; height: 1.05em; margin-left: .08em; vertical-align: -.18em; background: #1d1a16; opacity: 0; }
+.tn.is-typing .tn-caret { animation: tn-blink 1.05s steps(1) var(--tn-done) infinite; }
+@keyframes tn-strike {
+  0% { opacity: 0; transform: translateY(-.14em) rotate(var(--jr)); }
+  45% { opacity: 1; }
+  100% { opacity: var(--ink); transform: translateY(var(--jy)) rotate(var(--jr)); }
+}
+@keyframes tn-blink { 0% { opacity: .85; } 50% { opacity: 0; } }
+.tn-word { display: inline-block; white-space: nowrap; }
+.tn-ch { display: inline-block; }
+
+/* Foot: a cut-along line, cut by scissors as the hero opens */
+.hero-foot { border-top: 0; position: relative; padding-top: clamp(18px, 2.4vh, 26px); align-items: center; }
+.cutline { position: absolute; left: 0; right: 0; top: 0; height: 2px; display: block; pointer-events: none; }
+.cutline-dash { position: absolute; inset: 0; display: block; transform-origin: 0 50%;
+  background: repeating-linear-gradient(90deg, rgba(242,241,235,.42) 0 9px, transparent 9px 16px); }
+.cutline-scissors { position: absolute; top: 50%; display: block; translate: -40% -50%; color: var(--paper); }
+.cutline-scissors svg { display: block; width: 22px; height: 22px; rotate: -90deg; animation: snip .22s ease-in-out infinite alternate; }
+@keyframes snip { to { transform: scaleX(.72); } }
+
+/* See the work: an admission ticket */
+.ticket { position: relative; display: inline-flex; align-items: stretch; height: 64px; color: #2a1a12; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); rotate: -1deg; }
+.ticket-main, .ticket-stub { position: relative; display: flex; flex-direction: column; justify-content: center;
+  background: radial-gradient(circle at 0 0, transparent 7px, #f3ead3 7.5px) top left / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, transparent 7px, #f3ead3 7.5px) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, transparent 7px, #f3ead3 7.5px) top right / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 7px, #f3ead3 7.5px) bottom right / 51% 51% no-repeat; }
+.ticket-main { padding: 0 22px 0 24px; gap: 5px; }
+.ticket-main::before { content: ''; position: absolute; inset: 7px 8px; border: 1.5px solid #c8321f; border-radius: 2px; pointer-events: none; }
+.ticket-kicker { font: 600 9px/1 var(--mono); letter-spacing: .3em; text-transform: uppercase; color: #c8321f; }
+.ticket-title { font: 400 22px/1 'Anton', sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #1b120d; }
+.ticket-stub { width: 66px; align-items: center; gap: 4px; transform-origin: 0 0; transition: transform .55s cubic-bezier(.3,1.6,.4,1);
+  border-left: 2px dashed rgba(42,26,18,.4); }
+.ticket-serial { font: 600 8.5px/1 var(--mono); letter-spacing: .12em; color: #c8321f; writing-mode: vertical-rl; rotate: 180deg; }
+.ticket-stub svg { width: 18px; height: 18px; transition: transform .5s var(--ease-out); }
+.ticket:hover .ticket-stub, .ticket:focus-visible .ticket-stub { transform: rotate(7deg) translateY(2px); }
+.ticket:hover .ticket-stub svg { transform: translate(2px, -2px) rotate(45deg); }
+
+/* Scroll: please turn over */
+.pto { display: inline-block; color: #1d1a16; }
+.pto-card { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px 8px; rotate: 3deg; background: #f4efe2; box-shadow: 0 4px 10px rgba(0,0,0,.5);
+  font: 400 15px/1 'Special Elite', 'Courier New', monospace; letter-spacing: .06em; }
+.pto-card b { font-weight: 400; }
+.pto-card i { font-style: normal; display: inline-block; color: #c8321f; animation: pto-bob 1.4s cubic-bezier(.45,0,.2,1) infinite; }
+@keyframes pto-bob { 50% { transform: translateY(4px); } }
+
+@media (max-width: 600px) {
+  .tn { max-width: none; font-size: 14px; }
+  .ticket { height: 58px; }
+  .ticket-title { font-size: 19px; }
+  .menu-button { padding: 10px 12px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flap, .pto-card i, .availability i, .cutline-scissors svg { animation: none; }
+  .tn-caret { display: none; }
 }

@@ -57,14 +57,20 @@ export function Header() {
         transition={{ duration: 0.85, ease: ease.out, delay: revealed && !scrolled ? 0.55 : 0 }}
       >
         <a className="wordmark" href="#top" aria-label={`${site.name}, back to top`} data-cursor="Top">
-          <span className="wordmark-mark">
-            R<span>K</span>
+          {/* A wax seal pressed with the initials. */}
+          <span className="wordmark-mark" aria-hidden="true">
+            <span className="seal-wax" />
+            <span className="seal-ring" />
+            <span className="seal-letters">
+              R<span>K</span>
+            </span>
           </span>
           <span className="wordmark-name">
             <RollText>{site.name}</RollText>
           </span>
         </a>
 
+        {/* Embossed label tape, punched out on a label maker. */}
         <div className="availability">
           <i aria-hidden="true" />
           <span>{site.availability}</span>
@@ -72,7 +78,7 @@ export function Header() {
 
         <div className="header-end">
           <span className="header-time">
-            <LiveClock />
+            <LiveClock flaps />
           </span>
           <button
             ref={buttonRef}
