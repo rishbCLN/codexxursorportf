@@ -1,5 +1,8 @@
 
 :root {
+  /* inside the glass of the Toolkit's sphere: where the Toolkit ends and
+     Contact opens */
+  --mind-light: radial-gradient(circle at 50% 50%, #fff6df 0%, #f3cf86 7%, #e7b65c 16%, rgba(231, 182, 92, .5) 30%, rgba(122, 70, 34, .3) 50%, #0a0810 80%);
   color: #f2f1eb;
   background: #050505;
   font-family: var(--sans);
@@ -122,7 +125,6 @@ button { font: inherit; }
 
 /* Horizontal chapter panel that wipes in as the hero leaves */
 .hero-top { position: relative; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 5vw; pointer-events: none; }
-.hero-intro { max-width: 34ch; margin: 0; color: #cfcdc4; font-size: clamp(14px, 1.15vw, 18px); font-weight: 500; line-height: 1.45; letter-spacing: -.01em; text-wrap: balance; }
 
 .hero-foot { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 5vw; border-top: 1px solid var(--line); padding-top: clamp(16px, 2vh, 22px); }
 .hero-actions { display: flex; align-items: center; gap: clamp(18px, 2.5vw, 40px); }
@@ -133,16 +135,9 @@ button { font: inherit; }
 
 /* MeshAlert — offline peer relay (phone) */
 
-.ms-node { fill: #0a1a18; stroke: var(--cyan); stroke-width: 1.1; }
-.ms-node-self { fill: var(--acid); stroke: var(--acid-soft); stroke-width: 1.4; filter: drop-shadow(0 0 4px rgba(231,182,92,.7)); }
-
 /* CivicLedger — on-chain accountability (laptop) */
 
 /* Zero-dep CLI toolkit — terminal (laptop) */
-
-.cli-line { display: flex; gap: 1.6cqw; align-items: baseline; }
-
-.cli-out { color: #7f9a8d; padding-left: 1cqw; }
 
 /* Laptop base — foreshortened aluminum deck + front lip */
 
@@ -154,11 +149,11 @@ button { font: inherit; }
    The node hit-area keeps 22px purely as an invisible touch target.
    Amber (--acid) is spent only on intent: hover / focus / active / live signals;
    at rest everything is low-opacity paper so the prisms stay the brightest thing. */
-.contact { position: relative; min-height: 100svh; padding: clamp(70px, 9vh, 120px) 3vw 34px; overflow: hidden; background: linear-gradient(180deg, #0a0810 0%, rgba(10,8,16,0) 20%), radial-gradient(150% 105% at 50% 30%, #0c0a18 0%, #070510 46%, #070510 74%, #050309 100%), #0a0810; color: var(--paper); isolation: isolate; }
+
 /* Atmosphere behind the prism stage: a warm bloom over the headline, a soft pool
    spilling up from the footer, and a faint steel counter-glow — all sitting BEHIND
    the opaque canvas, so the prisms stay the one bright thing on a lit dark stage. */
-.contact::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(56% 40% at 50% 2%, rgba(231,182,92,.13), transparent 60%), radial-gradient(80% 55% at 50% 116%, rgba(231,182,92,.06), transparent 62%), radial-gradient(42% 42% at 85% 80%, rgba(143,178,207,.045), transparent 72%); }
+
 /* The canvas layer is deliberately oversized well beyond the stage rectangle so a
    prism that swells + rises (and its floated icon) on hover has empty headroom to
    grow into, instead of being clipped by the canvas edge — the prisms now read as
@@ -166,70 +161,29 @@ button { font: inherit; }
    stage HEIGHT, left/right against its WIDTH) is divided back out in
    ContactConstellation's Scene so each prism still sits dead-centre over its DOM
    button. Keep these two in sync. */
-.contact-canvas-layer { position: absolute; inset: -28% -24%; z-index: 1; pointer-events: auto; }
+
 .contact-canvas { position: absolute; inset: 0; }
 .contact-canvas canvas { display: block; }
 
 /* Static poster shown when a 3D scene's WebGL context is lost and cannot be
    recovered after retries — a subtle ambient wash in each section's palette so
    the area degrades gracefully instead of collapsing to nothing. Decorative. */
-.scene-poster { pointer-events: none; }
-.scene-poster--toolkit { background: radial-gradient(58% 55% at 50% 45%, rgba(183,160,255,.20), transparent 70%), radial-gradient(92% 92% at 50% 60%, rgba(18,16,30,.92), rgba(5,5,5,0) 76%); }
-.scene-poster--contact { background: radial-gradient(55% 50% at 50% 48%, rgba(150,190,255,.16), transparent 72%), radial-gradient(92% 92% at 50% 55%, rgba(10,14,26,.88), rgba(5,5,5,0) 78%); }
 
-.contact-inner { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; text-align: center; pointer-events: none; }
-.contact-inner .section-tag { justify-content: center; color: rgba(242,241,235,.55); pointer-events: auto; }
-.contact-inner .section-tag span { color: var(--acid); }
-.contact-title { position: relative; margin: clamp(20px, 3.4vh, 44px) 0 0; font-size: clamp(44px, 8vw, 124px); line-height: .84; letter-spacing: -.06em; font-weight: 800; text-transform: uppercase; }
 /* each headline line rides in an overflow mask so its inner span can wipe up
    from below without spilling; the tiny padding keeps tight leading off the clip */
-.contact-title .contact-line { display: block; overflow: hidden; padding-bottom: .06em; }
-.contact-title .contact-line > span { display: block; will-change: transform; }
-.contact-title i { font-family: var(--serif); font-weight: 400; font-style: italic; text-transform: none; color: var(--acid); }
-.contact-lede { margin: 20px auto 0; max-width: 42ch; font: 500 clamp(11px, 1.05vw, 14px)/1.55 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: rgba(242,241,235,.55); }
-.contact-lede::after { content: ''; display: block; width: 36px; height: 1px; margin: 20px auto 0; background: linear-gradient(90deg, transparent, var(--acid), transparent); opacity: .6; }
 
 /* The stage frames the interactive 3D crystal constellation */
-.contact-stage { position: relative; max-width: 1080px; height: clamp(340px, 46vh, 460px); margin: clamp(34px, 6vh, 74px) auto 0; }
-.contact-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(135% 90% at 50% 42%, transparent 62%, rgba(7,5,16,.3) 100%); }
 
 /* footer + utility recolour for the dark stage */
-.contact-foot { position: relative; z-index: 2; max-width: 1500px; margin: 0 auto; }
-.contact-foot-lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-top: clamp(48px, 9vh, 104px); }
-.contact-copy { display: inline-flex; align-items: center; gap: 12px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 100px; background: rgba(242,241,235,.03); color: var(--paper); font: 500 12px/1 var(--mono); letter-spacing: .04em; transition: border-color .3s ease, color .3s ease, background .3s ease; }
-.contact-copy:hover { border-color: rgba(231,182,92,.5); color: var(--acid); background: rgba(231,182,92,.06); }
-.contact-copy.is-copied { border-color: var(--acid); color: var(--acid); background: rgba(231,182,92,.1); }
-.contact-copy svg { width: 15px; height: 15px; }
+
 /* both labels share one grid cell so the button width is locked to the longer
    string — the state change crossfades in place with zero layout shift */
-.contact-copy-swap { display: grid; text-align: left; }
-.contact-copy-swap > span { grid-area: 1 / 1; transition: opacity .35s ease; }
-.contact-copy-swap > span:nth-child(2) { opacity: 0; }
-.contact-copy.is-copied .contact-copy-swap > span:nth-child(1) { opacity: 0; }
-.contact-copy.is-copied .contact-copy-swap > span:nth-child(2) { opacity: 1; }
-.contact-copy.is-copied svg { animation: copypop .45s cubic-bezier(.22,1,.36,1); }
+
 @keyframes copypop { 0% { transform: scale(.4); opacity: .2; } 55% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
-.contact-avail { display: inline-flex; align-items: center; gap: 10px; font: 500 10px/1 var(--mono); letter-spacing: .16em; color: rgba(242,241,235,.6); }
-.contact-avail i { width: 7px; height: 7px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 10px var(--acid); animation: pulse 1.6s infinite; }
-.contact-foot footer { border-top-color: var(--line); }
-.contact-foot .socials a { border-color: rgba(242,241,235,.28); transition: background .3s ease, color .3s ease, transform .3s cubic-bezier(.22,1,.36,1); }
-.contact-foot .socials a:hover { background: var(--acid); color: var(--ink); transform: translateY(-2px); }
-.contact-foot .footer-mark:hover, .contact-foot .back-top:hover { color: var(--acid); }
-.contact-utility { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); font: 500 10px/1 var(--mono); letter-spacing: .14em; color: rgba(242,241,235,.55); font-variant-numeric: tabular-nums; }
+
 /* the sound toggle renders as a five-bar equalizer — a visual affordance only
    (no audio wired). ON animates the bars in staggered phase; OFF holds them
    flat/muted. It inherits the utility bar's mono caps and lights acid on hover. */
-
-footer { margin-top: 180px; border-top: 1px solid rgba(0,0,0,.3); padding-top: 25px; display: grid; grid-template-columns: 1fr 1fr auto auto; align-items: end; gap: 5vw; }
-.footer-mark { font-size: 50px; font-weight: 900; letter-spacing: -.1em; line-height: .8; }
-.footer-mark sup { font: 400 8px var(--mono); vertical-align: top; letter-spacing: 0; margin-left: 4px; }
-footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
-.socials { display: flex; gap: 8px; }
-.socials a { width: 39px; height: 39px; border: 1px solid rgba(0,0,0,.5); border-radius: 50%; display: grid; place-items: center; transition: background .2s, color .2s; }
-.socials a:hover { background: #000; color: var(--acid); }
-.socials svg { width: 15px; }
-.back-top { font: 500 9px var(--mono); display: flex; align-items: center; gap: 8px; }
-.back-top svg { width: 15px; }
 
 /* ============ WebGL reading room: pinned stage + crisp DOM overlay ============ */
 
@@ -240,20 +194,20 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 
 /* Right-hand index rail */
 
-
 /* Reader caption. On wide screens the glass page and the index already show
    the title and summary, so this stays for screen readers only. On phones,
    where the index is hidden, it shows as a small caption. */
 
-
-/* 05 / TOOLKIT — "THE CORTEX": a single ambient WebGL constellation of tool
-   logos orbiting a glass "mind", with crisp DOM text layered on top. No scroll
-   phases — one continuous stage that flows straight into the contact section. */
+/* 05 / TOOLKIT — every tool's logo in orbit round a glass "mind", pinned while
+   each group comes forward, then the camera goes into the glass and its light
+   fills the screen (beats in toolkitStory.ts). */
 .technology-section { position: relative; padding: 0; overflow: clip; background: #0a0810; color: #efe9ff; isolation: isolate; }
 .technology-section .section-tag { color: #8a7fa0; }
-.technology-section .section-tag span { color: var(--lobe-accent, #e7b65c); }
+.technology-section .section-tag span { color: var(--acid); }
 
-.toolkit-stage { position: relative; height: 100svh; overflow: hidden; isolation: isolate; }
+.toolkit-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; }
+.toolkit-glow { position: absolute; inset: 0; z-index: 4; background: var(--mind-light); pointer-events: none; will-change: opacity; }
+.toolkit-poster { background: radial-gradient(40% 40% at 50% 50%, rgba(231, 182, 92, .18), transparent 70%); }
 .toolkit-stage::before { content: ''; position: absolute; inset: 0; z-index: 2; opacity: .3; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; pointer-events: none; }
 .toolkit-canvas { position: absolute; inset: 0; z-index: 1; }
 .toolkit-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
@@ -266,213 +220,183 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 @keyframes pulse { 50% { opacity: .25; } }
 
 @media (max-width: 1024px) {
+
   
-  
-  
+
   .hero-canvas { inset: 0 -10% 6% 2%; opacity: .92; }
   .hero-stage { padding-inline: 4vw; }
-  .hero-intro { max-width: 40ch; }
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
-  footer { grid-template-columns: 1fr auto; }
-  footer p { display: none; }
+
   
+
   
+
   
+
   
+
   
+
   
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  .contact, .capabilities, .experience-section, .recognition-section { padding-inline: 4vw; }
-  
+
 }
 
 @media (max-width: 600px) {
   body, a, button { cursor: auto; }
+
   
+
   
-  
-  
-  
+
   .hero { height: 1530svh; } /* keep in sync with HERO_VH (1530) in Hero.tsx */
   .hero-stage { padding: 88px 18px 26px; gap: 24px; }
   .hero-top { flex-direction: column; gap: 16px; }
-  .hero-intro { max-width: none; font-size: 14px; }
+
   
   .hero-canvas { inset: 6% -6% 24% -4%; opacity: .72; }
   .hero-foot { flex-wrap: wrap; gap: 22px; }
   .hero-actions { flex-wrap: wrap; gap: 16px; }
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  .contact { padding: 100px 18px 24px; min-height: auto; }
-  .contact-title { margin-top: 30px; font-size: 13.5vw; }
-  .contact-stage { max-width: 440px; height: clamp(420px, 52vh, 520px); margin-top: 40px; }
-  .contact-stage::after { display: none; }
-  footer { margin-top: 150px; gap: 20px; grid-template-columns: 1fr auto; }
-  .back-top { display: none; }
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  .toolkit-head { top: clamp(64px,10vh,96px); }
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  .contact-foot-lead { align-items: flex-start; flex-direction: column; gap: 22px; }
-  .contact-utility { gap: 12px; font-size: 10px; }
-}
 
-@media (max-width: 420px) {
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
+
   
-  footer { align-items: center; }
-  .contact-utility { flex-wrap: wrap; }
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  .toolkit-head { top: clamp(64px,10vh,96px); }
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
 }
 
 @media (hover: none), (pointer: coarse) {
   body, a, button { cursor: auto; }
   /* Keep the custom cursor on desktop even when the OS reports a dual/touch
      pointer; only the ambient glow is dropped. Touch moves are filtered in JS. */
+
   
-  
-  
+
   /* Guarantee >=44px touch targets on the small circular/pill controls. */
-  .socials a { width: 44px; height: 44px; }
+
 }
 
 /* Only when the site honours reduced motion (src/lib/motionPolicy.ts): plain
@@ -491,9 +415,9 @@ html.reduce-motion body, html.reduce-motion a, html.reduce-motion button { curso
 /* Landscape phones with very little height — reclaim vertical space in the
    pinned hero so the title + footer aren't crushed against the fold. */
 @media (max-height: 480px) and (orientation: landscape) {
-  
+
   .hero-stage { padding-top: 74px; padding-bottom: 18px; gap: 14px; }
-  
+
 }
 
 /* =====================================================================
@@ -579,16 +503,7 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 /* ---- hero additions ----------------------------------------------------- */
 .hero-emerge { background: var(--ink); }
 .hero-actions { display: flex; align-items: center; gap: clamp(18px, 2.5vw, 40px); }
-.hero-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 24px 0 28px; border-radius: 999px; border: 1px solid rgba(242,241,235,.3); background: rgba(242,241,235,.04); color: var(--paper); font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; isolation: isolate; transition: color .5s var(--ease-out), border-color .5s var(--ease-out); }
-.hero-cta-fill { position: absolute; z-index: -1; inset: -1px; border-radius: inherit; background: var(--acid); transform: translateY(101%) scaleY(.6); transform-origin: bottom; transition: transform .6s var(--ease-out); }
-.hero-cta svg { width: 16px; height: 16px; transition: transform .6s var(--ease-out); }
-.hero-cta:hover, .hero-cta:focus-visible { color: var(--ink); border-color: var(--acid); }
-.hero-cta:hover .hero-cta-fill, .hero-cta:focus-visible .hero-cta-fill { transform: none; }
-.hero-cta:hover svg { transform: translate(3px, -3px) rotate(45deg); }
-.hero-scroll { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; color: #7a7a73; font: 500 10px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; }
-.hero-scroll i { position: relative; display: block; width: 1px; height: 46px; overflow: hidden; background: rgba(242,241,235,.14); }
-.hero-scroll i b { position: absolute; inset: 0; background: linear-gradient(transparent, var(--acid)); animation: scrollcue 2.2s var(--ease-in-out) infinite; }
-@keyframes scrollcue { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+
 
 /* ---- 01 manifesto -------------------------------------------------------- */
 .statement { position: relative; padding: clamp(120px, 18vh, 200px) var(--gutter) clamp(100px, 14vh, 160px); background: var(--ink); }
@@ -609,16 +524,12 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 
 .toolkit-head h2 { text-transform: uppercase; }
 .toolkit-index { position: absolute; z-index: 3; left: clamp(20px,3vw,60px); right: clamp(20px,3vw,60px); bottom: clamp(24px, 5vh, 56px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px clamp(18px, 3vw, 48px); margin: 0; pointer-events: none; }
-.toolkit-index-group { padding-top: 14px; border-top: 1px solid rgba(242,241,235,.14); }
+.toolkit-index-group { position: relative; padding-top: 14px; border-top: 1px solid rgba(242,241,235,.14); will-change: opacity, transform; }
+.toolkit-index-rule { position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--cluster); box-shadow: 0 0 10px var(--cluster); transform-origin: 0 50%; }
 .toolkit-index-group dt { font: 500 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--cluster, #d9d6cc); margin-bottom: 10px; }
 .toolkit-index-group dd { margin: 0; color: #8a887f; font-size: 13px; line-height: 1.55; }
 
 /* ---- 06 contact -------------------------------------------------------- */
-.contact-inner .section-tag { justify-content: center; }
-.contact-copy { cursor: pointer; }
-.contact-utility { flex-wrap: wrap; }
-.contact-utility .live-clock { font-variant-numeric: tabular-nums; }
-.socials .magnetic a { display: grid; }
 
 /* ---- HUD ---------------------------------------------------------------- */
 
@@ -632,22 +543,21 @@ html:not(.has-custom-cursor) .cursor { display: none; }
   .availability, .header-time, .wordmark-name { display: none; }
   .statement-foot { grid-template-columns: 1fr; }
   .statement-facts { grid-template-columns: 1fr 1fr; }
-  
+
   
   .toolkit-index { display: none; }
 }
 @media (max-width: 480px) {
   .statement-copy { font-size: 10.4vw; }
   .statement-facts { gap: 18px 20px; }
-  
+
 }
 
-html.reduce-motion .grain, html.reduce-motion .hero-scroll i b, html.reduce-motion .availability i { animation: none; }
-html.reduce-motion .roll-row span, html.reduce-motion .hero-cta-fill { transition: none; }
+html.reduce-motion .grain, html.reduce-motion .availability i { animation: none; }
+html.reduce-motion .roll-row span { transition: none; }
 
 .site-header { transition: height .5s var(--ease-out); }
 .site-header.is-scrolled { height: 64px; }
-.contact-copy.is-copied { color: var(--acid); }
 
 /* ---- long-jump curtain (see lib/scroll.ts) ------------------------------ */
 .page-cut { position: fixed; z-index: 8950; inset: 0; display: none; place-items: center; background: var(--ink); clip-path: inset(100% 0 0 0); pointer-events: none; }
@@ -756,7 +666,6 @@ html.reduce-motion .roll-row span, html.reduce-motion .hero-cta-fill { transitio
 
 /* O: the sonic ring's slot ------------------------------------------------ */
 .hw-slot { display: grid; place-items: center; }
-.hw-slot-mark { display: none; }
 
 /* L: a London street sign ------------------------------------------------- */
 .hw-sign-plate { position: absolute; inset: 8% 0 6%; display: grid; place-items: center; overflow: hidden; border-radius: calc(var(--u) * .045);
@@ -1070,8 +979,61 @@ html.reduce-motion .tn-caret { display: none; }
   .br-figs { font-size: 9.5px; letter-spacing: .16em; }
 }
 
+/* ---- contact: the question, asked from inside the glass ------------------ */
+.ct { position: relative; z-index: 4; color: var(--paper); }
+.ct-open { position: relative; height: 300svh; margin-top: -100svh; pointer-events: none; }
+.ct-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #0a0810; pointer-events: auto; }
+.ct-glow { position: absolute; inset: 0; z-index: 0; background: var(--mind-light); pointer-events: none; will-change: transform, opacity; }
+.ct-tag { position: absolute; z-index: 2; left: 0; right: 0; top: clamp(84px, 12vh, 120px); display: flex; justify-content: center; }
+.ct-tag .section-tag { color: rgba(242, 241, 235, .6); }
+.ct-tag .section-tag span { color: var(--acid); }
+.ct-title { position: absolute; z-index: 2; left: 0; right: 0; top: clamp(120px, 17vh, 170px); margin: 0; text-align: center; font: 800 clamp(44px, 7.4vw, 118px)/.84 var(--sans); letter-spacing: -.06em; text-transform: uppercase; text-shadow: 0 10px 40px rgba(10, 8, 16, .55); pointer-events: none; }
+.ct-line { display: block; overflow: hidden; padding-bottom: .06em; }
+.ct-line > span { display: block; will-change: transform; }
+.ct-title i { font: italic 400 1.04em/.9 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--acid); display: inline-block; will-change: filter; }
+.ct-prisms { position: absolute; z-index: 1; left: 0; right: 0; top: 46svh; height: 34svh; margin: 0 auto; width: min(1080px, 92vw); will-change: transform, opacity; }
+.ct-prisms-layer { position: absolute; inset: -28% -24%; }
+.contact-canvas { position: absolute; inset: 0; }
+.contact-canvas canvas { display: block; }
+.ct-poster { background: radial-gradient(45% 45% at 50% 50%, rgba(150, 190, 255, .14), transparent 72%); }
+.ct-cta { position: absolute; z-index: 2; left: 0; right: 0; bottom: clamp(28px, 6vh, 64px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 26px; will-change: transform, opacity; }
+.ct-copy { display: inline-flex; align-items: center; gap: 12px; padding: 13px 20px; border: 1px solid rgba(242, 241, 235, .22); border-radius: 100px; background: rgba(242, 241, 235, .04); color: var(--paper); font: 500 12px/1 var(--mono); letter-spacing: .04em; cursor: pointer; transition: border-color .3s ease, color .3s ease, background .3s ease; }
+.ct-copy:hover { border-color: rgba(231, 182, 92, .5); color: var(--acid); background: rgba(231, 182, 92, .06); }
+.ct-copy.is-copied { border-color: var(--acid); color: var(--acid); background: rgba(231, 182, 92, .1); }
+.ct-copy svg { width: 15px; height: 15px; }
+.ct-copy.is-copied svg { animation: copypop .45s cubic-bezier(.22, 1, .36, 1); }
+.ct-copy-swap { display: grid; text-align: left; }
+.ct-copy-swap > span { grid-area: 1 / 1; transition: opacity .35s ease; }
+.ct-copy-swap > span:nth-child(2), .ct-copy.is-copied .ct-copy-swap > span:nth-child(1) { opacity: 0; }
+.ct-copy.is-copied .ct-copy-swap > span:nth-child(2) { opacity: 1; }
+.ct-avail { display: inline-flex; align-items: center; gap: 10px; font: 500 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: rgba(242, 241, 235, .62); }
+.ct-avail i, .ct-time i { width: 7px; height: 7px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 10px var(--acid); animation: pulse 1.6s infinite; }
+.ct-foot { position: relative; background: #0a0810; padding: clamp(60px, 10vh, 110px) var(--gutter) 26px; border-top: 1px solid rgba(242, 241, 235, .08); overflow: hidden; }
+.ct-foot::before { content: ''; position: absolute; inset: auto 0 0 0; height: 70%; background: radial-gradient(60% 80% at 50% 100%, rgba(231, 182, 92, .1), transparent 70%); pointer-events: none; }
+.ct-foot-row { position: relative; display: grid; grid-template-columns: 1fr auto auto; align-items: end; gap: clamp(20px, 4vw, 60px); }
+.ct-where { margin: 0; font: 500 10.5px/1.7 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(242, 241, 235, .62); }
+.ct-time { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; color: var(--paper); font-variant-numeric: tabular-nums; }
+.ct-socials { display: flex; gap: 8px; }
+.ct-socials a { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgba(242, 241, 235, .28); border-radius: 50%; transition: background .3s ease, color .3s ease; }
+.ct-socials a:hover { background: var(--acid); color: var(--ink); }
+.ct-socials svg { width: 16px; }
+.ct-top { display: inline-flex; align-items: center; gap: 8px; font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.ct-top svg { width: 14px; }
+.ct-top:hover { color: var(--acid); }
+.ct-mark-link { position: relative; display: block; margin-top: clamp(30px, 7vh, 80px); }
+.ct-mark { display: block; width: 100%; height: auto; overflow: hidden; }
+.ct-mark text { font: 800 150px var(--sans); fill: #efe9ff; letter-spacing: -.04em; transition: fill .5s ease; }
+.ct-mark-link:hover .ct-mark text { fill: var(--acid); }
+.ct-utility { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(242, 241, 235, .1); font: 500 10px/1.5 var(--mono); letter-spacing: .12em; color: rgba(242, 241, 235, .5); }
+@media (max-aspect-ratio: 9/10) {
+  .ct-title { font-size: 12.5vw; top: 15svh; }
+  .ct-prisms { top: 36svh; height: 42svh; }
+  .ct-foot-row { grid-template-columns: 1fr auto; }
+  .ct-where { grid-column: 1 / -1; }
+}
+
 /* ---- gather: Notes to Toolkit, the ink gathered into the glass ---------- */
-.gt { position: relative; z-index: 3; height: 400svh; margin-bottom: -100svh; pointer-events: none; }
+.gt { position: relative; z-index: 3; height: 480svh; margin-bottom: -200svh; pointer-events: none; }
 .gt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #0a0810; will-change: opacity; }
 .gt-stage::before { content: ''; position: absolute; inset: 0; z-index: 2; opacity: .3; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; pointer-events: none; }
 .gt-black { position: absolute; inset: 0; background: #050505; }
@@ -1081,6 +1043,7 @@ html.reduce-motion .tn-caret { display: none; }
 .gt-logo { stroke-width: 1.2; paint-order: stroke; }
 .gt-wave { fill: none; stroke: #e7b65c; stroke-width: 1.4; }
 .gt-gloss { fill: #ffffff; opacity: .2; }
+.gt-edge { fill: none; stroke: #e7b65c; stroke-width: 2; filter: drop-shadow(0 0 14px rgba(231, 182, 92, .8)); }
 .gt-figs { position: absolute; z-index: 3; left: var(--gutter); bottom: clamp(30px, 7vh, 70px); display: grid; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #8a7fa0; }
 .gt-figs > span { grid-area: 1 / 1; white-space: nowrap; will-change: opacity; }
 .gt-figs b { margin-right: 12px; font-weight: 500; color: var(--acid); }

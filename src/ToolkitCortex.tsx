@@ -9,22 +9,22 @@ import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { TOOLKIT_CLUSTERS, TOOLKIT_TOOLS } from './toolkitData'
 import { CAMERA, ICONS, LOGO_FIT, MISSING_ICON, RING_RADIUS, RING_TILT, fitFor, logoPoint, orbitClock } from './toolkitOrbit'
+import { diveOf, focusOf, focusing, pullOf } from './toolkitStory'
 
 /*
   THE ORBIT — the toolkit as real 3D brand logos revolving around a central
-  slab of refractive glass ("the mind").
+  sphere of refractive glass ("the mind").
 
   Each tool's official logo (from simple-icons) is parsed and EXTRUDED into a
   thick, bevelled 3D mesh in its own brand colour, then set on one of four
-  tilted orbital rings — one ring per lobe (LANGUAGES / INTERFACE / 3D·MOTION /
-  SYSTEMS). The rings revolve continuously like an orrery. Scroll advances a
-  `focus` across the four lobes: the focused ring swells and brightens and its
-  logos glow, while the others recede and dim. Hovering a tool in the DOM
-  overlay pulls its logo toward the camera and makes it flare.
+  tilted rings, one per group in toolkitData (languages, front end, 3D and
+  motion, back end). The rings revolve on the shared orbit clock
+  (toolkitOrbit.ts), so the flat drawing in the bridge before this section
+  lines up with them exactly.
 
-  All motion is a pure function of scroll progress + hover state, passed in as
-  framer-motion MotionValues so the WebGL stays in lockstep with the crisp DOM
-  text layered on top (see TechnologySection in App.tsx).
+  The section's scroll (tp, see toolkitStory.ts) brings each ring forward in
+  turn, then pulls the orbit into the glass and takes the camera in after it.
+  The cursor knocks logos aside on desktop.
 */
 
 
@@ -131,7 +131,9 @@ function Logo({
   index,
   coarse,
   fit,
+  progress,
 }: {
+  progress: MotionValue<number>
   index: number
   coarse: boolean
   fit: MutableRefObject<number>
@@ -203,6 +205,18 @@ function Logo({
     const maxOff = MAX_OFFSET * fit.current
     if (off.lengthSq() > maxOff * maxOff) off.setLength(maxOff)
     _pos.add(off)
+    // pulled into the glass at the end, spiralling as they go
+    const tp = progress.get()
+    const pull = pullOf(tp)
+    if (pull > 0) {
+      const q = pull * pull
+      const spin = q * 2.4
+      const x = _pos.x
+      const z = _pos.z
+      _pos.x = (x * Math.cos(spin) - z * Math.sin(spin)) * (1 - q)
+      _pos.z = (x * Math.sin(spin) + z * Math.cos(spin)) * (1 - q)
+      _pos.y *= 1 - q
+    }
 
     g.position.copy(_pos)
     _quat.setFromUnitVectors(_ZAXIS, _dir)
@@ -210,8 +224,11 @@ function Logo({
     // gentle idle sway so bevels catch the light
     g.rotateZ(Math.sin(t * 0.6 + seed) * 0.08)
 
-    const targetScale = 1.0
-    const targetEmissive = 0.3
+    // its ring's turn: forward and glowing; the others step back meanwhile
+    const lit = focusOf(tp, TOOLKIT_TOOLS[index].cluster)
+    const any = focusing(tp)
+    const targetScale = (1 + lit * 0.32 - any * (1 - lit) * 0.16) * (1 - pull * pull)
+    const targetEmissive = 0.3 + lit * 0.75 - any * (1 - lit) * 0.18
     scaleAmt.current = THREE.MathUtils.lerp(scaleAmt.current, targetScale, k)
     emissiveAmt.current = THREE.MathUtils.lerp(emissiveAmt.current, targetEmissive, k)
     g.scale.setScalar(scaleAmt.current)
@@ -260,9 +277,21 @@ function RingGuide({ ring }: { ring: number }) {
 
 // --- The mind (central refractive glass + lattice) -----------------------
 
-function Mind({ accent }: { accent: MotionValue<string> }) {
+// The glass's light: amber, tinted by whichever ring is forward.
+const AMBER = new THREE.Color('#e7b65c')
+function accentAt(tp: number, out: THREE.Color) {
+  out.copy(AMBER)
+  CLUSTER_COLORS.forEach((c, i) => {
+    const w = focusOf(tp, i)
+    if (w > 0) out.lerp(c, w * 0.85)
+  })
+  return out
+}
+
+function Mind({ progress }: { progress: MotionValue<number> }) {
   const core = useRef<THREE.Group>(null)
   const coreMat = useRef<THREE.MeshBasicMaterial>(null)
+  const coreMesh = useRef<THREE.Mesh>(null)
   const coreColor = useMemo(() => new THREE.Color('#e7b65c'), [])
 
   useFrame((state) => {
@@ -271,12 +300,15 @@ function Mind({ accent }: { accent: MotionValue<string> }) {
       core.current.rotation.y = t * 0.08
       core.current.rotation.x = Math.sin(t * 0.12) * 0.15
     }
+    const tp = progress.get()
+    const pull = pullOf(tp)
     if (coreMat.current) {
-      coreColor.set(accent.get())
-      coreMat.current.color.copy(coreColor)
-      // slow breathing glow so the mind feels alive inside the glass
-      coreMat.current.opacity = 0.5 + Math.sin(t * 1.1) * 0.14
+      coreMat.current.color.copy(accentAt(tp, coreColor))
+      // slow breathing glow so the mind feels alive inside the glass; it
+      // swells as the orbit is pulled into it
+      coreMat.current.opacity = Math.min(1, 0.5 + Math.sin(t * 1.1) * 0.14 + pull * 0.45)
     }
+    if (coreMesh.current) coreMesh.current.scale.setScalar(0.34 + pull * 0.3)
   })
 
   return (
@@ -303,7 +335,7 @@ function Mind({ accent }: { accent: MotionValue<string> }) {
         />
       </mesh>
       {/* inner accent-lit spark the glass refracts — reads as "the mind" */}
-      <mesh scale={0.34}>
+      <mesh ref={coreMesh} scale={0.34}>
         <sphereGeometry args={[1, 32, 32]} />
         <meshBasicMaterial
           ref={coreMat}
@@ -318,32 +350,50 @@ function Mind({ accent }: { accent: MotionValue<string> }) {
   )
 }
 
-function AccentLight({ accent }: { accent: MotionValue<string> }) {
+function AccentLight({ progress }: { progress: MotionValue<number> }) {
   const light = useRef<THREE.PointLight>(null)
+  const color = useMemo(() => new THREE.Color(), [])
   useFrame(() => {
-    if (light.current) light.current.color.set(accent.get())
+    if (light.current) light.current.color.copy(accentAt(progress.get(), color))
   })
   return <pointLight ref={light} position={[0, 1.5, 4.5]} intensity={40} distance={22} decay={2} />
+}
+
+// --- Camera: still while the bridge hands over (so the flat orbit lines up),
+// then into the glass at the end. ---------------------------------------------
+const DIVE_TO = new THREE.Vector3(0, 0.1, 1.85)
+const CAM_START = new THREE.Vector3(...CAMERA.position)
+function CameraRig({ progress }: { progress: MotionValue<number> }) {
+  const cam = useThree((s) => s.camera)
+  useFrame(() => {
+    const d = diveOf(progress.get())
+    cam.position.copy(CAM_START).lerp(DIVE_TO, d * d * (3 - 2 * d))
+    cam.lookAt(0, 0, 0)
+  })
+  return null
 }
 
 // --- Scene ---------------------------------------------------------------
 
 function Scene({
-  accent,
+  progress,
   coarse,
 }: {
-  accent: MotionValue<string>
+  progress: MotionValue<number>
   coarse: boolean
 }) {
   // Aspect-fit scale for the whole constellation. Recomputed from the live
   // viewport width and applied to the root group each frame, so the outer ring
   // + every logo stay inside a narrow/portrait frame instead of clipping. The
   // ref is shared with each Logo so the wander cap scales down with it too.
-  const viewportWidth = useThree((s) => s.viewport.width)
-  const fit = useRef(fitFor(viewportWidth))
+  // (From the frame's shape at the resting camera distance, so the dive at the
+  // end doesn't change it.)
+  const size = useThree((s) => s.size)
+  const widthAtOrbit = 2 * Math.tan((CAMERA.fov * Math.PI) / 360) * CAM_START.length() * (size.width / Math.max(1, size.height))
+  const fit = useRef(fitFor(widthAtOrbit))
   const root = useRef<THREE.Group>(null)
   useFrame(() => {
-    fit.current = fitFor(viewportWidth)
+    fit.current = fitFor(widthAtOrbit)
     if (root.current) root.current.scale.setScalar(fit.current)
   })
 
@@ -355,7 +405,8 @@ function Scene({
       <ambientLight intensity={0.55} color="#8a7aa0" />
       <directionalLight position={[4, 5, 6]} intensity={1.6} color="#ffe9c2" />
       <directionalLight position={[-6, -2, 2]} intensity={0.7} color="#8fb2ff" />
-      <AccentLight accent={accent} />
+      <AccentLight progress={progress} />
+      <CameraRig progress={progress} />
 
       <Environment resolution={coarse ? 128 : 256} frames={1}>
         <color attach="background" args={['#070510']} />
@@ -365,12 +416,12 @@ function Scene({
       </Environment>
 
       <group ref={root}>
-        <Mind accent={accent} />
+        <Mind progress={progress} />
         {[0, 1, 2, 3].map((ring) => (
           <RingGuide key={ring} ring={ring} />
         ))}
         {TOOLKIT_TOOLS.map((_, index) => (
-          <Logo key={index} index={index} coarse={coarse} fit={fit} />
+          <Logo key={index} index={index} coarse={coarse} fit={fit} progress={progress} />
         ))}
       </group>
     </>
@@ -378,11 +429,11 @@ function Scene({
 }
 
 export default function ToolkitCortex({
-  accent,
+  progress,
   coarse = false,
   active = true,
 }: {
-  accent: MotionValue<string>
+  progress: MotionValue<number>
   coarse?: boolean
   active?: boolean
 }) {
@@ -404,7 +455,7 @@ export default function ToolkitCortex({
         gl={{ antialias: !coarse, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>
-          <Scene accent={accent} coarse={coarse} />
+          <Scene progress={progress} coarse={coarse} />
         </Suspense>
         <DevPerf />
       </Canvas>

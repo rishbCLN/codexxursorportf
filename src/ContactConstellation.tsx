@@ -384,11 +384,11 @@ function Scene({
     if (started.current && intro.current < 2) intro.current += Math.min(delta, 0.05) / 1.15
   })
   // The canvas is intentionally larger than the visible stage (see the
-  // .contact-canvas-layer inset) so a prism can swell / rise on hover without the
+  // stage's canvas layer inset (.ct-prisms-layer)) so a prism can swell / rise on hover without the
   // canvas edge clipping it. We divide that overscan back out here so each prism
   // still lands a third of the STAGE width apart and at the same height as before
   // — the extra canvas is pure headroom, the on-screen placement is unchanged.
-  // These MUST mirror the CSS inset: -28% (top/bottom) -24% (left/right).
+  // These MUST mirror the CSS inset on .ct-prisms-layer: -28% (top/bottom) -24% (left/right).
   const OVERSCAN_X = 0.24
   const OVERSCAN_Y = 0.28
   const PREV_OVERSCAN_Y = 0.12 // the baseY 0.11 factor was tuned at the old -12% inset

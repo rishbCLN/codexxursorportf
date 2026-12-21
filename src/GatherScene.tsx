@@ -17,8 +17,10 @@ import { CAMERA, CLUSTER_SIZE, ICONS, LOGO_FIT, MIND_RADIUS, MISSING_ICON, fitFo
    3. The tools are thrown out of the drop, ring by ring: each logo leaves
       the surface as ink and takes its own colour as it flies to its place in
       the orbit, while that ring's path draws in.
-   4. The orbit runs on the same clock as the 3D one (toolkitOrbit.ts), so
-      when the bridge fades the real Toolkit is there, logo for logo.
+   4. The orbit runs on the same clock as the 3D one (toolkitOrbit.ts). Once
+      the Toolkit is pinned behind the bridge, a ring of light spreads out
+      from the glass, and inside it the bridge is cut away: the flat logos
+      become the real 3D ones, logo for logo, ring by ring outward.
 
    Everything is drawn in one SVG in the stage's own pixels, projected with
    the Toolkit's camera.
@@ -165,6 +167,21 @@ export default function GatherScene({ p, w, h, live }: { p: MotionValue<number>;
         wave.setAttribute('r', (sphere.r * (0.4 + k * 3.6)).toFixed(1))
         wave.style.opacity = String(k > 0 && k < 1 ? (1 - k) * 0.8 : 0)
       }
+      // 4. the hand-over: a ring of light spreads from the glass; inside it the
+      // bridge is cut away and the 3D Toolkit shows through
+      const hand = smooth(G.hand[0], G.hand[1], x)
+      const R = hand > 0 ? lerp(sphere.r * 0.85, cover * 1.15, hand * hand) : 0
+      const stage = el.parentElement
+      if (stage) {
+        const mask = hand > 0 ? `radial-gradient(circle at ${sphere.x.toFixed(1)}px ${sphere.y.toFixed(1)}px, transparent ${R.toFixed(1)}px, #000 ${(R + 70).toFixed(1)}px)` : 'none'
+        stage.style.maskImage = mask
+        stage.style.setProperty('-webkit-mask-image', mask)
+      }
+      const edge = el.querySelector<SVGCircleElement>('[data-g="edge"]')
+      if (edge) {
+        edge.setAttribute('r', (R + 35).toFixed(1))
+        edge.style.opacity = String(hand > 0 && hand < 1 ? Math.min(1, hand * 8) * (1 - hand) : 0)
+      }
       // 3. the orbit
       rings.forEach((_, c) => {
         const ring = el.querySelector<SVGPathElement>(`[data-ring="${c}"]`)
@@ -268,6 +285,7 @@ export default function GatherScene({ p, w, h, live }: { p: MotionValue<number>;
       </g>
       <circle data-g="core" cx={sphere.x} cy={sphere.y} r="0" fill="url(#gt-core)" style={{ opacity: 0 }} />
       <g>{icons.map((_, i) => logo(i, 'front'))}</g>
+      <circle data-g="edge" cx={sphere.x} cy={sphere.y} r="0" className="gt-edge" style={{ opacity: 0 }} />
     </svg>
   )
 }

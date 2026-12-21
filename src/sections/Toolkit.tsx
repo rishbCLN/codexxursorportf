@@ -1,34 +1,43 @@
-import { motion, useMotionValue } from 'framer-motion'
-import type { CSSProperties } from 'react'
-import { useReveal } from '../lib/hooks'
-import { ease } from '../lib/motion'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { motion, useScroll, useTransform } from 'framer-motion'
+import type { MotionValue } from 'framer-motion'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
-import SceneBoundary from '../SceneBoundary'
 import { sections } from '../content'
+import SceneBoundary from '../SceneBoundary'
 import { TOOLKIT_CLUSTERS } from '../toolkitData'
+import { TOOLKIT_HEIGHT_SVH, chromeOf, focusOf, focusing, glowOf } from '../toolkitStory'
 import { useLatchedScene } from '../useNearViewport'
+import { useSmoothed } from '../useSmoothed'
 
 const ToolkitCortex = lazy(() => import('../ToolkitCortex'))
 
-// Toolkit. Every tool logo orbits a glass core; the cursor pushes the
-// orbit aside on desktop.
+/* ---------------------------------------------------------------------------
+   TOOLKIT — every tool's logo in orbit round a glass sphere, pinned while you
+   scroll (beats in toolkitStory.ts):
+
+   - The bridge from Notes hands over on top of it.
+   - Each group of tools comes forward in turn: its ring of logos grows and
+     glows, the glass takes its colour, its line in the index lights up.
+   - The orbit is pulled into the glass, the camera follows it in, and the
+     glass's light fills the screen. The Contact section opens in that light.
+--------------------------------------------------------------------------- */
+
 export function Toolkit() {
-  // A single ambient orbit of every tool logo around the glass "mind". Nothing
-  // is scroll-driven and there are no lobe "phases" and no tool tags — just one
-  // continuous constellation that flows into the contact section.
-  const accent = useMotionValue(TOOLKIT_CLUSTERS[0].accent) // static amber core
-  const index = useReveal<HTMLDListElement>('0px 0px -5% 0px')
-
-  // Viewport gate: mount the orbiting-logos cortex once it comes near and keep
-  // it mounted (idle when off-screen via `sceneVisible` → frameloop) so scrolling
-  // back up doesn't re-compile it and stall the main thread.
+  const ref = useRef<HTMLElement | null>(null)
   const [sceneRef, sceneMounted, sceneVisible] = useLatchedScene<HTMLElement>()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+  const tp = useSmoothed(scrollYProgress, 90)
 
-  // On touch/coarse pointers there's no real hover cursor, and scroll-driven
-  // pointer values would otherwise knock the orbiting logos away from the glass
-  // sphere. We pass this down so the cortex disables its cursor-repulsion there.
+  const setRefs = useCallback(
+    (node: HTMLElement | null) => {
+      ref.current = node
+      ;(sceneRef as { current: HTMLElement | null }).current = node
+    },
+    [sceneRef],
+  )
+
+  // On touch there's no hover cursor to knock the logos about with.
   const [coarse, setCoarse] = useState(false)
   useEffect(() => {
     const mq = window.matchMedia('(hover: none), (pointer: coarse)')
@@ -38,46 +47,48 @@ export function Toolkit() {
     return () => mq.removeEventListener('change', sync)
   }, [])
 
+  const chrome = useTransform(tp, chromeOf)
+  const glow = useTransform(tp, glowOf)
+
   return (
-    <section className="technology-section" id="toolkit" ref={sceneRef}>
+    <section className="technology-section" id="toolkit" ref={setRefs} style={{ height: `${TOOLKIT_HEIGHT_SVH}svh` }}>
       <div className="toolkit-stage">
         {sceneMounted && (
-          <SceneBoundary
-            label="ToolkitCortex"
-            fallback={<div className="toolkit-canvas scene-poster scene-poster--toolkit" aria-hidden="true" />}
-          >
+          <SceneBoundary label="ToolkitCortex" fallback={<div className="toolkit-canvas toolkit-poster" aria-hidden="true" />}>
             <Suspense fallback={null}>
-              <ToolkitCortex accent={accent} coarse={coarse} active={sceneVisible} />
+              <ToolkitCortex progress={tp} coarse={coarse} active={sceneVisible} />
             </Suspense>
           </SceneBoundary>
         )}
 
-        <div className="toolkit-head">
+        <motion.div className="toolkit-head" style={{ opacity: chrome }}>
           <SectionTag>{sections.toolkit}</SectionTag>
           <SplitWords as="h2" parts={['What I', { text: 'work with.', className: 'is-serif' }]} />
-        </div>
+        </motion.div>
 
-        <motion.dl
-          ref={index.ref}
-          key={index.key}
-          className="toolkit-index"
-          {...index.props}
-          variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.08, delayChildren: 0.2 } } }}
-        >
-          {TOOLKIT_CLUSTERS.map((cluster) => (
-            <motion.div
-              key={cluster.name}
-              className="toolkit-index-group"
-              style={{ '--cluster': cluster.accent } as CSSProperties}
-              variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}
-              transition={{ duration: 0.9, ease: ease.out }}
-            >
-              <dt>{cluster.name}</dt>
-              <dd>{cluster.items.map((tool) => tool.name).join(', ')}</dd>
-            </motion.div>
+        <motion.dl className="toolkit-index" style={{ opacity: chrome }}>
+          {TOOLKIT_CLUSTERS.map((cluster, c) => (
+            <Group key={cluster.name} c={c} tp={tp} />
           ))}
         </motion.dl>
+
+        {/* the glass's light, filling the screen as the camera goes in */}
+        <motion.div className="toolkit-glow" style={{ opacity: glow }} aria-hidden="true" />
       </div>
     </section>
+  )
+}
+
+function Group({ c, tp }: { c: number; tp: MotionValue<number> }) {
+  const cluster = TOOLKIT_CLUSTERS[c]
+  const opacity = useTransform(tp, (x) => 1 - focusing(x) * (1 - focusOf(x, c)) * 0.66)
+  const lift = useTransform(tp, (x) => -focusOf(x, c) * 6)
+  const rule = useTransform(tp, (x) => focusOf(x, c))
+  return (
+    <motion.div className="toolkit-index-group" style={{ opacity, y: lift, ['--cluster' as string]: cluster.accent }}>
+      <motion.i className="toolkit-index-rule" style={{ scaleX: rule }} />
+      <dt>{cluster.name}</dt>
+      <dd>{cluster.items.map((tool) => tool.name).join(', ')}</dd>
+    </motion.div>
   )
 }

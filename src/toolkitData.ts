@@ -1,8 +1,6 @@
-// Shared toolkit lobe data — deliberately free of any three.js / R3F / icon
-// imports so the DOM overlay (App.tsx) can read it without pulling the WebGL
-// bundle (or the whole simple-icons set) into the initial chunk. ToolkitCortex
-// resolves the `si` slug to a real simple-icons logo for the 3D orbit, so the
-// overlay text and the 3D logos never drift.
+// The toolkit, grouped: one ring of the orbit per group. Free of three.js and
+// icon imports so the Toolkit's text can read it without pulling either into
+// the first chunk; toolkitOrbit.ts resolves each `si` slug to its real logo.
 
 export type ToolkitTool = {
   name: string // short label shown in the DOM
@@ -66,24 +64,10 @@ export const TOOLKIT_CLUSTERS: ToolkitCluster[] = [
   },
 ]
 
-export const TOOLKIT_ACCENTS = TOOLKIT_CLUSTERS.map((c) => c.accent)
+type ToolkitFlatTool = ToolkitTool & { cluster: number; local: number; accent: string }
 
-export type ToolkitFlatTool = ToolkitTool & { cluster: number; local: number; accent: string }
-
-// Flat tool list, tagged with its lobe + its position within that lobe, so a
-// hovered tool maps straight to a 3D logo. Cluster sizes can differ, so use
-// TOOLKIT_CLUSTER_OFFSET (not cluster*N) to find a lobe's first flat index.
+// Every tool in one list, tagged with its group and its place in that group
+// (its slot on the ring).
 export const TOOLKIT_TOOLS: ToolkitFlatTool[] = TOOLKIT_CLUSTERS.flatMap((cluster, c) =>
   cluster.items.map((tool, local) => ({ ...tool, cluster: c, local, accent: cluster.accent })),
 )
-
-// First flat index of each cluster within TOOLKIT_TOOLS.
-export const TOOLKIT_CLUSTER_OFFSET: number[] = (() => {
-  const offsets: number[] = []
-  let acc = 0
-  for (const cluster of TOOLKIT_CLUSTERS) {
-    offsets.push(acc)
-    acc += cluster.items.length
-  }
-  return offsets
-})()

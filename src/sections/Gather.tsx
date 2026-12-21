@@ -1,4 +1,4 @@
-import { animate, motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
+import { motion, useInView, useScroll, useTransform } from 'framer-motion'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { G } from '../gatherTiming'
 import { useLatchedScene } from '../useNearViewport'
@@ -11,10 +11,12 @@ const GatherScene = lazy(() => import('../GatherScene'))
    drop, the drop clears into the Toolkit's glass sphere, and the tools are
    thrown out of it into their orbit (the drawing is GatherScene.tsx).
 
-   Notes and the Toolkit themselves are untouched. The bridge overlaps the
-   Toolkit's screen (negative margin) and, once it has handed over, fades out
-   in place: underneath, the 3D orbit is running on the same clock, so every
-   logo is already where the flat one was.
+   Notes and the Toolkit's content are untouched. The bridge overlaps the
+   Toolkit's first two screens (negative margin), so for its last screen of
+   scroll both are pinned, one over the other: a ring of light spreads out
+   from the glass and the bridge is cut away inside it. Underneath, the 3D
+   orbit runs on the same clock, so every logo is already where the flat one
+   was.
 --------------------------------------------------------------------------- */
 
 export function Gather() {
@@ -48,17 +50,9 @@ export function Gather() {
     }
   }, [])
 
-  // The hand-over: at the end of the scroll the bridge fades out where it
-  // stands (on raw scroll, so it can't slide over the Toolkit), and comes
-  // back if you scroll up again.
-  const fade = useMotionValue(1)
-  const handed = useRef(false)
-  useMotionValueEvent(scrollYProgress, 'change', (r) => {
-    const done = r >= 0.996
-    if (done === handed.current) return
-    handed.current = done
-    animate(fade, done ? 0 : 1, { duration: done ? 0.55 : 0.2, ease: [0.16, 1, 0.3, 1] })
-  })
+  // Once fully handed over it goes (raw scroll, so it can't slide over the
+  // Toolkit as it scrolls on).
+  const fade = useTransform(scrollYProgress, (r) => (r >= 0.998 ? 0 : 1))
 
   const fig3 = useTransform(p, [G.gather[0] + 0.03, G.gather[0] + 0.08, G.glass[0], G.glass[0] + 0.04], [0, 1, 1, 0])
   const fig4 = useTransform(p, [G.glass[0] + 0.04, G.glass[0] + 0.08, G.orbit[0], G.orbit[0] + 0.04], [0, 1, 1, 0])
