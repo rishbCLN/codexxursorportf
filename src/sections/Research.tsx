@@ -1,6 +1,6 @@
 import { motion, useScroll, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { SectionTag } from '../components/SectionTag'
 import { researchPapers, sections } from '../content'
@@ -22,13 +22,15 @@ import { useSmoothed } from '../useSmoothed'
      arrow to the drawing.
 
    Layers move at different speeds as the sheet passes, so the paper has depth.
-   At the end the sheet tears, and the page goes back to black for what comes
-   next. Everything is generated from `researchPapers` in content.ts.
+   At the end ink is spilled on the paper: drops land on the last note and
+   the blank page after it, spread as the paper keeps moving, and run together
+   until the whole screen is ink black, the black How I work is set on. It
+   comes in from the right, the way the paper has been moving. Everything is generated from `researchPapers` in content.ts.
 --------------------------------------------------------------------------- */
 
 const INTRO = 100 // width of the opening sheet, in vw
 const SHEET = 100
-const OUTRO = 120
+const OUTRO = 100 // the blank paper after the last note, where the ink spreads
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -43,16 +45,24 @@ export function Research() {
   const x = useTransform(pos, (v) => `${-v}vw`)
 
   // The header is light on dark everywhere else; over paper it turns to ink.
+  // Once the ink has covered the paper it goes back to light.
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([e]) => document.documentElement.classList.toggle('on-paper', e.isIntersecting), { rootMargin: '0px 0px -100% 0px' })
+    let over = false
+    const set = () => document.documentElement.classList.toggle('on-paper', over && pos.get() < travel - 10)
+    const io = new IntersectionObserver(([e]) => {
+      over = e.isIntersecting
+      set()
+    }, { rootMargin: '0px 0px -100% 0px' })
     io.observe(el)
+    const off = pos.on('change', set)
     return () => {
       io.disconnect()
+      off()
       document.documentElement.classList.remove('on-paper')
     }
-  }, [])
+  }, [pos, travel])
 
   return (
     <section className="nt" id="research" ref={ref} style={{ height: `calc(100svh + ${(travel * 1.15).toFixed(1)}vw)` }}>
@@ -62,9 +72,9 @@ export function Research() {
           {notes.map((note, i) => (
             <Sheet key={note.id} note={note} index={i} count={notes.length} pos={pos} left={INTRO + i * SHEET} />
           ))}
-          <Tear left={INTRO + notes.length * SHEET} pos={pos} />
         </motion.div>
         <Progress pos={pos} count={notes.length} travel={travel} />
+        <Ink pos={pos} last={INTRO + (notes.length - 1) * SHEET} travel={travel} />
       </div>
     </section>
   )
@@ -203,31 +213,9 @@ function Stroke({ d, i, n, local }: { d: string; i: number; n: number; local: Mo
   return <motion.path d={d} style={{ pathLength: draw, opacity }} />
 }
 
-// The sheet ends in a torn edge and the page goes back to black.
-function Tear({ left, pos }: { left: number; pos: MotionValue<number> }) {
-  const local = useLocal(pos, left)
-  const note = useTransform(local, (l) => clamp01((l + 0.7) / 0.3))
-  const edge = useMemo(() => {
-    const r = seeded(99)
-    let d = 'M40,0'
-    for (let y = 0; y <= 1000; y += 22) d += ` L${(14 + r() * 26).toFixed(1)},${y}`
-    return d + ' L40,1000 L1000,1000 L1000,0 Z'
-  }, [])
-  return (
-    <div className="nt-tear" style={{ left: `${left}vw`, width: `${OUTRO}vw` }}>
-      <motion.span className="nt-script nt-tear-note" style={{ opacity: note }}>
-        more soon
-      </motion.span>
-      <svg className="nt-tear-edge" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        <path d={edge} />
-      </svg>
-    </div>
-  )
-}
-
 function Progress({ pos, count, travel }: { pos: MotionValue<number>; count: number; travel: number }) {
   const scaleX = useTransform(pos, (v) => clamp01(v / (travel - 20)))
-  const opacity = useTransform(pos, (v) => (v > travel - 40 ? clamp01((travel - 20 - v) / 20) : 1))
+  const opacity = useTransform(pos, (v) => clamp01((travel - 52 - v) / 14))
   const label = useRef<HTMLSpanElement>(null)
   useEffect(
     () =>
@@ -245,6 +233,135 @@ function Progress({ pos, count, travel }: { pos: MotionValue<number>; count: num
       </i>
     </motion.div>
   )
+}
+
+/* The spilled ink. Drops are pinned to the paper (they travel left with it)
+   and grow with the scroll: a splash of spatter where each one lands, a wet
+   halo just ahead of its edge, then they run together. The largest lands on
+   the blank page after the last note and is sized to cover the whole screen
+   by the end. Positions are in the track's vw (x) and the screen's height (y),
+   radii in pixels. */
+type Drop = { x: number; y: number; from: number; to: number; size: number; seed: number }
+
+function Ink({ pos, last, travel }: { pos: MotionValue<number>; last: number; travel: number }) {
+  const svg = useRef<SVGSVGElement>(null)
+  const [size, setSize] = useState({ w: 1440, h: 900 })
+  useEffect(() => {
+    const read = () => setSize({ w: Math.max(1, window.innerWidth), h: Math.max(1, svg.current?.clientHeight || window.innerHeight) })
+    read()
+    window.addEventListener('resize', read)
+    return () => window.removeEventListener('resize', read)
+  }, [])
+
+  // last = where the last note sits; the drops land on it and the page after.
+  const drops = useMemo<Drop[]>(
+    () => [
+      { x: last + 78, y: 0.2, from: last + 44, to: travel, size: 0.5, seed: 3 },
+      { x: last + 148, y: 0.46, from: last + 32, to: travel, size: 1, seed: 7 },
+      { x: last + 112, y: 0.82, from: last + 56, to: travel, size: 0.42, seed: 11 },
+    ],
+    [last, travel],
+  )
+  const spatter = useMemo(
+    () =>
+      drops.map((d) => {
+        const r = seeded(d.seed * 31 + 5)
+        return Array.from({ length: 16 }, () => ({ a: (r() + 0.5) * Math.PI * 2, dist: 0.05 + (r() + 0.5) * 0.17, rad: 1.6 + (r() + 0.5) * 6.5, lag: (r() + 0.5) * 3 }))
+      }),
+    [drops],
+  )
+
+  const paint = useCallback(
+    (v: number) => {
+      const el = svg.current
+      if (!el) return
+      const { w, h } = size
+      const vw = w / 100
+      // The big drop must cover the farthest corner of the screen at the end.
+      const big = drops[1]
+      const bx = (big.x - travel) * vw
+      const by = big.y * h
+      const far = Math.max(Math.hypot(bx, by), Math.hypot(bx, h - by), Math.hypot(w - bx, by), Math.hypot(w - bx, h - by))
+      const full = far / 0.88
+      drops.forEach((d, i) => {
+        const g = smoothstep(d.from, d.to, v)
+        const r = full * d.size * Math.pow(g, 1.6)
+        const cx = (d.x - v) * vw
+        const cy = d.y * h
+        const body = el.querySelector<SVGPathElement>(`[data-d="${i}"]`)
+        const halo = el.querySelector<SVGPathElement>(`[data-h="${i}"]`)
+        if (body) body.setAttribute('d', r > 0.5 ? blob(cx, cy, r, d.seed, v, g) : '')
+        if (halo) halo.setAttribute('d', r > 0.5 ? blob(cx, cy, r * 1.035 + 6, d.seed + 1, v, g) : '')
+        spatter[i].forEach((s, j) => {
+          const dot = el.querySelector<SVGCircleElement>(`[data-s="${i}-${j}"]`)
+          if (!dot) return
+          const on = smoothstep(d.from + s.lag, d.from + s.lag + 2.5, v)
+          dot.setAttribute('cx', (cx + Math.cos(s.a) * s.dist * full * d.size).toFixed(1))
+          dot.setAttribute('cy', (cy + Math.sin(s.a) * s.dist * full * d.size).toFixed(1))
+          dot.setAttribute('r', (s.rad * on).toFixed(2))
+        })
+      })
+    },
+    [size, drops, spatter, travel],
+  )
+
+  useEffect(() => {
+    paint(pos.get())
+    return pos.on('change', paint)
+  }, [pos, paint])
+
+  return (
+    <svg ref={svg} className="nt-ink" viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none" aria-hidden="true">
+      {drops.map((_, i) => (
+        <path key={`h${i}`} data-h={i} className="nt-ink-halo" />
+      ))}
+      {drops.map((_, i) => (
+        <g key={`d${i}`}>
+          <path data-d={i} />
+          {spatter[i].map((_, j) => (
+            <circle key={j} data-s={`${i}-${j}`} r="0" />
+          ))}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function smoothstep(a: number, b: number, x: number) {
+  const t = clamp01((x - a) / (b - a))
+  return t * t * (3 - 2 * t)
+}
+
+// An ink blot: a circle with a soft, uneven edge that keeps creeping as it
+// grows (the phase of each wave moves with the scroll).
+function blob(cx: number, cy: number, r: number, seed: number, v: number, g: number) {
+  // rougher while small (a fresh splash), calmer as it soaks in
+  const amp = 0.05 + 0.11 * (1 - g)
+  const k = 72
+  const p1 = seed * 1.7
+  const p2 = seed * 2.3
+  const p3 = seed * 0.9
+  const pts: [number, number][] = []
+  for (let i = 0; i < k; i++) {
+    const a = (i / k) * Math.PI * 2
+    const n = 0.35 * Math.sin(3 * a + p2) + 0.3 * Math.sin(5 * a + p1 + v * 0.05) + 0.2 * Math.sin(9 * a + p2 - v * 0.07) + 0.15 * Math.sin(17 * a + p3 + v * 0.11)
+    const rr = r * (1 + amp * n)
+    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr])
+  }
+  // smooth closed curve through the midpoints
+  const mid = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  let d = ''
+  for (let i = 0; i < k; i++) {
+    const a = pts[i]
+    const b = pts[(i + 1) % k]
+    const m = mid(a, b)
+    if (i === 0) {
+      const m0 = mid(pts[k - 1], a)
+      d += `M${m0[0].toFixed(1)},${m0[1].toFixed(1)}`
+    }
+    d += ` Q${a[0].toFixed(1)},${a[1].toFixed(1)} ${m[0].toFixed(1)},${m[1].toFixed(1)}`
+  }
+  return d + 'Z'
 }
 
 function seeded(seed: number) {
