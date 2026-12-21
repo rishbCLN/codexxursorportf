@@ -8,35 +8,36 @@ import { lockScroll, unlockScroll } from '../lib/scroll'
 import { triggerReveal } from '../reveal'
 
 /*
-  Loading screen: two windows onto the live hero.
+  Loading screen.
 
   The hero (two chrome hands reaching for each other, the 3D ring between
-  them) is already mounted underneath. The loader is a black sheet with two
+  them) is already mounted underneath. The loader is a black plate with two
   openings cut exactly where the hands are, so as the site loads you watch the
-  real hands through them. Each opening starts as a hairline slit at the
-  fingertips and widens toward the wrist as loading progresses, with crop
-  marks and a live width x height readout on its corners. The name is set
-  huge in a Z across the gaps (first name top left, surname bottom right),
-  drifting toward each other the way the hands do. A short log lists what is
-  actually loading and an odometer counts to 100.
+  real hands through them; each opening starts as a slit at the fingertip and
+  widens toward the wrist, with crop marks and a live size readout.
 
-  Hand-off, one choreographed move: you fly through the sheet into the hero.
-  The small type steps back, the sheet draws back a breath (anticipation)
-  while the hero behind it softens, then the sheet breaks along its own grid
-  into tiles that rush past the camera from the centre outward, spinning and
-  thinning as they pass; the name and the crop marks are thrown past the lens
-  on the same perspective. Behind them the hero comes forward from 94% to
-  full size and out of the blur, and its headline rises as you arrive.
+  While the whole site loads behind it (every 3D scene, the hand images and
+  all fonts), a quote writes itself in the centre in a quill-and-ink hand.
+  Once it has been read and everything is in, the ink lifts away and the name
+  rises in a Z between the openings.
 
-  Geometry is computed in one place (layout) and written as inline pixels or
-  SVG path data each frame, so it is exact and testable.
+  Hand-off, one choreographed move in real 3D (CSS perspective, so the browser
+  composites it): the plate draws back a breath while the hero softens, then
+  it breaks along its grid into tiles that rush past the camera from the
+  centre outward, tumbling and thinning; the name is thrown past the lens on
+  the same perspective. Behind them the hero comes forward to full size and
+  into focus, and the headline rises as you land.
+
+  Safety: every stage has a wall-clock fallback, so whatever a browser does
+  with timers, frames or slow assets, the loader always ends and the hero
+  always shows.
 */
 
 // Decode an image off-thread; resolves once the bitmap is ready to paint (not
-// merely fetched), with a 1.2s timeout so an asset never blocks.
+// merely fetched), with a timeout so an asset never blocks.
 function decodeImage(src: string): Promise<void> {
   return new Promise((resolve) => {
-    const timer = setTimeout(resolve, 1200)
+    const timer = setTimeout(resolve, 2500)
     const done = () => {
       clearTimeout(timer)
       resolve()
@@ -52,6 +53,9 @@ function decodeImage(src: string): Promise<void> {
   })
 }
 
+// Settle a promise after at most `ms`, so no single asset can hold the loader.
+const within = (p: Promise<unknown>, ms: number) => Promise.race([p, new Promise((r) => setTimeout(r, ms))])
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3)
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
@@ -60,13 +64,25 @@ const words = site.name.toUpperCase().split(/\s+/)
 const WORD_A = words[0] ?? ''
 const WORD_B = words.slice(1).join(' ')
 
+// Read in the few seconds the site takes to arrive. Fits the hero: two hands,
+// something being freed into form.
+const QUOTE = ['I saw the angel in the marble', 'and carved until I set him free.']
+const QUOTE_BY = 'Michelangelo'
+
+// Timing (ms). The loader stays up at least long enough to read the quote,
+// waits for the whole site to load, and never longer than MAX_WAIT.
+const QUOTE_START = 450
+const QUOTE_LINE = 1250
+const READ_UNTIL = 4800
+// Width of the longer quote line in ems, padding included, for sizing.
+const QUOTE_EM = 8.9
+const MAX_WAIT = 9000
+const HARD_STOP = 15000 // the loader is gone by now, whatever happens
+
 // The log shows real load stages; each settles when its own assets do.
-const STAGES = ['Hands', '3D engine', 'Ring', 'Type', 'Shaders'] as const
+const STAGES = ['Hands', '3D engine', 'Ring', 'Scenes', 'Type'] as const
 type Stage = (typeof STAGES)[number]
 
-// Odometer positions (in digit cells) for a value 0..100: the lowest wheel
-// turns continuously, a higher wheel only moves while the one below it rolls
-// from 9 to 0.
 function reelPositions(v: number): [number, number, number] {
   const units = v % 10
   const carryUnits = Math.max(0, units - 9)
@@ -79,12 +95,12 @@ function reelPositions(v: number): [number, number, number] {
 
 type Rect = { x: number; y: number; w: number; h: number }
 
-// The hero waits behind the sheet set back to this size, about this point
-// (as fractions of the screen, between the hands), and comes forward to full
-// size as you fly through. The same point is the vanishing point of the flight.
-// (Small enough that the hero's edges stay outside the openings.)
+// The hero waits behind the plate set back to this size about this point
+// (fractions of the screen, between the hands), and comes forward to full size
+// as you fly through. The same point is the vanishing point of the flight.
 const HERO_PUSH = 0.94
 const HERO_ORIGIN = { x: 0.55, y: 0.48 }
+const PERSPECTIVE = 1000
 
 // Where each hand is drawn inside its image (fractions of the hands' frame,
 // measured from the artwork with its edge masks), how far the hero offsets it
@@ -94,8 +110,6 @@ const HANDS = [
   { x0: 0.531, x1: 0.866, y0: 0.153, y1: 0.57, dx: 0.15, dy: -0.2, tip: 'left' as const },
 ]
 
-// The hands' frame (.hero-hands-wrap): measured when there is layout, else
-// worked out from the same CSS rules (desktop and phone).
 function handsFrame(W: number, H: number): Rect {
   const r = document.querySelector<HTMLElement>('.hero-hands-wrap')?.getBoundingClientRect()
   if (r && r.width > 10 && r.height > 10) return { x: r.left, y: r.top, w: r.width, h: r.height }
@@ -106,10 +120,9 @@ function handsFrame(W: number, H: number): Rect {
   return { x: box.l, y: box.t + (H - box.t - box.b - h) / 2, w, h }
 }
 
-// The two openings, in screen pixels, framing each hand as it appears behind
-// the pushed-in hero, kept on screen and never smaller than a usable window.
-// On a tall phone screen the left hand sits almost entirely off screen at the
-// top of the hero, so there is one larger opening, on the right hand.
+// The openings, framing each hand as it appears behind the set-back hero.
+// On a tall phone screen the left hand is almost entirely off screen, so
+// there is one larger opening, on the right hand.
 function handWindows(W: number, H: number, gutter: number, pad: number): Array<Rect & { tip: 'left' | 'right' }> {
   const f = handsFrame(W, H)
   const portrait = H > W * 1.1
@@ -139,6 +152,18 @@ function handWindows(W: number, H: number, gutter: number, pad: number): Array<R
   })
 }
 
+// A CSS polygon for a box with rectangular holes (even-odd), in px relative
+// to the box's own top left.
+function holedPolygon(w: number, h: number, holes: Rect[]): string {
+  const f = (n: number) => `${n.toFixed(1)}px`
+  let pts = `0 0, ${f(w)} 0, ${f(w)} ${f(h)}, 0 ${f(h)}, 0 0`
+  for (const r of holes) {
+    if (r.w <= 0 || r.h <= 0) continue
+    pts += `, ${f(r.x)} ${f(r.y)}, ${f(r.x)} ${f(r.y + r.h)}, ${f(r.x + r.w)} ${f(r.y + r.h)}, ${f(r.x + r.w)} ${f(r.y)}, ${f(r.x)} ${f(r.y)}, 0 0`
+  }
+  return `polygon(evenodd, ${pts})`
+}
+
 export function Loader() {
   const [visible, setVisible] = useState(true)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -152,7 +177,7 @@ export function Loader() {
       released = true
       unlockScroll()
     }
-    const failsafe = window.setTimeout(release, 6000)
+    const failsafe = window.setTimeout(release, HARD_STOP)
     const onReveal = () => release()
     window.addEventListener('rk:revealed', onReveal)
     return () => {
@@ -167,77 +192,146 @@ export function Loader() {
     if (!root) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)
-    const holes = Array.from(root.querySelectorAll<SVGRectElement>('.ld-hole'))
-    const tileLayer = q<SVGGElement>('.ld-tiles')
-    const gridTile = q<SVGPatternElement>('#ld-grid')
+    const stage = q<HTMLElement>('.ld-stage')
+    const plate = q<HTMLElement>('.ld-plate')
     const marks = Array.from(root.querySelectorAll<HTMLElement>('.ld-mark'))
     const dims = Array.from(root.querySelectorAll<HTMLElement>('.ld-dim'))
     const wordA = q<HTMLElement>('.ld-word--a')
     const wordB = q<HTMLElement>('.ld-word--b')
     const reels = Array.from(root.querySelectorAll<HTMLElement>('.ld-reel'))
+    const quote = q<HTMLElement>('.ld-quote')
+    const quoteText = q<HTMLElement>('.ld-quote blockquote')
     const stageRows = new Map<Stage, HTMLElement>()
     root.querySelectorAll<HTMLElement>('.ld-log li').forEach((li) => stageRows.set(li.dataset.stage as Stage, li))
     const heroStage = document.querySelector<HTMLElement>('.hero-stage')
+    const heroPanel = document.querySelector<HTMLElement>('.hero-panel')
+
+    let cancelled = false
+    let finished = false
+    let raf = 0
+    const timers: number[] = []
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms))
 
     // All tweens live in one gsap context, reverted on cleanup. React can run
     // this effect twice (StrictMode, hot reload); reverting restores every
     // element, and explicit fromTo end values keep a rerun from ending hidden.
     const ctx = gsap.context(() => {}, root)
 
+    const clearHero = () => {
+      if (heroStage) gsap.set(heroStage, { clearProps: 'transform,transformOrigin' })
+      if (heroPanel) gsap.set(heroPanel, { clearProps: 'filter' })
+    }
+    // The one way out. Safe to call any number of times, from anywhere.
+    const finish = () => {
+      if (finished || cancelled) return
+      finished = true
+      triggerReveal()
+      clearHero()
+      setVisible(false)
+    }
+    // Wall-clock backstop for the whole loader.
+    later(finish, HARD_STOP)
+
     let W = window.innerWidth
     let H = window.innerHeight
     const gutterOf = () => Math.min(48, Math.max(18, W * 0.03))
     const padOf = () => Math.min(34, Math.max(20, H * 0.032))
-    // Measure the hands before the hero is pushed in.
+    const vp = () => ({ x: W * HERO_ORIGIN.x, y: H * HERO_ORIGIN.y })
+    // Measure the hands before the hero is set back.
     let wins = handWindows(W, H, gutterOf(), padOf())
+    const setBack = () => {
+      if (!heroStage || reduced) return
+      gsap.set(heroStage, { scale: HERO_PUSH, transformOrigin: `${vp().x}px ${vp().y}px` })
+    }
+    // The quote sits in the clear space the openings leave: between them on a
+    // wide screen, under the one opening on a phone, sized so its longer line
+    // fits that space.
+    const placeQuote = () => {
+      if (!quote || !quoteText) return
+      const [winL, winR] = wins
+      const portrait = H > W * 1.1
+      let x = 0
+      let y = 0
+      let w = W
+      let h = H
+      let size: number
+      if (!portrait && winL.w > 0 && winR.w > 0 && winR.x - (winL.x + winL.w) > W * 0.24) {
+        x = winL.x + winL.w + 20
+        w = winR.x - 20 - x
+        size = Math.min(76, Math.max(26, W * 0.046), w / QUOTE_EM)
+      } else if (portrait) {
+        const open = winL.w > 0 ? winL : winR
+        const logTop = H - padOf() - 5 * 23 - 16
+        y = open.y + open.h + 34
+        h = Math.max(120, logTop - y)
+        x = gutterOf()
+        w = W - 2 * x
+        size = Math.min(46, Math.max(24, W * 0.086), w / QUOTE_EM)
+      } else {
+        size = Math.min(76, Math.max(30, W * 0.046), (W * 0.88) / QUOTE_EM)
+      }
+      Object.assign(quote.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, right: 'auto', bottom: 'auto', padding: '0' })
+      quoteText.style.fontSize = `${size.toFixed(1)}px`
+    }
+    placeQuote()
+    let flying = false
     const onResize = () => {
+      if (flying) return
       W = window.innerWidth
       H = window.innerHeight
       if (heroStage) gsap.set(heroStage, { scale: 1 })
       wins = handWindows(W, H, gutterOf(), padOf())
-      buildTiles()
-      if (heroStage && !reduced && !locked) gsap.set(heroStage, { scale: HERO_PUSH, transformOrigin: `${W * HERO_ORIGIN.x}px ${H * HERO_ORIGIN.y}px` })
+      placeQuote()
+      setBack()
     }
     window.addEventListener('resize', onResize)
+    setBack()
 
-    if (heroStage && !reduced) gsap.set(heroStage, { scale: HERO_PUSH, transformOrigin: `${W * HERO_ORIGIN.x}px ${H * HERO_ORIGIN.y}px` })
-
-    // ---- entrance ---------------------------------------------------------
+    // ---- entrance: corners, then the quote writes itself ------------------
     ctx.add(() => {
+      // The name waits below its masks until the quote has been read.
+      gsap.set('.ld-char', { yPercent: 118, rotate: 8 })
       const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
-      tl.fromTo('.ld-word--a .ld-char', { yPercent: 118, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1.2, stagger: 0.035 }, 0.15)
-        .fromTo('.ld-word--b .ld-char', { yPercent: 118, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1.2, stagger: { each: 0.035, from: 'end' } }, 0.3)
-        .fromTo('.ld-hud, .ld-count', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.06 }, 0.3)
-        .fromTo('.ld-log li', { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.7, stagger: 0.07 }, 0.4)
-        .fromTo('.ld-mark, .ld-dim', { opacity: 0 }, { opacity: 1, duration: 0.5, stagger: 0.03 }, 0.5)
+      tl.fromTo('.ld-hud, .ld-count', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.06 }, 0.1)
+        .fromTo('.ld-log li', { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.7, stagger: 0.07 }, 0.2)
+        .fromTo('.ld-mark, .ld-dim', { opacity: 0 }, { opacity: 1, duration: 0.5, stagger: 0.03 }, 0.4)
+      // Each line is revealed left to right behind a soft edge, at a hand's
+      // pace, so it reads as being written.
+      root.querySelectorAll<HTMLElement>('.ld-quote-line').forEach((line, i) => {
+        if (reduced) tl.set(line, { '--ink': '112%' }, 0.2)
+        else tl.fromTo(line, { '--ink': '-12%' }, { '--ink': '112%', duration: QUOTE_LINE / 1000, ease: 'sine.inOut' }, (QUOTE_START + i * (QUOTE_LINE + 120)) / 1000)
+      })
+      tl.fromTo('.ld-quote-by', { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }, (QUOTE_START + QUOTE.length * (QUOTE_LINE + 120)) / 1000)
     })
 
-    // ---- loading ----------------------------------------------------------
-    const MIN = 1700
-    const PACE_DUR = 1500
-    const MAX = 3600
+    // ---- loading: the whole site, behind the plate ------------------------
     const start = performance.now()
-    let cancelled = false
-    let raf = 0
-
-    const SITE_TARGET = 0.85
-    type LoadTask = { p: Promise<unknown>; w: number; hero: boolean; stage: Stage }
+    type LoadTask = { p: Promise<unknown>; w: number; stage: Stage }
+    const fonts = document.fonts
+    const fontLoads = fonts && typeof fonts.load === 'function'
+      ? Promise.all([
+          fonts.load('800 1em "Geist Variable"'),
+          fonts.load('500 1em "Geist Mono Variable"'),
+          fonts.load('italic 400 1em "Instrument Serif"'),
+          fonts.load('400 1em "Mrs Saint Delafield"'),
+        ]).then(() => fonts.ready)
+      : Promise.resolve(fonts?.ready)
     const tasks: LoadTask[] = [
-      { p: import('../SonicRing'), w: 6, hero: true, stage: 'Ring' },
+      { p: decodeImage(heroHandLeftUrl), w: 800, stage: 'Hands' },
+      { p: decodeImage(heroHandRightUrl), w: 640, stage: 'Hands' },
       // WarpField's chunk pulls the shared three/drei graph: the bulk of the 3D.
-      { p: import('../WarpField'), w: 1160, hero: true, stage: '3D engine' },
-      { p: import('../SonicExitRing'), w: 4, hero: true, stage: 'Ring' },
-      { p: decodeImage(heroHandLeftUrl), w: 795, hero: true, stage: 'Hands' },
-      { p: decodeImage(heroHandRightUrl), w: 640, hero: true, stage: 'Hands' },
-      { p: document.fonts ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve(), w: 120, hero: true, stage: 'Type' },
-      { p: whenHeroReady(), w: 200, hero: true, stage: 'Shaders' },
-      { p: import('../ResearchArchive'), w: 12, hero: false, stage: '3D engine' },
-      { p: import('../ToolkitCortex'), w: 70, hero: false, stage: '3D engine' },
-      { p: import('../ContactConstellation'), w: 10, hero: false, stage: '3D engine' },
+      { p: within(import('../WarpField'), 7000), w: 1160, stage: '3D engine' },
+      { p: within(import('../SonicRing'), 7000), w: 30, stage: 'Ring' },
+      { p: within(import('../SonicExitRing'), 7000), w: 30, stage: 'Ring' },
+      { p: within(whenHeroReady(), 7000), w: 200, stage: 'Ring' },
+      { p: within(import('../ResearchArchive'), 7000), w: 120, stage: 'Scenes' },
+      { p: within(import('../ToolkitCortex'), 7000), w: 160, stage: 'Scenes' },
+      { p: within(import('../ContactConstellation'), 7000), w: 120, stage: 'Scenes' },
+      { p: within(fontLoads, 4000), w: 160, stage: 'Type' },
     ]
     const totalW = tasks.reduce((sum, t) => sum + t.w, 0)
     let doneW = 0
-    let heroPending = tasks.reduce((n, t) => n + (t.hero ? 1 : 0), 0)
+    let pending = tasks.length
     const pendingByStage = new Map<Stage, number>()
     tasks.forEach((t) => pendingByStage.set(t.stage, (pendingByStage.get(t.stage) ?? 0) + 1))
     const markStage = (stage: Stage) => {
@@ -257,26 +351,21 @@ export function Loader() {
       const settle = () => {
         if (cancelled) return
         doneW += t.w
-        if (t.hero) heroPending -= 1
+        pending -= 1
         const left = (pendingByStage.get(t.stage) ?? 1) - 1
         pendingByStage.set(t.stage, left)
-        // Show at least a beat of "loading" before a stage flips to OK.
-        if (left <= 0) window.setTimeout(() => !cancelled && markStage(t.stage), 250 + STAGES.indexOf(t.stage) * 120)
+        if (left <= 0) later(() => markStage(t.stage), 200 + STAGES.indexOf(t.stage) * 140)
       }
       Promise.resolve(t.p).then(settle, settle)
     })
 
     // ---- geometry -----------------------------------------------------------
-    // Hand-off state: breath draws the sheet back (0..1), t is the flight (0..1).
-    const fly = { breath: 0, t: 0 }
     let shown = 0 // eased 0..1 displayed progress; never runs backward
-    let locked = false
+    let phase: 'loading' | 'name' | 'flight' = 'loading'
 
-    // Each opening starts as a slit at the fingertips and widens toward the
-    // wrist (width first, then height), then grows to the whole screen.
     const openings = (p: number): Rect[] =>
       wins.map((win, i) => {
-        if (win.w === 0) return { x: 0, y: 0, w: 0, h: 0 } // no opening here (phone)
+        if (win.w === 0) return { x: 0, y: 0, w: 0, h: 0 }
         const pw = easeOutCubic(clamp01((p - i * 0.06) / 0.55))
         const ph = easeInOutCubic(clamp01((p - 0.18 - i * 0.06) / 0.82))
         const w = Math.max(2, win.w * pw)
@@ -284,122 +373,48 @@ export function Loader() {
         const x = win.tip === 'right' ? win.x + win.w - w : win.x
         return { x, y: win.y + (win.h - h) / 2, w, h }
       })
-
-    // The sheet as tiles cut along its own grid (two grid cells each, larger
-    // on small screens). Only tiles that cross an opening carry the mask.
-    type Tile = { g: SVGGElement; cx: number; cy: number; delay: number; spin: number }
-    let tiles: Tile[] = []
-    const SVGNS = 'http://www.w3.org/2000/svg'
-    const buildTiles = () => {
-      if (!tileLayer) return
-      tileLayer.replaceChildren()
-      tiles = []
-      const size = Math.max(W * 0.11, Math.min(W, H) * 0.16)
-      const cols = Math.ceil(W / size)
-      const rows = Math.ceil(H / size)
-      const vx = W * HERO_ORIGIN.x
-      const vy = H * HERO_ORIGIN.y
-      const maxD = Math.hypot(Math.max(vx, W - vx), Math.max(vy, H - vy))
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const x = Math.floor(c * size)
-          const y = Math.floor(r * size)
-          const w = Math.ceil(size) + 1
-          const h = Math.ceil(size) + 1
-          const g = document.createElementNS(SVGNS, 'g')
-          const crosses = wins.some((o) => o.w > 0 && x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y)
-          if (crosses) g.setAttribute('mask', 'url(#ld-holes)')
-          for (const fill of ['#050505', 'url(#ld-grid)']) {
-            const rect = document.createElementNS(SVGNS, 'rect')
-            rect.setAttribute('x', String(x))
-            rect.setAttribute('y', String(y))
-            rect.setAttribute('width', String(w))
-            rect.setAttribute('height', String(h))
-            rect.setAttribute('fill', fill)
-            g.appendChild(rect)
-          }
-          tileLayer.appendChild(g)
-          const cx = x + w / 2
-          const cy = y + h / 2
-          // Centre tiles leave first; a fixed per-tile spin, no randomness.
-          tiles.push({ g, cx, cy, delay: Math.hypot(cx - vx, cy - vy) / maxD, spin: Math.sin(r * 12.9898 + c * 78.233) })
-        }
-      }
-    }
-    buildTiles()
-
-    // Perspective of the flight: something at depth progress e (0 = on the
-    // sheet, 1 = at the lens) is drawn this many times larger, away from the
-    // vanishing point.
-    const depth = (e: number) => 1 / (1 - 0.9 * e)
+    let lastRects: Rect[] = []
 
     const layout = () => {
       const rects = openings(shown)
+      lastRects = rects
       const portrait = H > W * 1.1
       const gutter = gutterOf()
       const pad = padOf()
-      // Black sheet with the openings cut out. A mask, so where the openings
-      // grow into each other at the hand-off they merge instead of cancelling.
-      rects.forEach((r, i) => {
-        const hole = holes[i]
-        if (!hole) return
-        hole.setAttribute('x', r.x.toFixed(1))
-        hole.setAttribute('y', r.y.toFixed(1))
-        hole.setAttribute('width', r.w.toFixed(1))
-        hole.setAttribute('height', r.h.toFixed(1))
-      })
-      if (gridTile) {
-        // Same 5.5vw grid as the hero panel, so sheet and page read as one.
-        const step = (W * 0.055).toFixed(2)
-        gridTile.setAttribute('width', step)
-        gridTile.setAttribute('height', step)
+      const grid = `${(W * 0.055).toFixed(2)}px`
+      if (plate) {
+        plate.style.clipPath = holedPolygon(W, H, rects)
+        plate.style.backgroundSize = `${grid} ${grid}`
       }
-      // The flight. cam is the breath: the whole sheet draws back slightly.
-      const vx = W * HERO_ORIGIN.x
-      const vy = H * HERO_ORIGIN.y
-      const cam = 1 - 0.035 * fly.breath
-      const project = (x: number, y: number, s: number): [number, number] => [vx + (x - vx) * s, vy + (y - vy) * s]
-      if (fly.breath > 0 || fly.t > 0) {
-        for (const tile of tiles) {
-          const pr = clamp01((fly.t - tile.delay * 0.4) / 0.6)
-          const e = Math.pow(pr, 1.7)
-          const s = depth(e) * cam
-          const [nx, ny] = project(tile.cx, tile.cy, s)
-          const rot = tile.spin * 38 * e
-          tile.g.setAttribute('transform', `translate(${nx.toFixed(1)} ${ny.toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${s.toFixed(4)}) translate(${(-tile.cx).toFixed(1)} ${(-tile.cy).toFixed(1)})`)
-          tile.g.setAttribute('opacity', (1 - clamp01((e - 0.3) / 0.45)).toFixed(3))
-        }
-      }
-      // Crop marks just outside each opening's corners, thrown past the lens
-      // with the flight, and each opening's size readout.
-      const markS = depth(easeInOutCubic(clamp01(fly.t / 0.7))) * cam
       rects.forEach((r, i) => {
+        const none = wins[i].w === 0
         const corners: Array<[number, number]> = [
-          project(r.x - 10, r.y - 10, markS),
-          project(r.x + r.w + 10, r.y - 10, markS),
-          project(r.x - 10, r.y + r.h + 10, markS),
-          project(r.x + r.w + 10, r.y + r.h + 10, markS),
+          [r.x - 10, r.y - 10],
+          [r.x + r.w + 10, r.y - 10],
+          [r.x - 10, r.y + r.h + 10],
+          [r.x + r.w + 10, r.y + r.h + 10],
         ]
         for (let c = 0; c < 4; c++) {
           const m = marks[i * 4 + c]
-          if (m) m.style.transform = `translate3d(${corners[c][0].toFixed(1)}px, ${corners[c][1].toFixed(1)}px, 0)`
+          if (!m) continue
+          m.classList.toggle('is-off', none)
+          m.style.left = `${corners[c][0].toFixed(1)}px`
+          m.style.top = `${corners[c][1].toFixed(1)}px`
         }
-        const none = wins[i].w === 0
-        for (let c = 0; c < 4; c++) marks[i * 4 + c]?.classList.toggle('is-off', none)
         const dim = dims[i]
-        dim?.classList.toggle('is-off', none)
-        if (dim && !none) {
+        if (dim) {
+          dim.classList.toggle('is-off', none)
           dim.textContent = `${Math.round(r.w)} x ${Math.round(r.h)}`
-          dim.style.transform = `translate3d(${(r.x + r.w).toFixed(1)}px, ${(r.y + r.h + 18).toFixed(1)}px, 0)`
+          dim.style.left = `${(r.x + r.w).toFixed(1)}px`
+          dim.style.top = `${(r.y + r.h + 18).toFixed(1)}px`
         }
       })
-      // The name in a Z across the gaps, drifting toward each other as the
-      // site loads, the way the hands do.
+      // The name in a Z between the openings (stacked under the one opening
+      // on a phone).
       if (wordA && wordB) {
         const [winL, winR] = wins
         let fs: number
         if (portrait) {
-          // Stacked under the opening: first name, then surname.
           const open = winL.w > 0 ? winL : winR
           fs = W * 0.19
           const y = Math.min(H - pad - 150 - fs * 2.2, open.y + open.h + 28)
@@ -409,7 +424,6 @@ export function Loader() {
           const roomA = winR.x - 24 - gutter
           const roomB = W - gutter - (winL.x + winL.w) - 24
           fs = Math.min(W * 0.12, H * 0.2, roomA / 4.4, roomB / Math.max(1, WORD_B.length * 0.74))
-          // Clear of the log above and the counter below on short screens.
           const counter = Math.min(96, Math.max(44, W * 0.06))
           const topA = Math.max(H * 0.2, pad + 150)
           const topB = Math.max(topA + fs * 1.1, Math.min(H * 0.55, H - pad - counter - fs * 1.24 - 8))
@@ -419,23 +433,10 @@ export function Loader() {
         wordA.style.fontSize = wordB.style.fontSize = `${fs.toFixed(1)}px`
         wordA.style.left = `${gutter}px`
         wordB.style.right = `${gutter}px`
-        const drift = 1 - easeOutCubic(clamp01(shown))
-        wordA.style.translate = `${(-W * 0.04 * drift).toFixed(1)}px 0`
-        wordB.style.translate = `${(W * 0.04 * drift).toFixed(1)}px 0`
-        // In the flight the name is thrown past the lens on the same
-        // perspective as the tiles, blurring as it goes.
-        if (fly.breath > 0 || fly.t > 0) {
-          const e = Math.pow(clamp01(fly.t / 0.7), 2)
-          const s = depth(e) * cam
-          for (const word of [wordA, wordB]) {
-            const ox = vx - word.offsetLeft
-            const oy = vy - word.offsetTop
-            word.style.transformOrigin = '0 0'
-            word.style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px) scale(${s.toFixed(4)}) translate(${(-ox).toFixed(1)}px, ${(-oy).toFixed(1)}px)`
-            word.style.filter = e > 0.01 ? `blur(${(18 * e).toFixed(2)}px)` : ''
-            word.style.opacity = (1 - clamp01((e - 0.2) / 0.5)).toFixed(3)
-          }
-        }
+      }
+      if (stage) {
+        stage.style.perspectiveOrigin = `${vp().x}px ${vp().y}px`
+        stage.style.transformOrigin = `${vp().x}px ${vp().y}px`
       }
     }
 
@@ -446,80 +447,160 @@ export function Loader() {
       })
     }
 
-    // ---- hand-off ---------------------------------------------------------
-    const reveal = () => {
-      if (cancelled || locked) return
-      locked = true
-      STAGES.forEach(markStage)
-      const finish = () => {
-        if (cancelled) return
-        if (heroStage) gsap.set(heroStage, { clearProps: 'transform,transformOrigin,filter' })
-        setVisible(false)
+    // ---- the plate as tiles (built only for the flight) --------------------
+    const tileSize = () => Math.max(W * 0.11, Math.min(W, H) * 0.16)
+    const buildTiles = (): HTMLElement[] => {
+      if (!stage || !plate) return []
+      const size = tileSize()
+      const cols = Math.ceil(W / size)
+      const rows = Math.ceil(H / size)
+      const grid = W * 0.055
+      const out: HTMLElement[] = []
+      const frag = document.createDocumentFragment()
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = Math.floor(c * size)
+          const y = Math.floor(r * size)
+          const w = Math.ceil(size) + 1
+          const h = Math.ceil(size) + 1
+          const tile = document.createElement('div')
+          tile.className = 'ld-tile'
+          tile.style.left = `${x}px`
+          tile.style.top = `${y}px`
+          tile.style.width = `${w}px`
+          tile.style.height = `${h}px`
+          tile.style.backgroundSize = `${grid.toFixed(2)}px ${grid.toFixed(2)}px`
+          tile.style.backgroundPosition = `${-x}px ${-y}px`
+          const holes = lastRects
+            .filter((o) => o.w > 0 && x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y)
+            .map((o) => ({ x: o.x - x, y: o.y - y, w: o.w, h: o.h }))
+          if (holes.length) tile.style.clipPath = holedPolygon(w, h, holes)
+          frag.appendChild(tile)
+          out.push(tile)
+        }
       }
+      stage.insertBefore(frag, plate)
+      plate.style.visibility = 'hidden'
+      return out
+    }
+
+    // ---- hand-off ---------------------------------------------------------
+    const flight = () => {
+      if (cancelled || phase === 'flight') return
+      phase = 'flight'
+      flying = true
+      later(finish, 3600) // backstop for the flight itself
 
       if (reduced) {
         ctx.add(() => {
           gsap
             .timeline({ onComplete: finish })
-            .call(() => triggerReveal(), undefined, 0.3)
-            .to(root, { autoAlpha: 0, duration: 0.6, ease: 'power1.inOut' }, 0.3)
+            .call(() => triggerReveal(), undefined, 0.2)
+            .to(root, { autoAlpha: 0, duration: 0.6, ease: 'power1.inOut' }, 0.2)
         })
         return
       }
 
       ctx.add(() => {
         const tl = gsap.timeline({ onComplete: finish })
-        tl.addLabel('lock', 0)
+        tl.addLabel('go', 0)
           // 1. The small type steps back.
-          .to('.ld-hud, .ld-log, .ld-count, .ld-dim', { opacity: 0, y: 10, duration: 0.4, ease: 'power2.in', stagger: 0.04 }, 'lock+=0.05')
-          // 2. Breath: the sheet draws back a touch and the hero behind it
+          .to('.ld-hud, .ld-log, .ld-count, .ld-dim, .ld-mark', { opacity: 0, duration: 0.35, ease: 'power2.in', stagger: 0.02 }, 'go')
+          // 2. Breath: the plate draws back a touch and the hero behind it
           //    softens, like a camera pulling focus before it moves.
-          .to(fly, { breath: 1, duration: 0.45, ease: 'power2.inOut' }, 'lock+=0.1')
-          // 3. Flight: the sheet breaks along its grid and rushes past the
-          //    lens from the centre outward (the per-tile easing is in layout).
-          .to(fly, { t: 1, duration: 1.2, ease: 'none' }, 'lock+=0.4')
-          .to('.ld-mark', { opacity: 0, duration: 0.3, ease: 'power1.in' }, 'lock+=0.8')
-          // 4. Arrival: the headline rises as the hero lands.
-          .call(() => triggerReveal(), undefined, 'lock+=1.0')
-        if (heroStage) {
-          tl.to(heroStage, { filter: 'blur(8px)', duration: 0.45, ease: 'power2.inOut' }, 'lock+=0.1')
-            // It comes forward while the tiles clear, and sharpens as it lands.
-            .to(heroStage, { scale: 1, duration: 1.35, ease: 'power2.out' }, 'lock+=0.7')
-            .to(heroStage, { filter: 'blur(0px)', duration: 1.0, ease: 'power2.out' }, 'lock+=0.8')
-        }
-        tl.set(root, { autoAlpha: 0 }, 'lock+=1.62')
+          .to(stage, { scale: 0.965, duration: 0.45, ease: 'power2.inOut' }, 'go+=0.05')
+        if (heroPanel) tl.fromTo(heroPanel, { filter: 'blur(0px)' }, { filter: 'blur(6px)', duration: 0.45, ease: 'power2.inOut' }, 'go+=0.05')
+
+        // 3. Flight: the plate breaks into tiles along its grid and they rush
+        //    past the lens from the centre outward, tumbling.
+        tl.addLabel('fly', 'go+=0.5')
+          .call(
+            () => {
+              const tiles = buildTiles()
+              const size = tileSize()
+              const cols = Math.ceil(W / size)
+              const rows = Math.ceil(H / size)
+              const spin = (i: number) => Math.sin(i * 12.9898)
+              const stagger = { grid: [rows, cols] as [number, number], from: 'center' as const, amount: 0.35 }
+              gsap.fromTo(
+                tiles,
+                { z: 0, rotationX: 0, rotationY: 0 },
+                { z: PERSPECTIVE * 0.82, rotationX: (i: number) => spin(i) * 32, rotationY: (i: number) => spin(i + 7) * 32, duration: 0.85, ease: 'power2.in', stagger },
+              )
+              gsap.fromTo(tiles, { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power1.in', delay: 0.55, stagger })
+            },
+            undefined,
+            'fly',
+          )
+          // The name is thrown past the lens on the same perspective.
+          .to('.ld-word', { z: PERSPECTIVE * 0.6, opacity: 0, filter: 'blur(8px)', duration: 0.7, ease: 'power2.in', stagger: 0.06 }, 'fly')
+          // 4. Arrival: the hero comes forward and into focus, and the
+          //    headline rises as you land.
+          .call(() => triggerReveal(), undefined, 'fly+=0.6')
+        if (heroStage) tl.to(heroStage, { scale: 1, duration: 1.1, ease: 'power2.out' }, 'fly+=0.35')
+        if (heroPanel) tl.to(heroPanel, { filter: 'blur(0px)', duration: 0.8, ease: 'power2.out' }, 'fly+=0.4')
+        tl.set(root, { autoAlpha: 0 }, 'fly+=1.25')
       })
     }
 
+    const showName = () => {
+      if (cancelled || phase !== 'loading') return
+      phase = 'name'
+      later(flight, 2200) // backstop if the timeline below never completes
+      ctx.add(() => {
+        gsap
+          .timeline()
+          // The ink lifts off the page.
+          .to('.ld-quote', { opacity: 0, y: -14, filter: 'blur(6px)', duration: 0.6, ease: 'power2.in' }, 0)
+          // The name rises into the Z between the openings.
+          .fromTo('.ld-word--a .ld-char', { yPercent: 118, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1.0, ease: 'expo.out', stagger: 0.03 }, 0.35)
+          .fromTo('.ld-word--b .ld-char', { yPercent: 118, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1.0, ease: 'expo.out', stagger: { each: 0.03, from: 'end' } }, 0.5)
+          // The flight starts while the letters are still settling, so the
+          // name is seen whole for a beat and never sits idle.
+          .call(flight, undefined, 1.45)
+      })
+    }
+
+    // ---- frame loop ---------------------------------------------------------
     const tick = (now: number) => {
-      if (cancelled) return
-      const elapsed = now - start
-      const siteProgress = totalW > 0 ? doneW / totalW : 1
-      // Rescale so the counter reads 100 once SITE_TARGET is reached.
-      const dataTarget = Math.min(1, siteProgress / SITE_TARGET)
-      const paceCeil = Math.min(1, elapsed / PACE_DUR)
-      const target = Math.min(dataTarget, paceCeil)
-      shown += (target - shown) * 0.09
-      const ready = (heroPending <= 0 && siteProgress >= SITE_TARGET && elapsed >= MIN) || elapsed >= 2600 || elapsed >= MAX
-      if (ready) shown += (1 - shown) * 0.2
-      else shown = Math.min(shown, 0.99)
-      if (shown > 0.995) shown = 1
-      drawCount(shown)
-      layout()
-      if (shown >= 1 && !locked) reveal()
+      if (cancelled || finished) return
+      try {
+        const elapsed = now - start
+        const loaded = totalW > 0 ? doneW / totalW : 1
+        // The counter follows real loading, paced to the quote.
+        const target = Math.min(loaded, clamp01(elapsed / READ_UNTIL))
+        shown += (target - shown) * 0.08
+        const ready = (pending <= 0 && elapsed >= READ_UNTIL) || elapsed >= MAX_WAIT
+        if (ready) shown += (1 - shown) * 0.2
+        else shown = Math.min(shown, 0.99)
+        if (shown > 0.995) shown = 1
+        drawCount(shown)
+        if (phase === 'loading') layout()
+        if (shown >= 1 && phase === 'loading') showName()
+      } catch (error) {
+        // Never strand the visitor on the loader.
+        console.error(error)
+        finish()
+        return
+      }
       raf = requestAnimationFrame(tick)
     }
 
     drawCount(0)
     layout()
     raf = requestAnimationFrame(tick)
+    // If frames stop arriving (a throttled tab), timers still move it on.
+    later(() => {
+      if (phase === 'loading') showName()
+    }, MAX_WAIT + 400)
 
     return () => {
       cancelled = true
       cancelAnimationFrame(raf)
+      timers.forEach((t) => window.clearTimeout(t))
       window.removeEventListener('resize', onResize)
       ctx.revert()
-      if (heroStage) gsap.set(heroStage, { clearProps: 'transform,transformOrigin,filter' })
+      clearHero()
     }
   }, [])
 
@@ -527,45 +608,42 @@ export function Loader() {
 
   return (
     <div ref={rootRef} className="loader" role="status" aria-label={`Loading ${site.name}`}>
-      <svg className="ld-shade" aria-hidden="true">
-        <defs>
-          <pattern id="ld-grid" width="80" height="80" patternUnits="userSpaceOnUse">
-            <path d="M0 0H2000M0 0V2000" stroke="rgba(255,255,255,.035)" strokeWidth="1" fill="none" />
-          </pattern>
-          <mask id="ld-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="#fff" />
-            <rect className="ld-hole" x="0" y="0" width="0" height="0" fill="#000" />
-            <rect className="ld-hole" x="0" y="0" width="0" height="0" fill="#000" />
-          </mask>
-        </defs>
-        {/* The sheet: tiles along its grid, built in the effect. */}
-        <g className="ld-tiles" />
-      </svg>
-
-      <div className="ld-word ld-word--a" aria-hidden="true">
-        <span className="ld-mask">
-          {Array.from(WORD_A).map((c, i) => (
-            <span className="ld-char" key={i}>{c}</span>
-          ))}
-        </span>
-      </div>
-      {WORD_B && (
-        <div className="ld-word ld-word--b" aria-hidden="true">
+      {/* The plate, the name and the frame marks share one 3D stage. */}
+      <div className="ld-stage" aria-hidden="true">
+        <div className="ld-plate" />
+        {[0, 1].map((w) =>
+          (['tl', 'tr', 'bl', 'br'] as const).map((c) => <i className={`ld-mark ld-mark--${c}`} key={`${w}${c}`} />),
+        )}
+        <span className="ld-dim" />
+        <span className="ld-dim" />
+        <div className="ld-word ld-word--a">
           <span className="ld-mask">
-            {Array.from(WORD_B).map((c, i) => (
-              <span className="ld-char" key={i}>{c === ' ' ? '\u00a0' : c}</span>
+            {Array.from(WORD_A).map((c, i) => (
+              <span className="ld-char" key={i}>{c}</span>
             ))}
           </span>
         </div>
-      )}
+        {WORD_B && (
+          <div className="ld-word ld-word--b">
+            <span className="ld-mask">
+              {Array.from(WORD_B).map((c, i) => (
+                <span className="ld-char" key={i}>{c === ' ' ? '\u00a0' : c}</span>
+              ))}
+            </span>
+          </div>
+        )}
+      </div>
 
-      {[0, 1].map((w) =>
-        (['tl', 'tr', 'bl', 'br'] as const).map((c) => <i className={`ld-mark ld-mark--${c}`} key={`${w}${c}`} aria-hidden="true" />),
-      )}
-      <span className="ld-dim" aria-hidden="true" />
-      <span className="ld-dim" aria-hidden="true" />
+      <figure className="ld-quote">
+        <blockquote>
+          {QUOTE.map((line) => (
+            <span className="ld-quote-line" key={line}>{line}</span>
+          ))}
+        </blockquote>
+        <figcaption className="ld-quote-by">{QUOTE_BY}</figcaption>
+      </figure>
 
-      <div className="ld-hud ld-hud--tl">{site.initials}</div>
+      <div className="ld-hud ld-hud--tl" aria-hidden="true">{site.initials}</div>
 
       <ul className="ld-log" aria-hidden="true">
         {STAGES.map((s) => (

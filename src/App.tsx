@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Cursor } from './components/Cursor'
 import { Header } from './components/Header'
 import { Loader } from './components/Loader'
+import SceneBoundary from './SceneBoundary'
 import { scrollToTarget, setLenis } from './lib/scroll'
 import { isRevealed, triggerReveal } from './reveal'
 import { Contact } from './sections/Contact'
@@ -14,6 +15,15 @@ import { Research } from './sections/Research'
 import { Toolkit } from './sections/Toolkit'
 import { Work } from './sections/Work'
 import { useSmoothed } from './useSmoothed'
+
+// Rendered only if the loader crashes: reveal the hero. (The loader's own
+// cleanup releases the scroll lock as it unmounts.)
+function LoaderBailout() {
+  useEffect(() => {
+    triggerReveal()
+  }, [])
+  return null
+}
 
 function App() {
   const { scrollYProgress } = useScroll()
@@ -65,10 +75,11 @@ function App() {
     }
   }, [])
 
-  // Failsafe: the page must reveal even if the loader is interrupted, and a
+  // Failsafe: the page must reveal even if the loader is interrupted (later
+  // than the loader's own hard stop, so it never fires behind the loader), and a
   // shared #link lands on its section once it has.
   useEffect(() => {
-    const timer = window.setTimeout(triggerReveal, 3800)
+    const timer = window.setTimeout(triggerReveal, 16000)
     const hash = window.location.hash
     const land = () => {
       if (hash && hash !== '#top') window.setTimeout(() => scrollToTarget(hash), 900)
@@ -86,7 +97,10 @@ function App() {
       <a className="skip-link" href="#about">
         Skip the intro
       </a>
-      <Loader />
+      {/* If the loader itself ever throws, drop it and show the site. */}
+      <SceneBoundary label="Loader" fallback={<LoaderBailout />}>
+        <Loader />
+      </SceneBoundary>
       <Cursor />
       <div className="grain" aria-hidden="true" />
       <motion.div className="progress" style={{ scaleX: progress }} aria-hidden="true" />

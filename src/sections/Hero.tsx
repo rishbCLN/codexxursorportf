@@ -202,7 +202,7 @@ export function Hero() {
   // background tab: the headline must never stay hidden.
   const [heroFailsafe, setHeroFailsafe] = useState(false)
   useEffect(() => {
-    const timer = window.setTimeout(() => setHeroFailsafe(true), 3200)
+    const timer = window.setTimeout(() => setHeroFailsafe(true), 16000)
     return () => window.clearTimeout(timer)
   }, [])
   const heroShown = revealed || heroFailsafe
