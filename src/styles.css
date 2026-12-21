@@ -1131,11 +1131,6 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 .wk-rail-mark { position: absolute; right: 0; display: flex; align-items: center; gap: 10px; transform: translateY(-50%); font: 500 10px/1 var(--mono); letter-spacing: .12em; }
 .wk-rail-mark i { order: 2; width: 7px; height: 7px; margin-right: -3px; border-radius: 50%; background: currentColor; }
 
-.wk.is-still { padding: clamp(110px, 16vh, 170px) var(--gutter); }
-.wk-still-list { display: grid; gap: clamp(48px, 8vh, 90px); margin-top: clamp(40px, 7vh, 80px); }
-.wk-still { position: relative; display: grid; gap: 16px; max-width: 760px; padding-top: 22px; border-top: 1px solid var(--line); }
-.wk-still-no { font: italic 400 64px/1 var(--serif); color: var(--acid); }
-.wk-still-title { margin: 0; font: 800 clamp(40px, 6vw, 88px)/.9 var(--sans); letter-spacing: -.06em; text-transform: uppercase; }
 
 @media (max-aspect-ratio: 9/10) {
   .wk-shade { background: linear-gradient(0deg, rgba(5,5,5,.94) 0%, rgba(5,5,5,.7) 40%, rgba(5,5,5,0) 64%); }

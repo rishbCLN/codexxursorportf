@@ -50,8 +50,9 @@ export function Work() {
   const progress = useSmoothed(scrollYProgress, 90)
   const f = useTransform(progress, (p) => climb(p, n))
 
-  // The section element carries both refs, in the still version too: useScroll
-  // needs its target in the page.
+  // With reduced motion on, the climb stays (the artifacts are the work), but
+  // the camera cuts from exhibit to exhibit instead of swinging round the
+  // column, and the copy fades instead of turning and drifting.
   const setRefs = useCallback(
     (node: HTMLElement | null) => {
       ref.current = node
@@ -60,52 +61,25 @@ export function Work() {
     [sceneRef],
   )
 
-  if (reduced) {
-    return (
-      <section className="wk is-still" id="work" ref={setRefs}>
-        <SectionTag>{sections.work}</SectionTag>
-        <div className="wk-still-list">
-          {projects.map((p, i) => (
-            <article className="wk-still" key={p.id}>
-              <span className="wk-still-no">{roman(i)}</span>
-              <div className="wk-meta">
-                <span>{p.type}</span>
-                <span>{p.year}</span>
-              </div>
-              <h3 className="wk-still-title">{p.title.replace('\n', ' ')}</h3>
-              <p className="wk-lede">{p.description}</p>
-              <ul className="wk-tags">
-                {p.tags.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-              <RepoLink href={p.repo} />
-            </article>
-          ))}
-        </div>
-      </section>
-    )
-  }
-
   return (
     <section className="wk" id="work" ref={setRefs} style={{ height: `${sectionHeightVh(n)}svh` }}>
       <div className="wk-stage">
         {mounted && (
           <SceneBoundary label="Work climb">
             <Suspense fallback={null}>
-              <WorkClimb progress={progress} projects={projects} active={visible} lowPower={lowPower} />
+              <WorkClimb progress={progress} projects={projects} active={visible} lowPower={lowPower} still={reduced} />
             </Suspense>
           </SceneBoundary>
         )}
         <div className="wk-shade" aria-hidden="true" />
-        <Intro f={f} n={n} />
+        <Intro f={f} n={n} still={reduced} />
         {projects.map((p, i) => (
-          <Panel key={p.id} project={p} index={i} f={f} />
+          <Panel key={p.id} project={p} index={i} f={f} still={reduced} />
         ))}
         {projects.map((p, i) => (
-          <Placard key={p.id} project={p} index={i} f={f} />
+          <Placard key={p.id} project={p} index={i} f={f} still={reduced} />
         ))}
-        <Summit f={f} n={n} />
+        <Summit f={f} n={n} still={reduced} />
         <Rail f={f} n={n} />
       </div>
     </section>
@@ -130,10 +104,10 @@ function useBeat(f: MotionValue<number>, i: number) {
   return { opacity, pointerEvents, visibility }
 }
 
-function Intro({ f, n }: { f: MotionValue<number>; n: number }) {
+function Intro({ f, n, still }: { f: MotionValue<number>; n: number; still: boolean }) {
   const opacity = useTransform(f, [-0.75, -0.5, -0.3], [1, 1, 0])
-  const y = useTransform(f, [-0.75, -0.3], [0, -60])
-  const scale = useTransform(f, [-0.75, -0.3], [1, 0.94])
+  const y = useTransform(f, [-0.75, -0.3], [0, still ? 0 : -60])
+  const scale = useTransform(f, [-0.75, -0.3], [1, still ? 1 : 0.94])
   return (
     <motion.div className="wk-intro" style={{ opacity, y }}>
       <SectionTag>{sections.work}</SectionTag>
@@ -146,11 +120,11 @@ function Intro({ f, n }: { f: MotionValue<number>; n: number }) {
   )
 }
 
-function Panel({ project, index, f }: { project: Project; index: number; f: MotionValue<number> }) {
+function Panel({ project, index, f, still }: { project: Project; index: number; f: MotionValue<number>; still: boolean }) {
   const beat = useBeat(f, index)
   const lines = project.title.split('\n')
-  const numeralY = useTransform(f, (x) => (x - index) * -120)
-  const bodyY = useTransform(f, (x) => (x - index) * -36)
+  const numeralY = useTransform(f, (x) => (still ? 0 : (x - index) * -120))
+  const bodyY = useTransform(f, (x) => (still ? 0 : (x - index) * -36))
   let k = 0
   return (
     <motion.article className="wk-panel" style={beat}>
@@ -166,7 +140,7 @@ function Panel({ project, index, f }: { project: Project; index: number; f: Moti
           <span className="wk-title-line" key={li} aria-hidden="true">
             {line.split('').map((ch) => {
               const j = k++
-              return <Flap key={j} ch={ch} j={j} index={index} f={f} />
+              return <Flap key={j} ch={ch} j={j} index={index} f={f} still={still} />
             })}
           </span>
         ))}
@@ -197,14 +171,14 @@ function Panel({ project, index, f }: { project: Project; index: number; f: Moti
 // One letter of a title, turning over like a split-flap board. Letters turn a
 // beat apart, so the word settles from left to right; leaving, they turn away
 // the other way.
-function Flap({ ch, j, index, f }: { ch: string; j: number; index: number; f: MotionValue<number> }) {
+function Flap({ ch, j, index, f, still }: { ch: string; j: number; index: number; f: MotionValue<number>; still: boolean }) {
   const lag = j * 0.012
   const q = (x: number) => {
     const d = Math.abs(x - index)
     const t = Math.min(1, Math.max(0, (0.38 - d - lag * 0.5) / 0.16))
     return t * t * (3 - 2 * t)
   }
-  const rotateX = useTransform(f, (x) => (1 - q(x)) * (x < index ? -96 : 96))
+  const rotateX = useTransform(f, (x) => (still ? 0 : (1 - q(x)) * (x < index ? -96 : 96)))
   const opacity = useTransform(f, (x) => Math.min(1, q(x) * 1.6))
   return (
     <motion.span className="wk-flap" style={{ rotateX, opacity }}>
@@ -213,9 +187,9 @@ function Flap({ ch, j, index, f }: { ch: string; j: number; index: number; f: Mo
   )
 }
 
-function Placard({ project, index, f }: { project: Project; index: number; f: MotionValue<number> }) {
+function Placard({ project, index, f, still }: { project: Project; index: number; f: MotionValue<number>; still: boolean }) {
   const opacity = useTransform(f, (x) => presence(x, index) * (1 - Math.min(1, Math.abs(x - index) * 3)))
-  const y = useTransform(f, (x) => (x - index) * -50)
+  const y = useTransform(f, (x) => (still ? 0 : (x - index) * -50))
   const { artifact, prop } = exhibitOf(project, index)
   const card = PLACARD[artifact]
   return (
@@ -228,9 +202,9 @@ function Placard({ project, index, f }: { project: Project; index: number; f: Mo
   )
 }
 
-function Summit({ f, n }: { f: MotionValue<number>; n: number }) {
+function Summit({ f, n, still }: { f: MotionValue<number>; n: number; still: boolean }) {
   const beat = useBeat(f, n)
-  const y = useTransform(f, (x) => (x - n) * -60)
+  const y = useTransform(f, (x) => (still ? 0 : (x - n) * -60))
   return (
     <motion.div className="wk-summit" style={{ ...beat, y }}>
       <span className="wk-meta">

@@ -328,7 +328,7 @@ function Exhibit({ index, spec, f }: { index: number; spec: ExhibitSpec; f: { cu
 
 // ── camera ─────────────────────────────────────────────────────────────────
 
-function Rig({ progress, n, f }: { progress: MotionValue<number>; n: number; f: { current: number } }) {
+function Rig({ progress, n, f, still }: { progress: MotionValue<number>; n: number; f: { current: number }; still: boolean }) {
   const size = useThree((s) => s.size)
   const cam = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const target = useMemo(() => new THREE.Vector3(), [])
@@ -349,14 +349,16 @@ function Rig({ progress, n, f }: { progress: MotionValue<number>; n: number; f: 
   }, [cam, size.width, size.height])
 
   useFrame((state) => {
-    const x = climb(progress.get(), n)
+    // Reduced motion: the camera cuts between exhibits instead of travelling.
+    const raw = climb(progress.get(), n)
+    const x = still ? Math.round(raw) : raw
     f.current = x
     const tall = size.width / size.height < 0.9
     const rc = tall ? R_CAM + 3.5 : R_CAM
     const a = x * ANG - LEAD
     const b = smooth(x, n - 0.62, n - 0.05) // toward the summit
     const t = state.clock.elapsedTime
-    cam.position.set(Math.cos(a) * rc, x * RISE + 1.35 + b * 1.4 + Math.sin(t * 0.3) * 0.05, Math.sin(a) * rc)
+    cam.position.set(Math.cos(a) * rc, x * RISE + 1.35 + b * 1.4 + (still ? 0 : Math.sin(t * 0.3) * 0.05), Math.sin(a) * rc)
     spiral(x, tmp)
     tmp.y += 0.92
     target.copy(tmp).lerp(summit, b)
@@ -365,7 +367,7 @@ function Rig({ progress, n, f }: { progress: MotionValue<number>; n: number; f: 
   return null
 }
 
-function Scene({ progress, projects }: { progress: MotionValue<number>; projects: Project[] }) {
+function Scene({ progress, projects, still }: { progress: MotionValue<number>; projects: Project[]; still: boolean }) {
   const n = projects.length
   const f = useRef(-1)
   const specs = useMemo(() => projects.map((p, i) => exhibitOf(p, i)), [projects])
@@ -382,7 +384,7 @@ function Scene({ progress, projects }: { progress: MotionValue<number>; projects
       <ambientLight intensity={0.12} />
       <hemisphereLight args={['#c9d6e8', '#1a120a', 0.35]} />
       <directionalLight position={[-6, 14, 8]} intensity={0.55} color="#bfd0ea" />
-      <Rig progress={progress} n={n} f={f} />
+      <Rig progress={progress} n={n} f={f} still={still} />
       <Column n={n} />
       <Steps n={n} />
       <Dust n={n} />
@@ -402,7 +404,7 @@ function Scene({ progress, projects }: { progress: MotionValue<number>; projects
   )
 }
 
-export default function WorkClimb({ progress, projects, active, lowPower }: { progress: MotionValue<number>; projects: Project[]; active: boolean; lowPower: boolean }) {
+export default function WorkClimb({ progress, projects, active, lowPower, still = false }: { progress: MotionValue<number>; projects: Project[]; active: boolean; lowPower: boolean; still?: boolean }) {
   const { canvasKey, onCreated } = useWebGLResilience()
   return (
     <div className="wk-canvas" aria-hidden="true">
@@ -417,7 +419,7 @@ export default function WorkClimb({ progress, projects, active, lowPower }: { pr
       >
         <FramerClock active={active} />
         <Suspense fallback={null}>
-          <Scene progress={progress} projects={projects} />
+          <Scene progress={progress} projects={projects} still={still} />
         </Suspense>
       </Canvas>
     </div>
