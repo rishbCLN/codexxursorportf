@@ -103,7 +103,6 @@ button { font: inherit; }
 .hero-panel::after { content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: radial-gradient(80% 60% at 70% 42%, rgba(231,182,92,.06), transparent 70%); }
 .hero-canvas { position: absolute; z-index: 1; inset: -6% -4% -4% 18%; display: flex; align-items: center; justify-content: center; pointer-events: none; touch-action: pan-y; }
 .hero-hands-wrap { --spark-x: 51%; --spark-y: 44%; position: relative; width: 100%; aspect-ratio: 1672 / 941; will-change: transform; }
-.hero-stage-glow { position: absolute; z-index: 0; left: 50%; top: 42%; width: 92%; height: 94%; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle, rgba(231,182,92,.35), rgba(187,180,140,.22) 22%, rgba(143,178,207,.13) 40%, rgba(143,178,207,.05) 56%, transparent 72%); pointer-events: none; }
 .hero-hand { position: absolute; z-index: 1; inset: 0; will-change: transform; }
 /* Feather each hand toward its own wrist so the cut edges dissolve. */
 .hand-left { -webkit-mask-image: radial-gradient(105% 105% at 64% 33%, #000 34%, rgba(0,0,0,.5) 58%, transparent 76%); mask-image: radial-gradient(105% 105% at 64% 33%, #000 34%, rgba(0,0,0,.5) 58%, transparent 76%); }

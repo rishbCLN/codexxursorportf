@@ -15,9 +15,14 @@ import { FramerClock } from './FramerClock'
 /*
   Cinematic timeline, all driven by the pinned hero's scroll (heroProgress 0..1):
 
-    0.00 -> 0.46  hands close in; ring waits small & centred, gentle spin
-    0.46 -> 0.60  ring grows to a resting size; spin flashes then eases to a
-                  flawless, face-on STOP (hole pointed at us)
+    0.00 -> 0.30  the ring leaves its slot in PORTFOLIO for the hands
+    0.30 -> 0.46  hands close in; ring waits between the fingertips, settling
+                  face-on as they arrive
+    0.46 -> 0.52  contact: light enters at both fingertips and runs round the
+                  ring, split like light through a prism; it holds, charged,
+                  draws in, and lets go in a red/green/blue shockwave
+    0.52 -> 0.60  ring expands to its resting size, whips one last turn and
+                  stops face-on (hole pointed at us)
     0.60 -> 0.72  holds a beat; the hole fades to matte black
     0.60 -> 0.80  we zoom INTO the hole (ring dives at the camera & engulfs)
     0.74 -> 0.94  warp: speeding stars, depth + trails driven by SCROLL
@@ -25,29 +30,42 @@ import { FramerClock } from './FramerClock'
     0.90 -> 1.00  a second ring approaches from deep down the tunnel
 */
 
-const TOUCH = 0.46 // fingertips meet the ring's diameter (synced with App.tsx)
+const TOUCH = 0.46 // the index fingertips reach the ring's edge (hands stop here)
+const CHARGED = 0.505 // the light has wrapped the whole ring
+const RELEASE = 0.52 // the ring lets go and starts to expand
 const STOP = 0.6 // ring has fully stopped, face-on
-const BASE = 0.272 // small size while waiting in the finger gap
+const BASE = 0.272 // fallback waiting size if the hands can't be measured
 const REST = 0.92 // resting size once stopped (leaves a comfortable gap)
 
 const SPIN_TURNS = 3 // full turns completed by the time it stops face-on
+const RELEASE_TURNS = 1 // of those, the turn it whips through as it lets go
 const IDLE_TURNS = 0.5 // gentle extra idle rotation at the very start, fades out
 
-// World-space spot where the ring WAITS while the fingertips close in. This is
-// the clasp point sitting right between the two touching index fingers, displaced
-// slightly top-right to seat cleanly in the finger grip. Ring re-centres to origin by STOP.
+// Fallback world-space waiting spot, used only if the hands can't be measured.
 const RING_WAIT_X = 0.365
 const RING_WAIT_Y = 0.27
 
+// Where the two index fingertips end up once the hands stop (TOUCH), as a
+// fraction of .hero-hands-wrap: each tip's spot in its image plus the hand's
+// final offset in HeroHandsScene. The ring waits centred between them, sized
+// so its outer edge meets both, which holds at any screen size because both
+// are measured off the same box every frame.
+const TIP_L = { x: 0.342, y: 0.51 }
+const TIP_R = { x: 0.504, y: 0.376 }
+// Outer diameter of the torus at scale 1, and how far the tips may sink into it.
+const RING_SPAN = 2.32
+const TOUCH_OVERLAP = 0.97
+
 const flash = cubicBezier(0.7, 0, 0.3, 1)
 const ease = cubicBezier(0.4, 0, 0.2, 1)
+// Let go: fast out of the squeeze, long settle into the rest size.
+const release = cubicBezier(0.12, 0.9, 0.2, 1)
 
 // Aspect-fit: the ring is authored to sit correctly in a ~desktop-width frame.
 // On a narrow/portrait phone the horizontal world extent shrinks, so we scale
-// the ring DOWN to keep its full diameter inside the frame (and inside the
-// fingertip gap) instead of overflowing the sides. Never above 1, so desktop is
-// unchanged. DESIGN_WIDTH ≈ the world width at the ring plane on desktop
-// (fov 30, z 6, ~16:9).
+// the ring DOWN to keep its full diameter inside the frame instead of
+// overflowing the sides. Never above 1, so desktop is unchanged.
+// DESIGN_WIDTH ≈ the world width at the ring plane on desktop (fov 30, z 6).
 const DESIGN_WIDTH = 5.4
 const MIN_FIT = 0.5
 const fitFor = (viewportWidth: number) => THREE.MathUtils.clamp(viewportWidth / DESIGN_WIDTH, MIN_FIT, 1)
@@ -55,6 +73,8 @@ const fitFor = (viewportWidth: number) => THREE.MathUtils.clamp(viewportWidth / 
 // Smootherstep: 6a^5 - 15a^4 + 10a^3. Value AND velocity are zero at both
 // ends, so a rotation built on it accelerates and decelerates with no snap.
 const smoother = (a: number) => a * a * a * (a * (a * 6 - 15) + 10)
+const span = (p: number, a: number, b: number) => THREE.MathUtils.clamp((p - a) / (b - a), 0, 1)
+const bump = (p: number, a: number, peak: number, b: number) => (p <= a || p >= b ? 0 : p < peak ? smoother(span(p, a, peak)) : 1 - smoother(span(p, peak, b)))
 
 // The gold Sonic ring the hands present (the ENTRY ring). The exit ring is a
 // wholly separate object in SonicExitRing.tsx.
@@ -75,128 +95,286 @@ function RingMesh({ matRef }: { matRef: Ref<THREE.MeshStandardMaterial> }) {
   )
 }
 
+/*
+  The activation. When both fingertips meet the ring, light enters at the two
+  points of contact and runs round the band in both directions, split into its
+  spectrum like light through a prism, until the fronts meet and the whole ring
+  is wrapped. It holds, charged, draws in a breath, and lets go: a shockwave
+  split into red, green and blue leaves the band and the ring expands.
+
+  The envelope is a slightly fatter torus over the gold one, drawn additively.
+  Its colour is a thin-film spectrum that shifts with the viewing angle
+  (fresnel), the angle round the ring and time, so it shimmers as you watch.
+*/
+const shellVertex = /* glsl */ `
+  varying vec3 vLocal;
+  varying vec3 vNormalV;
+  varying vec3 vViewV;
+  void main() {
+    vLocal = position;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vNormalV = normalize(normalMatrix * normal);
+    vViewV = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`
+const shellFragment = /* glsl */ `
+  uniform float uWrap;    // 0..1: how far the light has run from the contacts
+  uniform float uCharge;  // 0..1: the whole band lit and humming
+  uniform float uSense;   // 0..1: faint shimmer as the fingers approach
+  uniform float uAngle;   // contact angle (radians, ring plane); the other is opposite
+  uniform float uTime;
+  uniform float uFade;
+  varying vec3 vLocal;
+  varying vec3 vNormalV;
+  varying vec3 vViewV;
+  const float PI = 3.14159265;
+  vec3 spectrum(float t) { return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
+  void main() {
+    float ang = atan(vLocal.y, vLocal.x);
+    // Angular distance to the nearer of the two (opposite) contact points.
+    float d1 = abs(mod(ang - uAngle + PI, 2.0 * PI) - PI);
+    float d = min(d1, PI - d1);
+    float front = uWrap * 0.5 * PI;
+    float lit = 1.0 - smoothstep(front - 0.22, front + 0.015, d);
+    float e = (d - front) / 0.07;
+    float edge = exp(-e * e) * step(0.002, uWrap) * (1.0 - smoothstep(0.92, 1.0, uWrap));
+    float fr = pow(1.0 - abs(dot(normalize(vNormalV), normalize(vViewV))), 2.0);
+    // Thin-film hue: viewing angle, position round the band, and time.
+    vec3 film = spectrum(fract(fr * 1.6 + ang / (2.0 * PI) * 2.0 - uTime * 0.18));
+    // Dispersion right behind the front: the spectrum fans out as it runs.
+    vec3 fan = spectrum(fract((front - d) * 3.2 + 0.05));
+    float trail = lit * exp(-max(front - d, 0.0) * 3.5);
+    float body = lit * (0.25 + 0.75 * uCharge);
+    vec3 col = film * body * (0.35 + 1.5 * fr)
+             + fan * trail * 1.1
+             + vec3(1.0, 0.97, 0.9) * edge * (1.4 + 1.2 * fr)
+             + film * uSense * fr * 0.5;
+    gl_FragColor = vec4(col * uFade, 1.0);
+  }
+`
+
+function makeFlareTexture() {
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+    g.addColorStop(0, 'rgba(255,255,255,1)')
+    g.addColorStop(0.12, 'rgba(255,250,235,0.9)')
+    g.addColorStop(0.3, 'rgba(255,200,140,0.35)')
+    g.addColorStop(0.55, 'rgba(140,160,255,0.12)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, size, size)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 function Ring({ progress }: { progress: MotionValue<number> }) {
   const group = useRef<THREE.Group>(null)
   const spinner = useRef<THREE.Group>(null)
   const mat = useRef<THREE.MeshStandardMaterial>(null)
+  const shellMat = useRef<THREE.ShaderMaterial>(null)
+  const flares = useRef<Array<THREE.Sprite | null>>([])
+  const streaks = useRef<Array<THREE.Sprite | null>>([])
+  const shocks = useRef<Array<THREE.Mesh | null>>([])
   const wrapRef = useRef<Element | null>(null)
   const slotRef = useRef<Element | null>(null)
   const { camera, size, viewport } = useThree()
 
-  // Grow small -> rest, then blow up as we dive into the hole.
-  const scale = useTransform(
-    progress,
-    [TOUCH, STOP, STOP + 0.2],
-    [BASE, REST, REST * 11],
-    { ease },
+  const flareTex = useMemo(() => (typeof document === 'undefined' ? null : makeFlareTexture()), [])
+  const shellUniforms = useMemo(
+    () => ({
+      uWrap: { value: 0 },
+      uCharge: { value: 0 },
+      uSense: { value: 0 },
+      uAngle: { value: 0 },
+      uTime: { value: 0 },
+      uFade: { value: 0 },
+    }),
+    [],
   )
-  // Dive toward the camera during the zoom-in.
+
+  // Blow up as we dive into the hole.
   const posZ = useTransform(progress, [STOP, STOP + 0.2], [0, 5.2], { clamp: true, ease: flash })
   // Fade the gold band out as the hole engulfs the view.
   const fade = useTransform(progress, [STOP + 0.12, STOP + 0.2], [1, 0], { clamp: true })
 
   useFrame((state) => {
     const p = progress.get()
-    // a = normalised progress across the whole pre-stop stretch.
-    const a = THREE.MathUtils.clamp(p / STOP, 0, 1)
+    const time = state.clock.elapsedTime
+    const persCam = camera as THREE.PerspectiveCamera
+    const halfH = Math.tan((persCam.fov * Math.PI) / 360) * camera.position.z
+    const halfW = halfH * (size.width / size.height)
+    const toWorld = (sx: number, sy: number) => [((sx / size.width) * 2 - 1) * halfW, (-(sy / size.height) * 2 + 1) * halfH] as const
+    const pxToWorld = (2 * halfH) / size.height
+    const fit = fitFor(viewport.width)
+
+    // ---- where the fingertips are --------------------------------------
+    if (!wrapRef.current && typeof document !== 'undefined') wrapRef.current = document.querySelector('.hero-hands-wrap')
+    let waitX = RING_WAIT_X
+    let waitY = RING_WAIT_Y
+    let waitScale = BASE * fit
+    let contactAngle = Math.atan2(3.77, 8.1)
+    const wrap = wrapRef.current?.getBoundingClientRect()
+    if (wrap && wrap.width > 0) {
+      const lx = wrap.left + wrap.width * TIP_L.x
+      const ly = wrap.top + wrap.height * TIP_L.y
+      const rx = wrap.left + wrap.width * TIP_R.x
+      const ry = wrap.top + wrap.height * TIP_R.y
+      ;[waitX, waitY] = toWorld((lx + rx) / 2, (ly + ry) / 2)
+      const gapPx = Math.hypot(rx - lx, ry - ly)
+      waitScale = (gapPx * TOUCH_OVERLAP * pxToWorld) / RING_SPAN
+      contactAngle = Math.atan2(ly - ry, rx - lx)
+    }
+
+    // ---- the timeline ----------------------------------------------------
+    const sense = smoother(span(p, 0.38, TOUCH)) * (1 - span(p, TOUCH, TOUCH + 0.01))
+    const wrapT = smoother(span(p, TOUCH, CHARGED))
+    const charge = smoother(span(p, CHARGED - 0.012, CHARGED)) * (1 - smoother(span(p, RELEASE + 0.01, RELEASE + 0.05)))
+    const squeeze = bump(p, CHARGED, RELEASE - 0.002, RELEASE + 0.012) // the breath in before letting go
+    const grow = release(span(p, RELEASE, STOP))
+    const contact = bump(p, TOUCH - 0.004, TOUCH + 0.006, TOUCH + 0.03)
+    const shockT = span(p, RELEASE - 0.002, RELEASE + 0.05)
 
     if (spinner.current) {
-      // Rotation is a PURE function of progress, so it never overshoots and
-      // never has to correct backward (no snap). Because smootherstep ends at
-      // exactly SPIN_TURNS full turns with zero velocity, the ring glides to a
-      // dead, perfectly face-on stop. The idle term adds a gentle turn at the
-      // very start and fades to nothing (and zero velocity) by the stop.
+      // Two turns settle to a dead, face-on stop exactly at contact (so the
+      // light can run round a still ring), then one more whips round as it
+      // lets go. Both legs are smootherstep: zero velocity at every join.
+      const a = span(p, 0, TOUCH)
       const s = smoother(a)
       const idle = IDLE_TURNS * a * (1 - s)
+      const turns = (SPIN_TURNS - RELEASE_TURNS) * s + idle + RELEASE_TURNS * smoother(span(p, RELEASE, STOP))
       // In the word it breathes a little, and spins up as it arrives.
       const rest = 1 - THREE.MathUtils.smoothstep(p, RING_LEAVE[0], RING_LEAVE[1])
-      const sway = Math.sin(state.clock.elapsedTime * 0.9) * 0.32 * rest
+      const sway = Math.sin(time * 0.9) * 0.32 * rest
       const arrive = (1 - ringIntro.value) * Math.PI * 3
-      spinner.current.rotation.y = (SPIN_TURNS * s + idle) * Math.PI * 2 + sway + arrive
-      // Relax the tilt to near-flat so the hole faces us cleanly on stop.
-      const settle = THREE.MathUtils.smoothstep(a, 0.8, 1)
-      spinner.current.rotation.x = THREE.MathUtils.lerp(0.34, 0.06, settle)
+      // Held at contact it hums: a fine tremor while charged.
+      const hum = Math.sin(time * 38) * 0.012 * charge
+      spinner.current.rotation.y = turns * Math.PI * 2 + sway + arrive + hum
+      // Face-on for the touch, a whisper of tilt once it rests.
+      spinner.current.rotation.x =
+        p < TOUCH ? THREE.MathUtils.lerp(0.34, 0.015, THREE.MathUtils.smoothstep(p, 0.3, TOUCH)) : THREE.MathUtils.lerp(0.015, 0.06, smoother(span(p, RELEASE, STOP)))
     }
 
-    if (!wrapRef.current && typeof document !== 'undefined') {
-      wrapRef.current = document.querySelector('.hero-hands-wrap')
-    }
-
-    let claspX = RING_WAIT_X
-    let claspY = RING_WAIT_Y
-
-    if (wrapRef.current) {
-      const rect = wrapRef.current.getBoundingClientRect()
-      // Clasp midpoint between the two index fingers at touch (0.46)
-      // Displaced slightly top-right to nestle naturally between the fingertips:
-      // Width: 43.8% -> 45.2% (shifted further right)
-      // Height: 44.102% -> 42.6% (subtly top / up)
-      const screenX = rect.left + rect.width * 0.452
-      const screenY = rect.top + rect.height * 0.426
-
-      const ndcX = (screenX / size.width) * 2 - 1
-      const ndcY = -(screenY / size.height) * 2 + 1
-
-      const persCam = camera as THREE.PerspectiveCamera
-      const vFovRad = (persCam.fov * Math.PI) / 180
-      const halfHeightWorld = Math.tan(vFovRad / 2) * camera.position.z
-      const halfWidthWorld = halfHeightWorld * (size.width / size.height)
-
-      claspX = ndcX * halfWidthWorld
-      claspY = ndcY * halfHeightWorld
-    }
-
-    if (!slotRef.current && typeof document !== 'undefined') {
-      slotRef.current = document.querySelector(RING_SLOT_SELECTOR)
-    }
+    if (!slotRef.current && typeof document !== 'undefined') slotRef.current = document.querySelector(RING_SLOT_SELECTOR)
 
     if (group.current) {
-      // Aspect-fit keeps the ring inside a narrow/portrait frame; it multiplies
-      // the animated scale so the grow + dive-blowup stay proportional.
-      let sNow = scale.get() * fitFor(viewport.width)
-
-      // Waits at the clasp point (centered between fingertips) then smoothly
-      // drifts to dead centre (0, 0) by STOP so the dive & warp stay centered.
-      const t = THREE.MathUtils.clamp((p - TOUCH) / (STOP - TOUCH), 0, 1)
-      const driftEase = ease(t)
-      let curX = THREE.MathUtils.lerp(claspX, 0, driftEase)
-      let curY = THREE.MathUtils.lerp(claspY, 0, driftEase)
+      // Waits between the fingertips, sized to meet them; lets go, expands to
+      // its resting size and drifts to dead centre by STOP so the dive and the
+      // warp stay centred; then blows up into the hole.
+      const restScale = REST * fit
+      let sNow = p <= RELEASE ? waitScale * (1 - 0.08 * squeeze) : THREE.MathUtils.lerp(waitScale * (1 - 0.08 * squeeze), restScale, grow)
+      if (p > STOP) sNow = restScale * THREE.MathUtils.lerp(1, 11, ease(span(p, STOP, STOP + 0.2)))
+      const drift = ease(span(p, RELEASE, STOP))
+      let curX = THREE.MathUtils.lerp(waitX, 0, drift)
+      let curY = THREE.MathUtils.lerp(waitY, 0, drift)
 
       // Before that it is the second O of PORTFOLIO: it sits in its slot in
       // the word, sized to the letters, and leaves for the fingertips over
       // RING_LEAVE while the other letters are thrown clear.
       const slot = slotRef.current?.getBoundingClientRect()
       if (slot && slot.width > 0 && p < RING_LEAVE[1]) {
-        const persCam = camera as THREE.PerspectiveCamera
-        const halfH = Math.tan((persCam.fov * Math.PI) / 360) * camera.position.z
-        const halfW = halfH * (size.width / size.height)
-        const sx = (((slot.left + slot.width / 2) / size.width) * 2 - 1) * halfW
-        const sy = (-((slot.top + slot.height / 2) / size.height) * 2 + 1) * halfH
-        // Outer diameter of the torus is 2.32 at scale 1.
-        const slotScale = ((Math.min(slot.width, slot.height) * 0.94) / size.height) * 2 * halfH / 2.32
-        const leave = smoother(THREE.MathUtils.clamp((p - RING_LEAVE[0]) / (RING_LEAVE[1] - RING_LEAVE[0]), 0, 1))
+        const [sx, sy] = toWorld(slot.left + slot.width / 2, slot.top + slot.height / 2)
+        const slotScale = (Math.min(slot.width, slot.height) * 0.94 * pxToWorld) / RING_SPAN
+        const leave = smoother(span(p, RING_LEAVE[0], RING_LEAVE[1]))
         const intro = THREE.MathUtils.lerp(ringIntro.value, 1, leave)
         // Thrown up and over on its way, not slid.
         const arc = Math.sin(leave * Math.PI) * halfH * 0.18
-        curX = THREE.MathUtils.lerp(sx, claspX, leave)
-        curY = THREE.MathUtils.lerp(sy, claspY, leave) + arc
-        sNow = THREE.MathUtils.lerp(slotScale, sNow, leave) * Math.max(0.001, intro)
+        curX = THREE.MathUtils.lerp(sx, waitX, leave)
+        curY = THREE.MathUtils.lerp(sy, waitY, leave) + arc
+        sNow = THREE.MathUtils.lerp(slotScale, waitScale, leave) * Math.max(0.001, intro)
       }
 
       group.current.scale.setScalar(sNow)
       group.current.position.set(curX, curY, posZ.get())
     }
+
     if (mat.current) {
       mat.current.opacity = fade.get()
       mat.current.transparent = true
+      // The gold itself warms as it charges.
+      mat.current.emissiveIntensity = 0.35 + 0.9 * charge + 0.5 * contact
     }
+
+    // ---- the prism envelope ---------------------------------------------
+    const u = shellUniforms
+    u.uWrap.value = wrapT
+    u.uCharge.value = charge
+    u.uSense.value = sense
+    u.uAngle.value = contactAngle
+    u.uTime.value = time
+    u.uFade.value = p < TOUCH ? sense * 0.6 : 1 - smoother(span(p, RELEASE + 0.01, RELEASE + 0.07))
+
+    // ---- the touch: a flare at each fingertip ---------------------------
+    const R = 1.16
+    const dirs = [contactAngle, contactAngle + Math.PI]
+    flares.current.forEach((f, i) => {
+      if (!f) return
+      const a = dirs[i]
+      f.position.set(Math.cos(a) * R, Math.sin(a) * R, 0.25)
+      const k = contact * (1 + 0.15 * Math.sin(time * 30)) + charge * 0.25
+      f.scale.setScalar(0.9 * k + 0.0001)
+      ;(f.material as THREE.SpriteMaterial).opacity = Math.min(1, contact + charge * 0.4)
+    })
+    streaks.current.forEach((f, i) => {
+      if (!f) return
+      const a = dirs[i % 2]
+      f.position.set(Math.cos(a) * R, Math.sin(a) * R, 0.26)
+      const k = contact
+      // A thin horizontal lens streak through each point of contact.
+      f.scale.set(2.6 * k + 0.0001, 0.06 * k + 0.0001, 1)
+      ;(f.material as THREE.SpriteMaterial).opacity = contact * 0.85
+    })
+
+    // ---- let go: a shockwave split into red, green and blue -------------
+    shocks.current.forEach((m, i) => {
+      if (!m) return
+      const t = shockT
+      const spread = 1 + i * 0.045
+      m.scale.setScalar((1.1 + 2.6 * release(t)) * spread)
+      ;(m.material as THREE.MeshBasicMaterial).opacity = t <= 0 || t >= 1 ? 0 : (1 - t) * 0.9
+      m.visible = t > 0 && t < 1
+    })
   })
 
   return (
     <group ref={group} position={[RING_WAIT_X, RING_WAIT_Y, 0]} scale={BASE}>
       <group ref={spinner} rotation={[0.34, 0, 0]}>
         <RingMesh matRef={mat} />
+        <mesh renderOrder={2}>
+          <torusGeometry args={[1, 0.215, 32, 180]} />
+          <shaderMaterial
+            ref={shellMat}
+            uniforms={shellUniforms}
+            vertexShader={shellVertex}
+            fragmentShader={shellFragment}
+            transparent
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
       </group>
+      {[0, 1].map((i) => (
+        <sprite key={`f${i}`} ref={(el) => void (flares.current[i] = el)} renderOrder={3}>
+          <spriteMaterial map={flareTex} transparent opacity={0} depthWrite={false} depthTest={false} blending={THREE.AdditiveBlending} />
+        </sprite>
+      ))}
+      {[0, 1].map((i) => (
+        <sprite key={`s${i}`} ref={(el) => void (streaks.current[i] = el)} renderOrder={3}>
+          <spriteMaterial map={flareTex} color="#cfe3ff" transparent opacity={0} depthWrite={false} depthTest={false} blending={THREE.AdditiveBlending} />
+        </sprite>
+      ))}
+      {['#ff2a2a', '#2aff6a', '#3a6bff'].map((c, i) => (
+        <mesh key={c} ref={(el) => void (shocks.current[i] = el)} renderOrder={2} visible={false}>
+          <ringGeometry args={[1.12, 1.2, 160]} />
+          <meshBasicMaterial color={c} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -216,8 +394,8 @@ function Hole({ progress }: { progress: MotionValue<number> }) {
   return (
     <mesh position={[0, 0, -6]}>
       <circleGeometry args={[40, 48]} />
-      {/* Pure --ink so the black we punch into matches the manifesto exactly. */}
-      <meshBasicMaterial ref={mat} color="#050505" transparent opacity={0} depthWrite={false} />
+      {/* Pure black, the hero's own background. */}
+      <meshBasicMaterial ref={mat} color="#000000" transparent opacity={0} depthWrite={false} />
     </mesh>
   )
 }

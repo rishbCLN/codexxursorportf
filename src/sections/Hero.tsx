@@ -50,14 +50,10 @@ function HeroHandsScene({ progress, reduced }: { progress: MotionValue<number>; 
   const leftY = useTransform(progress, [0, 0.46], ['20%', `${GAP_Y}%`])
   const rightX = useTransform(progress, [0, 0.46], [`${24 - HAND_SHIFT}%`, `${GAP_X - HAND_SHIFT}%`])
   const rightY = useTransform(progress, [0, 0.46], ['-20%', `${-GAP_Y}%`])
-  // The stage stays pitch black at rest; the glow rises only as the hands meet.
-  const glowOpacity = useTransform(progress, [0.12, 0.46], [0, 0.9])
 
   return (
     <div className="hero-canvas" aria-hidden="true">
       <motion.div className="hero-hands-wrap" style={{ x: driftX, y: driftY }}>
-        {/* Luminous stage so the dark chrome reads against the black hero */}
-        <motion.div className="hero-stage-glow" style={{ opacity: glowOpacity }} />
 
         {/* Left / lower hand — scroll pulls it in toward the gap */}
         <motion.div className="hero-hand hand-left" style={{ x: leftX, y: leftY }}>
