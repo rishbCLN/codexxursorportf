@@ -448,7 +448,7 @@ export default function ToolkitCortex({
         key={canvasKey}
         onCreated={onCreated}
         // Idle (demand) while off-screen so the orbiting-logos scene stops
-        // consuming GPU when scrolled away — see ContactConstellation.
+        // consuming GPU when scrolled away.
         frameloop={active ? 'always' : 'demand'}
         dpr={[1, coarse ? 1.2 : 1.6]}
         camera={{ position: CAMERA.position, fov: CAMERA.fov }}

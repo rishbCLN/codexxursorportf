@@ -334,7 +334,6 @@ export function Loader() {
       { p: within(import('../SonicExitRing'), 7000), w: 30, stage: 'Ring' },
       { p: within(whenHeroReady(), 7000), w: 200, stage: 'Ring' },
       { p: within(import('../ToolkitCortex'), 7000), w: 160, stage: 'Scenes' },
-      { p: within(import('../ContactConstellation'), 7000), w: 120, stage: 'Scenes' },
       { p: within(fontLoads, 4000), w: 160, stage: 'Type' },
     ]
     const totalW = tasks.reduce((sum, t) => sum + t.w, 0)

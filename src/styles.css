@@ -129,74 +129,8 @@ button { font: inherit; }
 .hero-foot { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 5vw; border-top: 1px solid var(--line); padding-top: clamp(16px, 2vh, 22px); }
 .hero-actions { display: flex; align-items: center; gap: clamp(18px, 2.5vw, 40px); }
 
-/* Device case studies */
-
-/* ===== Bespoke in-device product UIs ===== */
-
-/* MeshAlert — offline peer relay (phone) */
-
-/* CivicLedger — on-chain accountability (laptop) */
-
-/* Zero-dep CLI toolkit — terminal (laptop) */
-
-/* Laptop base — foreshortened aluminum deck + front lip */
-
-/* ---- Contact · The Constellation (dark stage) --------------------------- */
-/* Radius system (deliberate, three tiers — not one blanket value):
-   · control  = 14px  → the CTA face (a precise instrument)
-   · pill      = 100px → utility affordances (copy button)
-   · circle    = 50%   → social icon buttons
-   The node hit-area keeps 22px purely as an invisible touch target.
-   Amber (--acid) is spent only on intent: hover / focus / active / live signals;
-   at rest everything is low-opacity paper so the prisms stay the brightest thing. */
-
-/* Atmosphere behind the prism stage: a warm bloom over the headline, a soft pool
-   spilling up from the footer, and a faint steel counter-glow — all sitting BEHIND
-   the opaque canvas, so the prisms stay the one bright thing on a lit dark stage. */
-
-/* The canvas layer is deliberately oversized well beyond the stage rectangle so a
-   prism that swells + rises (and its floated icon) on hover has empty headroom to
-   grow into, instead of being clipped by the canvas edge — the prisms now read as
-   free-standing, not boxed. The overscan % here (top/bottom resolve against the
-   stage HEIGHT, left/right against its WIDTH) is divided back out in
-   ContactConstellation's Scene so each prism still sits dead-centre over its DOM
-   button. Keep these two in sync. */
-
-.contact-canvas { position: absolute; inset: 0; }
-.contact-canvas canvas { display: block; }
-
-/* Static poster shown when a 3D scene's WebGL context is lost and cannot be
-   recovered after retries — a subtle ambient wash in each section's palette so
-   the area degrades gracefully instead of collapsing to nothing. Decorative. */
-
-/* each headline line rides in an overflow mask so its inner span can wipe up
-   from below without spilling; the tiny padding keeps tight leading off the clip */
-
-/* The stage frames the interactive 3D crystal constellation */
-
-/* footer + utility recolour for the dark stage */
-
-/* both labels share one grid cell so the button width is locked to the longer
-   string — the state change crossfades in place with zero layout shift */
-
+/* the copy button's tick pops in */
 @keyframes copypop { 0% { transform: scale(.4); opacity: .2; } 55% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
-
-/* the sound toggle renders as a five-bar equalizer — a visual affordance only
-   (no audio wired). ON animates the bars in staggered phase; OFF holds them
-   flat/muted. It inherits the utility bar's mono caps and lights acid on hover. */
-
-/* ============ WebGL reading room: pinned stage + crisp DOM overlay ============ */
-
-/* During the hand-off the room slides left with the slabs, blurs and fades,
-   leaving the stage plain black. */
-
-/* Top-left title plate */
-
-/* Right-hand index rail */
-
-/* Reader caption. On wide screens the glass page and the index already show
-   the title and summary, so this stays for screen readers only. On phones,
-   where the index is hidden, it shows as a small caption. */
 
 /* 05 / TOOLKIT — every tool's logo in orbit round a glass "mind", pinned while
    each group comes forward, then the camera goes into the glass and its light
@@ -221,181 +155,28 @@ button { font: inherit; }
 
 @media (max-width: 1024px) {
 
-  
-
   .hero-canvas { inset: 0 -10% 6% 2%; opacity: .92; }
   .hero-stage { padding-inline: 4vw; }
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
 
 }
 
 @media (max-width: 600px) {
   body, a, button { cursor: auto; }
 
-  
-
-  
-
   .hero { height: 1530svh; } /* keep in sync with HERO_VH (1530) in Hero.tsx */
   .hero-stage { padding: 88px 18px 26px; gap: 24px; }
   .hero-top { flex-direction: column; gap: 16px; }
 
-  
   .hero-canvas { inset: 6% -6% 24% -4%; opacity: .72; }
   .hero-foot { flex-wrap: wrap; gap: 22px; }
   .hero-actions { flex-wrap: wrap; gap: 16px; }
 
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
   .toolkit-head { top: clamp(64px,10vh,96px); }
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
 
 }
 
 @media (hover: none), (pointer: coarse) {
   body, a, button { cursor: auto; }
-  /* Keep the custom cursor on desktop even when the OS reports a dual/touch
-     pointer; only the ambient glow is dropped. Touch moves are filtered in JS. */
-
-  
-
-  /* Guarantee >=44px touch targets on the small circular/pill controls. */
 
 }
 
@@ -404,13 +185,6 @@ button { font: inherit; }
 html.reduce-motion { scroll-behavior: auto; }
 
 html.reduce-motion body, html.reduce-motion a, html.reduce-motion button { cursor: auto; }
-
-/* ============================================================================
-   TABLET TIER (dedicated). The rest of the sheet jumps straight from the
-   <=1024 rules to the <=600 phone rules, so portrait tablets and large phones
-   never get a layout tuned for their width. These bands fill that gap and are
-   placed last so they win over the earlier <=1024 block on the cascade.
-   ============================================================================ */
 
 /* Landscape phones with very little height — reclaim vertical space in the
    pinned hero so the title + footer aren't crushed against the fold. */
@@ -504,7 +278,6 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 .hero-emerge { background: var(--ink); }
 .hero-actions { display: flex; align-items: center; gap: clamp(18px, 2.5vw, 40px); }
 
-
 /* ---- 01 manifesto -------------------------------------------------------- */
 .statement { position: relative; padding: clamp(120px, 18vh, 200px) var(--gutter) clamp(100px, 14vh, 160px); background: var(--ink); }
 .statement-copy { max-width: 1460px; margin: clamp(48px, 8vh, 90px) 0; font-size: clamp(36px, 5.9vw, 100px); font-weight: 700; line-height: .98; letter-spacing: -.055em; text-transform: uppercase; text-wrap: pretty; }
@@ -517,8 +290,6 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 .statement-fact dt { font: 500 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #6f6e68; margin-bottom: 9px; }
 .statement-fact dd { margin: 0; font-size: 15px; font-weight: 500; color: var(--paper); }
 
-/* ---- 02 work ------------------------------------------------------------ */
-
 /* ---- 05 toolkit -------------------------- */
 .toolkit-head .section-tag { color: #9b927f; }
 
@@ -528,10 +299,6 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 .toolkit-index-rule { position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--cluster); box-shadow: 0 0 10px var(--cluster); transform-origin: 0 50%; }
 .toolkit-index-group dt { font: 500 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--cluster, #d9d6cc); margin-bottom: 10px; }
 .toolkit-index-group dd { margin: 0; color: #8a887f; font-size: 13px; line-height: 1.55; }
-
-/* ---- 06 contact -------------------------------------------------------- */
-
-/* ---- HUD ---------------------------------------------------------------- */
 
 /* ---- responsive --------------------------------------------------------- */
 @media (max-width: 1100px) {
@@ -544,7 +311,6 @@ html:not(.has-custom-cursor) .cursor { display: none; }
   .statement-foot { grid-template-columns: 1fr; }
   .statement-facts { grid-template-columns: 1fr 1fr; }
 
-  
   .toolkit-index { display: none; }
 }
 @media (max-width: 480px) {
@@ -979,57 +745,50 @@ html.reduce-motion .tn-caret { display: none; }
   .br-figs { font-size: 9.5px; letter-spacing: .16em; }
 }
 
-/* ---- contact: the question, asked from inside the glass ------------------ */
-.ct { position: relative; z-index: 4; color: var(--paper); }
-.ct-open { position: relative; height: 300svh; margin-top: -100svh; pointer-events: none; }
-.ct-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #0a0810; pointer-events: auto; }
-.ct-glow { position: absolute; inset: 0; z-index: 0; background: var(--mind-light); pointer-events: none; will-change: transform, opacity; }
-.ct-tag { position: absolute; z-index: 2; left: 0; right: 0; top: clamp(84px, 12vh, 120px); display: flex; justify-content: center; }
-.ct-tag .section-tag { color: rgba(242, 241, 235, .6); }
-.ct-tag .section-tag span { color: var(--acid); }
-.ct-title { position: absolute; z-index: 2; left: 0; right: 0; top: clamp(120px, 17vh, 170px); margin: 0; text-align: center; font: 800 clamp(44px, 7.4vw, 118px)/.84 var(--sans); letter-spacing: -.06em; text-transform: uppercase; text-shadow: 0 10px 40px rgba(10, 8, 16, .55); pointer-events: none; }
-.ct-line { display: block; overflow: hidden; padding-bottom: .06em; }
+/* ---- contact: the last screen, type on pitch black ------------------------ */
+.ct { position: relative; z-index: 4; height: 260svh; margin-top: -100svh; color: #f2f1eb; pointer-events: none; }
+.ct-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; pointer-events: auto; display: grid; grid-template-rows: auto auto 1fr auto; padding: clamp(84px, 12vh, 124px) var(--gutter) 0; box-sizing: border-box; }
+/* the Toolkit's light (the same stops as --mind-light, sized to the screen's
+   half-diagonal), as a disc that fades out at its rim, so it pulls in to a
+   point without ever showing an edge */
+.ct-light { position: absolute; z-index: 0; left: 50%; top: 50%; width: 300vmax; height: 300vmax; margin: -150vmax 0 0 -150vmax; width: calc(2 * hypot(50vw, 50svh)); height: calc(2 * hypot(50vw, 50svh)); margin: calc(-1 * hypot(50vw, 50svh)) 0 0 calc(-1 * hypot(50vw, 50svh)); border-radius: 50%; background: radial-gradient(circle closest-side, #fff6df 0%, #f3cf86 7%, #e7b65c 16%, rgba(231, 182, 92, .5) 30%, rgba(122, 70, 34, .3) 50%, rgba(10, 8, 16, 0) 80%); pointer-events: none; will-change: transform, opacity; }
+.ct-dot { position: absolute; z-index: 3; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #f3cf86; box-shadow: 0 0 12px 2px rgba(231, 182, 92, .9), 0 0 40px 8px rgba(231, 182, 92, .35); pointer-events: none; will-change: transform, opacity; }
+.ct-tag { position: relative; z-index: 2; margin: 0; font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--acid); }
+.ct-title { position: relative; z-index: 2; margin: clamp(18px, 3vh, 30px) 0 0; display: grid; font: 800 clamp(44px, min(9vw, 15svh), 164px)/.84 var(--sans); letter-spacing: -.065em; text-transform: uppercase; color: #f2f1eb; }
+.ct-line { display: block; overflow: hidden; padding-bottom: .05em; margin-bottom: -.05em; }
 .ct-line > span { display: block; will-change: transform; }
-.ct-title i { font: italic 400 1.04em/.9 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--acid); display: inline-block; will-change: filter; }
-.ct-prisms { position: absolute; z-index: 1; left: 0; right: 0; top: 46svh; height: 34svh; margin: 0 auto; width: min(1080px, 92vw); will-change: transform, opacity; }
-.ct-prisms-layer { position: absolute; inset: -28% -24%; }
-.contact-canvas { position: absolute; inset: 0; }
-.contact-canvas canvas { display: block; }
-.ct-poster { background: radial-gradient(45% 45% at 50% 50%, rgba(150, 190, 255, .14), transparent 72%); }
-.ct-cta { position: absolute; z-index: 2; left: 0; right: 0; bottom: clamp(28px, 6vh, 64px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 26px; will-change: transform, opacity; }
-.ct-copy { display: inline-flex; align-items: center; gap: 12px; padding: 13px 20px; border: 1px solid rgba(242, 241, 235, .22); border-radius: 100px; background: rgba(242, 241, 235, .04); color: var(--paper); font: 500 12px/1 var(--mono); letter-spacing: .04em; cursor: pointer; transition: border-color .3s ease, color .3s ease, background .3s ease; }
-.ct-copy:hover { border-color: rgba(231, 182, 92, .5); color: var(--acid); background: rgba(231, 182, 92, .06); }
-.ct-copy.is-copied { border-color: var(--acid); color: var(--acid); background: rgba(231, 182, 92, .1); }
-.ct-copy svg { width: 15px; height: 15px; }
+.ct-title i { font: italic 400 1.02em/.9 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--acid); }
+.ct-reach { position: relative; z-index: 2; align-self: end; display: grid; gap: clamp(14px, 2.4vh, 24px); padding-bottom: clamp(18px, 3.4vh, 36px); }
+.ct-rule { display: block; height: 1px; background: rgba(242, 241, 235, .22); transform-origin: 0 50%; }
+.ct-mail-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; }
+.ct-mail-mask { display: block; overflow: hidden; padding-bottom: .08em; }
+.ct-mail-inner { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(12px, 1.6vw, 22px); will-change: transform; }
+.ct-mail { font: 500 clamp(20px, 2.9vw, 46px)/1.1 var(--sans); letter-spacing: -.03em; color: #f2f1eb; background: linear-gradient(var(--acid), var(--acid)) 0 100% / 0 2px no-repeat; transition: background-size .5s var(--ease-out), color .3s ease; }
+.ct-mail:hover, .ct-mail:focus-visible { color: var(--acid); background-size: 100% 2px; }
+.ct-copy { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid rgba(242, 241, 235, .3); border-radius: 100px; background: transparent; color: #f2f1eb; font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: border-color .3s ease, color .3s ease, background .3s ease; }
+.ct-copy:hover { border-color: var(--acid); color: var(--acid); }
+.ct-copy.is-copied { border-color: var(--acid); background: var(--acid); color: #050505; }
+.ct-copy svg { width: 13px; height: 13px; }
 .ct-copy.is-copied svg { animation: copypop .45s cubic-bezier(.22, 1, .36, 1); }
-.ct-copy-swap { display: grid; text-align: left; }
-.ct-copy-swap > span { grid-area: 1 / 1; transition: opacity .35s ease; }
-.ct-copy-swap > span:nth-child(2), .ct-copy.is-copied .ct-copy-swap > span:nth-child(1) { opacity: 0; }
-.ct-copy.is-copied .ct-copy-swap > span:nth-child(2) { opacity: 1; }
-.ct-avail { display: inline-flex; align-items: center; gap: 10px; font: 500 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: rgba(242, 241, 235, .62); }
-.ct-avail i, .ct-time i { width: 7px; height: 7px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 10px var(--acid); animation: pulse 1.6s infinite; }
-.ct-foot { position: relative; background: #0a0810; padding: clamp(60px, 10vh, 110px) var(--gutter) 26px; border-top: 1px solid rgba(242, 241, 235, .08); overflow: hidden; }
-.ct-foot::before { content: ''; position: absolute; inset: auto 0 0 0; height: 70%; background: radial-gradient(60% 80% at 50% 100%, rgba(231, 182, 92, .1), transparent 70%); pointer-events: none; }
-.ct-foot-row { position: relative; display: grid; grid-template-columns: 1fr auto auto; align-items: end; gap: clamp(20px, 4vw, 60px); }
-.ct-where { margin: 0; font: 500 10.5px/1.7 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(242, 241, 235, .62); }
-.ct-time { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; color: var(--paper); font-variant-numeric: tabular-nums; }
-.ct-socials { display: flex; gap: 8px; }
-.ct-socials a { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgba(242, 241, 235, .28); border-radius: 50%; transition: background .3s ease, color .3s ease; }
-.ct-socials a:hover { background: var(--acid); color: var(--ink); }
-.ct-socials svg { width: 16px; }
-.ct-top { display: inline-flex; align-items: center; gap: 8px; font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
-.ct-top svg { width: 14px; }
-.ct-top:hover { color: var(--acid); }
-.ct-mark-link { position: relative; display: block; margin-top: clamp(30px, 7vh, 80px); }
-.ct-mark { display: block; width: 100%; height: auto; overflow: hidden; }
-.ct-mark text { font: 800 150px var(--sans); fill: #efe9ff; letter-spacing: -.04em; transition: fill .5s ease; }
-.ct-mark-link:hover .ct-mark text { fill: var(--acid); }
-.ct-utility { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(242, 241, 235, .1); font: 500 10px/1.5 var(--mono); letter-spacing: .12em; color: rgba(242, 241, 235, .5); }
+.ct-avail { display: inline-flex; align-items: center; gap: 12px; font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #f2f1eb; }
+.ct-avail i { width: 10px; height: 10px; visibility: hidden; }
+.ct-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #f2f1eb; }
+.ct-links { display: flex; gap: 28px; }
+.ct-links a, .ct-top { display: inline-flex; align-items: center; gap: 6px; transition: color .3s ease; }
+.ct-links a:hover, .ct-top:hover { color: var(--acid); }
+.ct-links svg, .ct-top svg { width: 13px; height: 13px; }
+.ct-time { margin: 0; color: #9d9a91; }
+.ct-time b { font-weight: 500; color: #f2f1eb; font-variant-numeric: tabular-nums; }
+.ct-foot { position: relative; z-index: 2; display: grid; gap: 10px; }
+.ct-small { margin: 0; display: flex; justify-content: space-between; gap: 20px; font: 500 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #6f6c64; }
+.ct-mark-mask { display: block; overflow: hidden; margin-bottom: -1.2vw; }
+.ct-mark { display: block; width: 100%; height: auto; overflow: visible; will-change: transform; }
+.ct-mark text { font: 800 150px var(--sans); fill: #f2f1eb; letter-spacing: -.04em; }
 @media (max-aspect-ratio: 9/10) {
-  .ct-title { font-size: 12.5vw; top: 15svh; }
-  .ct-prisms { top: 36svh; height: 42svh; }
-  .ct-foot-row { grid-template-columns: 1fr auto; }
-  .ct-where { grid-column: 1 / -1; }
+  .ct-title { font-size: 14vw; }
+  .ct-mail { font-size: clamp(15px, 4.4vw, 22px); }
+  .ct-mail-row, .ct-details { flex-direction: column; align-items: flex-start; }
+  .ct-links { gap: 20px; }
 }
 
 /* ---- gather: Notes to Toolkit, the ink gathered into the glass ---------- */
