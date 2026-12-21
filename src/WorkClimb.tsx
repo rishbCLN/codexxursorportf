@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import type { Project } from './content'
 import { FramerClock } from './FramerClock'
 import { useWebGLResilience } from './useWebGLResilience'
-import { ANG, RISE, R_PEDESTAL, climb, exhibitOf } from './workPath'
+import { ANG, COLUMN_BOTTOM, COLUMN_R, FOV, LEAD, RISE, R_CAM, R_CAM_TALL, R_PEDESTAL, climb, columnTop, exhibitOf, isTall, viewOffset } from './workPath'
 import type { ExhibitSpec } from './workPath'
 import { Amphora, Anvil, Coin, Laurel, MarbleCursor, MarbleDuck, PixelShades, Stele } from './workArtifacts'
 import { marbleMap, useGold, useMarble } from './workMaterials'
@@ -21,16 +21,13 @@ import { marbleMap, useGold, useMarble } from './workMaterials'
    Everything here is derived from the `projects` list and from `climb()`.
 --------------------------------------------------------------------------- */
 
-const R_CAM = 11.5
-const LEAD = 0.24 // camera trails the exhibit slightly, for a three-quarter view
-const COLUMN_R = 1.7
 const smooth = THREE.MathUtils.smoothstep
 const spiral = (f: number, out = new THREE.Vector3(), r = R_PEDESTAL) => out.set(Math.cos(f * ANG) * r, f * RISE, Math.sin(f * ANG) * r)
-const topOf = (n: number) => n * RISE - 0.4
+const topOf = columnTop
 
 // ── the column ─────────────────────────────────────────────────────────────
 
-const BOTTOM = -14
+const BOTTOM = COLUMN_BOTTOM
 
 function Column({ n }: { n: number }) {
   const top = topOf(n)
@@ -340,8 +337,8 @@ function Rig({ progress, n, f, still }: { progress: MotionValue<number>; n: numb
   useEffect(() => {
     const w = size.width
     const h = size.height
-    const tall = w / h < 0.9
-    cam.setViewOffset(w, h, tall ? 0 : -w * 0.16, tall ? h * 0.15 : 0, w, h)
+    const o = viewOffset(w, h)
+    cam.setViewOffset(w, h, o.x, o.y, w, h)
     cam.updateProjectionMatrix()
     return () => {
       cam.clearViewOffset()
@@ -353,8 +350,7 @@ function Rig({ progress, n, f, still }: { progress: MotionValue<number>; n: numb
     const raw = climb(progress.get(), n)
     const x = still ? Math.round(raw) : raw
     f.current = x
-    const tall = size.width / size.height < 0.9
-    const rc = tall ? R_CAM + 3.5 : R_CAM
+    const rc = isTall(size.width, size.height) ? R_CAM_TALL : R_CAM
     const a = x * ANG - LEAD
     const b = smooth(x, n - 0.62, n - 0.05) // toward the summit
     const t = state.clock.elapsedTime
@@ -414,7 +410,7 @@ export default function WorkClimb({ progress, projects, active, lowPower, still 
         resize={{ scroll: false, offsetSize: true }}
         frameloop="never"
         dpr={[1, lowPower ? 1.35 : 1.75]}
-        camera={{ position: [0, 0, R_CAM], fov: 32, near: 0.1, far: 120 }}
+        camera={{ position: [0, 0, R_CAM], fov: FOV, near: 0.1, far: 120 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
         <FramerClock active={active} />

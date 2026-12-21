@@ -110,13 +110,24 @@ function Intro({ f, n, still }: { f: MotionValue<number>; n: number; still: bool
   const scale = useTransform(f, [-0.75, -0.3], [1, still ? 1 : 0.94])
   return (
     <motion.div className="wk-intro" style={{ opacity, y }}>
+      <WorkIntroText n={n} scale={scale} />
+    </motion.div>
+  )
+}
+
+// The opening words of the climb. The About-to-Work bridge shows the same
+// words on its last frame, so the hand-over to this section is invisible.
+export function WorkIntroText({ n, scale, as = 'h2' }: { n: number; scale?: MotionValue<number>; as?: 'h2' | 'p' }) {
+  const Title = as === 'h2' ? motion.h2 : motion.p
+  return (
+    <>
       <SectionTag>{sections.work}</SectionTag>
-      <motion.h2 className="wk-intro-title" style={{ scale }}>
+      <Title className="wk-intro-title" style={scale ? { scale } : undefined}>
         <span>{pad(n)} projects.</span>
         <em>One climb.</em>
-      </motion.h2>
+      </Title>
       <p className="wk-intro-note">Each one stands on a pedestal. Scroll to go up.</p>
-    </motion.div>
+    </>
   )
 }
 

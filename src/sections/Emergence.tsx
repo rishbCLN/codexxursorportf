@@ -48,6 +48,7 @@ export function Emergence() {
   return (
     <section className="emerge" ref={setRefs} aria-label="Hello">
       <div className="emerge-stage">
+        <Backdrop progress={progress} />
         {mounted && (
           <SceneBoundary label="Emergence">
             <Suspense fallback={null}>
@@ -62,6 +63,16 @@ export function Emergence() {
       </div>
     </section>
   )
+}
+
+// One even black behind the whole scene. It switches on the moment the stage
+// pins (the hero above is already black then), so the hero's edge never shows
+// as a band while it scrolls away, and it eases to the page colour at the very
+// end so the hand-over to About has no seam either.
+function Backdrop({ progress }: { progress: MotionValue<number> }) {
+  const opacity = useTransform(progress, [0, 0.004], [0, 1])
+  const backgroundColor = useTransform(progress, [0.93, 1], ['#000000', '#050505'])
+  return <motion.div className="emerge-backdrop" aria-hidden="true" style={{ opacity, backgroundColor }} />
 }
 
 function Caption({ progress }: { progress: MotionValue<number> }) {

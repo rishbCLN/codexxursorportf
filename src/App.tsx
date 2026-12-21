@@ -7,6 +7,7 @@ import { Loader } from './components/Loader'
 import SceneBoundary from './SceneBoundary'
 import { scrollToTarget, setLenis } from './lib/scroll'
 import { isRevealed, triggerReveal } from './reveal'
+import { Bridge } from './sections/Bridge'
 import { Contact } from './sections/Contact'
 import { Emergence } from './sections/Emergence'
 import { Hero } from './sections/Hero'
@@ -115,6 +116,10 @@ function App() {
           <Emergence />
         </SceneBoundary>
         <Manifesto />
+        {/* About to Work: the blueprint of the column, printed into marble. */}
+        <SceneBoundary label="Bridge">
+          <Bridge />
+        </SceneBoundary>
         <Work />
         <Research />
         <Principles />

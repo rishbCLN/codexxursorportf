@@ -23,6 +23,20 @@ export const RISE = 4.2 // height gained between two exhibits
 export const R_PEDESTAL = 4.3 // exhibits' distance from the column's axis
 export const START = -0.75 // where the climb begins, before the first exhibit
 
+// Camera and column, shared with the About-to-Work bridge so it can line its
+// drawing up with the first frame of the climb.
+export const FOV = 32
+export const R_CAM = 11.5
+export const R_CAM_TALL = 15
+export const LEAD = 0.24 // camera trails the exhibit slightly, for a three-quarter view
+export const COLUMN_R = 1.7
+export const COLUMN_BOTTOM = -14 // the shaft runs from here up to the capital
+export const columnTop = (n: number) => n * RISE - 0.4
+export const isTall = (w: number, h: number) => w / h < 0.9
+// The lens is shifted so the exhibit sits right of the copy on wide screens and
+// above it on tall ones.
+export const viewOffset = (w: number, h: number) => (isTall(w, h) ? { x: 0, y: h * 0.15 } : { x: -w * 0.16, y: 0 })
+
 // Scroll per beat (one exhibit, or the summit), in viewport heights.
 export const BEAT_VH = 120
 

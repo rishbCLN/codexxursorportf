@@ -1049,6 +1049,7 @@ html.reduce-motion .tn-caret { display: none; }
    The section stays transparent so nothing wipes over the exit ring. */
 .emerge { position: relative; z-index: 2; height: 440svh; margin-top: -100svh; pointer-events: none; }
 .emerge-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.emerge-backdrop { position: absolute; inset: 0; background: #000; will-change: opacity; }
 .emerge-canvas { position: absolute; inset: 0; }
 .emerge-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
 .emerge-caption { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(50% + min(15vw, 21svh) + 1svh); margin: 0; text-align: center; font: italic 400 clamp(17px, 1.7vw, 26px)/1.3 var(--serif); letter-spacing: .005em; color: #e9e4d6; will-change: transform, opacity, clip-path; }
@@ -1135,4 +1136,33 @@ html.reduce-motion .tn-caret { display: none; }
 @media (max-height: 640px) and (min-aspect-ratio: 9/10) {
   .wk-specs { display: none; }
   .wk-title { font-size: clamp(40px, 6vw, 90px); }
+}
+
+/* ---- bridge: About to Work, the sketch printed into marble -------------- */
+/* It overlaps Work's first screen and covers it until the cut, so it sits
+   above Work and keeps an opaque stage. */
+.br { position: relative; z-index: 3; height: 420svh; margin-bottom: -100svh; pointer-events: none; }
+.br-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--ink); }
+.br-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(143, 178, 207, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(143, 178, 207, .07) 1px, transparent 1px); background-size: 48px 48px; background-position: center; -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent 80%); mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent 80%); will-change: opacity; }
+.br-scene { position: absolute; inset: 0; will-change: opacity, mask-image; }
+.br-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; will-change: mask-image; }
+.br-svg path, .br-plan circle, .br-plan line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.br-svg path, .br-plan circle { stroke-dasharray: 1; }
+.br-strong { stroke: rgba(236, 232, 220, .92); stroke-width: 1.3; }
+.br-fine { stroke: rgba(236, 232, 220, .55); stroke-width: .8; }
+.br-faint { stroke: rgba(236, 232, 220, .3); stroke-width: .7; }
+.br-axis { stroke: var(--acid); stroke-width: 1.1; filter: drop-shadow(0 0 4px rgba(231, 182, 92, .65)); }
+.br-dim { stroke: var(--cyan); stroke-width: .9; }
+.br-mark { opacity: var(--marks, 1); }
+.br-text { fill: var(--cyan); font: 500 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; opacity: var(--txt, 0); }
+.br-plan { position: absolute; left: var(--gutter); bottom: clamp(30px, 7vh, 70px); width: 120px; height: 140px; overflow: visible; }
+.br-plan .br-text { opacity: 1; }
+.br-scan { position: absolute; left: 0; right: 0; height: 1px; background: var(--acid); box-shadow: 0 0 12px 2px rgba(231, 182, 92, .55), 0 0 44px 8px rgba(231, 182, 92, .18); transform: translateY(-50%); will-change: top, opacity; }
+.br-figs { position: absolute; left: var(--gutter); top: clamp(96px, 14vh, 140px); display: grid; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #8f8c83; }
+.br-figs > span { grid-area: 1 / 1; white-space: nowrap; will-change: opacity; }
+.br-figs b { margin-right: 12px; font-weight: 500; color: var(--acid); }
+.br-end { position: absolute; inset: 0; will-change: opacity; }
+@media (max-aspect-ratio: 9/10) {
+  .br-plan { width: 84px; height: 98px; }
+  .br-figs { font-size: 9.5px; letter-spacing: .16em; }
 }
