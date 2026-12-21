@@ -1070,60 +1070,22 @@ html.reduce-motion .tn-caret { display: none; }
   .br-figs { font-size: 9.5px; letter-spacing: .16em; }
 }
 
-/* ---- how I work: four principles, each shown working --------------------- */
-.ap { position: relative; background: #050505; }
-.ap-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.ap-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(48% 56% at 72% 52%, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%); will-change: opacity; }
-.ap-enter { position: absolute; inset: 0; pointer-events: none; will-change: transform, filter, opacity; }
-.ap-head { position: absolute; z-index: 3; left: var(--gutter); top: 92px; transform-origin: 0 0; pointer-events: auto; will-change: transform; }
-.ap-title { margin: 22px 0 0; display: grid; font: 800 clamp(64px, 12vw, 230px)/.82 var(--sans); letter-spacing: -.07em; text-transform: uppercase; color: #ece8dc; }
-.ap-title em { font: italic 400 1.02em/.9 var(--serif); letter-spacing: -.03em; text-transform: none; color: var(--acid); padding-left: .3em; }
-.ap-beat { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 4vw; padding: clamp(110px, 16vh, 170px) var(--gutter) clamp(70px, 12vh, 120px); box-sizing: border-box; }
-.ap-copy { display: grid; gap: clamp(18px, 3vh, 30px); align-content: center; }
-.ap-kicker { margin: 0; font: 500 11px/1 var(--mono); letter-spacing: .2em; color: #8f8c83; }
-.ap-kicker b { font-weight: 500; color: var(--c); }
-.ap-name { margin: 0; display: grid; font: 800 clamp(48px, 7.4vw, 140px)/.86 var(--sans); letter-spacing: -.065em; color: #ece8dc; }
-.ap-line { display: block; overflow: hidden; padding-bottom: .05em; margin-bottom: -.05em; }
-.ap-line > span { display: block; will-change: transform; }
-.ap-line:last-child > span { color: var(--c); }
-.ap-body { margin: 0; max-width: 36ch; font: 400 clamp(16px, 1.3vw, 21px)/1.5 var(--serif); color: #b9b5aa; }
-.ap-demo { position: relative; margin: 0; width: 100%; height: min(64svh, 46vw); display: grid; grid-template-rows: 1fr auto; gap: 14px; will-change: transform, opacity; }
-.ap-demo-svg { width: 100%; height: 100%; overflow: visible; }
-.ap-demo figcaption { font: 500 10.5px/1.4 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #8f8c83; text-align: right; }
-.ap-index { position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: clamp(26px, 5vh, 46px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; pointer-events: none; }
-.ap-index i { height: 2px; background: rgba(236, 232, 220, .12); overflow: hidden; }
-.ap-index b { display: block; height: 100%; transform-origin: 0 50%; }
-/* demos */
-.ap-demo-svg text { font-family: var(--mono); }
-.ap-label { font: 500 11px var(--mono); letter-spacing: .16em; fill: #ece8dc; }
-.ap-label-dim { fill: #8f8c83; }
-.ap-trail { fill: none; stroke-width: 1.4; stroke-dasharray: 1 0; stroke-linecap: round; }
-.ap-origin { fill: #050505; stroke-width: 1.4; }
-.ap-tile { stroke-width: 1.4; }
-.ap-tile-line { fill: rgba(236, 232, 220, .16); }
-.ap-ring { fill: none; stroke-width: 1.6; }
-.ap-fps { font: 800 132px/1 var(--sans) !important; letter-spacing: -.06em; }
-.ap-device { fill: none; stroke: rgba(236, 232, 220, .55); stroke-width: 1.4; }
-.ap-bar { opacity: .75; }
-.ap-bar.is-slow { fill: #ff5b5b !important; opacity: 1; }
-.ap-guide { fill: none; stroke: rgba(236, 232, 220, .22); stroke-width: 1; stroke-dasharray: 3 5; }
-.ap-baseline { stroke: rgba(236, 232, 220, .07); stroke-width: 1; }
-.ap-curve { fill: none; stroke-width: 2.4; stroke-linecap: round; }
-.ap-aa { font-family: var(--serif) !important; font-style: italic; fill: #ece8dc; }
-.ap-ui-text { font: 500 15px var(--sans) !important; }
-.ap-ui-small { font: 500 11px var(--mono) !important; letter-spacing: .1em; }
-.ap-focus { fill: none; stroke-width: 2; }
-.ap-lens-bg { fill: #0b0b0b; }
-.ap-lens { fill: none; stroke-width: 2; filter: drop-shadow(0 0 10px rgba(0, 0, 0, .8)); }
-.ap-shimmer { animation: ap-shimmer 1.4s ease-in-out infinite; }
-@keyframes ap-shimmer { 0%, 100% { fill-opacity: .55; } 50% { fill-opacity: 1; } }
+/* ---- gather: Notes to Toolkit, the ink gathered into the glass ---------- */
+.gt { position: relative; z-index: 3; height: 400svh; margin-bottom: -100svh; pointer-events: none; }
+.gt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #0a0810; will-change: opacity; }
+.gt-stage::before { content: ''; position: absolute; inset: 0; z-index: 2; opacity: .3; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; pointer-events: none; }
+.gt-black { position: absolute; inset: 0; background: #050505; }
+.gt-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gt-ink { fill: #050505; }
+.gt-ring { fill: none; stroke-width: 1.1; stroke-dasharray: 1; stroke-opacity: .32; }
+.gt-logo { stroke-width: 1.2; paint-order: stroke; }
+.gt-wave { fill: none; stroke: #e7b65c; stroke-width: 1.4; }
+.gt-gloss { fill: #ffffff; opacity: .2; }
+.gt-figs { position: absolute; z-index: 3; left: var(--gutter); bottom: clamp(30px, 7vh, 70px); display: grid; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #8a7fa0; }
+.gt-figs > span { grid-area: 1 / 1; white-space: nowrap; will-change: opacity; }
+.gt-figs b { margin-right: 12px; font-weight: 500; color: var(--acid); }
 @media (max-aspect-ratio: 9/10) {
-  .ap-beat { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 3vh; padding: 120px 6vw 80px; }
-  .ap-demo { order: -1; height: 36svh; }
-  .ap-name { font-size: clamp(40px, 12vw, 76px); }
-  .ap-body { font-size: 15px; }
-  .ap-title { font-size: 20vw; }
-  .ap-demo figcaption { text-align: left; }
+  .gt-figs { font-size: 9.5px; letter-spacing: .16em; }
 }
 
 /* ---- leaves: Work to Notes, the laurel turns into paper ----------------- */

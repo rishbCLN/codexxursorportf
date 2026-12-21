@@ -88,7 +88,6 @@ const LABELS: Record<string, string> = {
   '#about': 'Manifesto',
   '#work': 'Selected work',
   '#research': 'Reading room',
-  '#principles': 'Principles',
   '#toolkit': 'Toolkit',
   '#contact': 'Contact',
 }

@@ -7,33 +7,8 @@ import type { MutableRefObject } from 'react'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
-import {
-  siCplusplus,
-  siDart,
-  siDocker,
-  siEthereum,
-  siFigma,
-  siFlutter,
-  siFramer,
-  siGit,
-  siGraphql,
-  siGreensock,
-  siHtml5,
-  siIpfs,
-  siJavascript,
-  siNextdotjs,
-  siNodedotjs,
-  siPython,
-  siReact,
-  siSass,
-  siSolidity,
-  siTailwindcss,
-  siThreedotjs,
-  siTypescript,
-  siVite,
-  siWebgl,
-} from 'simple-icons'
 import { TOOLKIT_CLUSTERS, TOOLKIT_TOOLS } from './toolkitData'
+import { CAMERA, ICONS, LOGO_FIT, MISSING_ICON, RING_RADIUS, RING_TILT, fitFor, logoPoint, orbitClock } from './toolkitOrbit'
 
 /*
   THE ORBIT — the toolkit as real 3D brand logos revolving around a central
@@ -52,56 +27,18 @@ import { TOOLKIT_CLUSTERS, TOOLKIT_TOOLS } from './toolkitData'
   text layered on top (see TechnologySection in App.tsx).
 */
 
-// Resolve the toolkitData `si` slug -> the real simple-icons record. Kept as an
-// explicit map so tree-shaking only bundles the logos we actually orbit.
-const ICONS: Record<string, { path: string; hex: string }> = {
-  siTypescript,
-  siJavascript,
-  siPython,
-  siCplusplus,
-  siDart,
-  siSolidity,
-  siReact,
-  siNextdotjs,
-  siFlutter,
-  siTailwindcss,
-  siHtml5,
-  siFigma,
-  siThreedotjs,
-  siWebgl,
-  siGreensock,
-  siFramer,
-  siVite,
-  siSass,
-  siNodedotjs,
-  siEthereum,
-  siIpfs,
-  siDocker,
-  siGraphql,
-  siGit,
-}
 
 const CLUSTER_COLORS = TOOLKIT_CLUSTERS.map((c) => new THREE.Color(c.accent))
-// Logos per lobe — the orbit spaces each ring's logos evenly regardless of count.
-const CLUSTER_SIZE = TOOLKIT_CLUSTERS.map((c) => c.items.length)
 
 // --- Orbital geometry (module-level, computed once) ----------------------
 
-const RING_RADIUS = [2.35, 2.85, 3.25, 3.65]
-const RING_TILT = [
-  new THREE.Euler(0.0, 0.0, 0.0),
-  new THREE.Euler(1.15, 0.4, 0.0),
-  new THREE.Euler(-0.7, 0.9, 0.3),
-  new THREE.Euler(0.5, -1.2, -0.2),
-]
-const RING_MATRIX = RING_TILT.map((e) => new THREE.Matrix4().makeRotationFromEuler(e))
-const RING_SPIN = [0.1, -0.08, 0.092, -0.11] // rad/s revolution, alternating
+const RING_EULERS = RING_TILT.map(([x, y, z]) => new THREE.Euler(x, y, z))
 
-const CAM = new THREE.Vector3(0, 0.5, 9.4)
-const LOGO_FIT = 1.05 // world size a logo is normalised to (largest of w/h)
+const CAM = new THREE.Vector3(0, 0.5, 9.4) // the point logos turn to face
 
 // Shared temporaries so useFrame does no per-frame allocation.
 const _pos = new THREE.Vector3()
+const _pt: [number, number, number] = [0, 0, 0]
 const _dir = new THREE.Vector3()
 const _quat = new THREE.Quaternion()
 const _ZAXIS = new THREE.Vector3(0, 0, 1)
@@ -127,18 +64,12 @@ const MAX_OFFSET = 1.0 // how far a logo can be knocked (reined in — stays nea
 // the frame instead of overflowing/clipping. Never scales ABOVE 1, so desktop
 // is pixel-for-pixel unchanged. DESIGN_WIDTH ≈ the world width at the orbit
 // plane on desktop (fov 34, z 8.4).
-const DESIGN_WIDTH = 8.3
-const MIN_FIT = 0.42
-function fitFor(viewportWidth: number): number {
-  return THREE.MathUtils.clamp(viewportWidth / DESIGN_WIDTH, MIN_FIT, 1)
-}
 
 // --- Extruded-logo geometry ---------------------------------------------
 
 const geometryCache = new Map<string, THREE.BufferGeometry>()
 
 // Fallback record so a slug missing from the ICONS map can't throw at render.
-const MISSING_ICON = { path: 'M2 2h20v20H2z', hex: 'b8a0ff' }
 
 function buildLogoGeometry(pathStr: string): THREE.BufferGeometry {
   const cached = geometryCache.get(pathStr)
@@ -206,8 +137,6 @@ function Logo({
   fit: MutableRefObject<number>
 }) {
   const tool = TOOLKIT_TOOLS[index]
-  const ring = tool.cluster
-  const slot = tool.local
   const icon = ICONS[tool.si] ?? MISSING_ICON
 
   const group = useRef<THREE.Group>(null)
@@ -230,9 +159,10 @@ function Logo({
 
     // Orbit position: a point on the ring's tilted circle around the mind.
     // Slots are spaced evenly around the full ring by the lobe's logo count.
-    const angle = slot * ((Math.PI * 2) / CLUSTER_SIZE[ring]) + t * RING_SPIN[ring]
-    const r = RING_RADIUS[ring]
-    _pos.set(Math.cos(angle) * r, 0, Math.sin(angle) * r).applyMatrix4(RING_MATRIX[ring])
+    // (on the shared orbit clock, so the bridge before this section can draw
+    // the same orbit flat, logo for logo)
+    logoPoint(index, orbitClock(), _pt)
+    _pos.set(_pt[0], _pt[1], _pt[2])
 
     // Face the camera so the logo stays readable.
     _dir.copy(CAM).sub(_pos).normalize()
@@ -312,7 +242,7 @@ function RingGuide({ ring }: { ring: number }) {
   const accent = useMemo(() => CLUSTER_COLORS[ring], [ring])
 
   return (
-    <group rotation={RING_TILT[ring]}>
+    <group rotation={RING_EULERS[ring]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[RING_RADIUS[ring], 0.012, 8, 160]} />
         <meshBasicMaterial
@@ -470,7 +400,7 @@ export default function ToolkitCortex({
         // consuming GPU when scrolled away — see ContactConstellation.
         frameloop={active ? 'always' : 'demand'}
         dpr={[1, coarse ? 1.2 : 1.6]}
-        camera={{ position: [0, 0.5, 8.4], fov: 34 }}
+        camera={{ position: CAMERA.position, fov: CAMERA.fov }}
         gl={{ antialias: !coarse, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>

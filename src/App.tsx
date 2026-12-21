@@ -10,10 +10,10 @@ import { isRevealed, triggerReveal } from './reveal'
 import { Bridge } from './sections/Bridge'
 import { Contact } from './sections/Contact'
 import { Emergence } from './sections/Emergence'
+import { Gather } from './sections/Gather'
 import { Hero } from './sections/Hero'
 import { Leaves } from './sections/Leaves'
 import { Manifesto } from './sections/Manifesto'
-import { Principles } from './sections/Principles'
 import { Research } from './sections/Research'
 import { Toolkit } from './sections/Toolkit'
 import { Work } from './sections/Work'
@@ -127,7 +127,10 @@ function App() {
           <Leaves />
         </SceneBoundary>
         <Research />
-        <Principles />
+        {/* Notes to Toolkit: the spilled ink gathers into the glass, and the tools are thrown into orbit. */}
+        <SceneBoundary label="Gather">
+          <Gather />
+        </SceneBoundary>
         <Toolkit />
         <Contact />
       </main>

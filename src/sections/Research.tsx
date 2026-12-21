@@ -6,6 +6,7 @@ import { SectionTag } from '../components/SectionTag'
 import { researchPapers, sections } from '../content'
 import type { Note } from '../content'
 import { GLYPHS, glyphPaths, loop } from '../notesGlyphs'
+import { inkBlob } from '../inkBlob'
 import { useSmoothed } from '../useSmoothed'
 
 /* ---------------------------------------------------------------------------
@@ -24,8 +25,9 @@ import { useSmoothed } from '../useSmoothed'
    Layers move at different speeds as the sheet passes, so the paper has depth.
    At the end ink is spilled on the paper: drops land on the last note and
    the blank page after it, spread as the paper keeps moving, and run together
-   until the whole screen is ink black, the black How I work is set on. It
-   comes in from the right, the way the paper has been moving. Everything is generated from `researchPapers` in content.ts.
+   until the whole screen is ink black. The bridge into the Toolkit picks up
+   from that black. Everything is generated from `researchPapers` in
+   content.ts.
 --------------------------------------------------------------------------- */
 
 const INTRO = 100 // width of the opening sheet, in vw
@@ -290,8 +292,8 @@ function Ink({ pos, last, travel }: { pos: MotionValue<number>; last: number; tr
         const cy = d.y * h
         const body = el.querySelector<SVGPathElement>(`[data-d="${i}"]`)
         const halo = el.querySelector<SVGPathElement>(`[data-h="${i}"]`)
-        if (body) body.setAttribute('d', r > 0.5 ? blob(cx, cy, r, d.seed, v, g) : '')
-        if (halo) halo.setAttribute('d', r > 0.5 ? blob(cx, cy, r * 1.035 + 6, d.seed + 1, v, g) : '')
+        if (body) body.setAttribute('d', r > 0.5 ? inkBlob(cx, cy, r, d.seed, v, 0.05 + 0.11 * (1 - g)) : '')
+        if (halo) halo.setAttribute('d', r > 0.5 ? inkBlob(cx, cy, r * 1.035 + 6, d.seed + 1, v, 0.05 + 0.11 * (1 - g)) : '')
         spatter[i].forEach((s, j) => {
           const dot = el.querySelector<SVGCircleElement>(`[data-s="${i}-${j}"]`)
           if (!dot) return
@@ -330,38 +332,6 @@ function Ink({ pos, last, travel }: { pos: MotionValue<number>; last: number; tr
 function smoothstep(a: number, b: number, x: number) {
   const t = clamp01((x - a) / (b - a))
   return t * t * (3 - 2 * t)
-}
-
-// An ink blot: a circle with a soft, uneven edge that keeps creeping as it
-// grows (the phase of each wave moves with the scroll).
-function blob(cx: number, cy: number, r: number, seed: number, v: number, g: number) {
-  // rougher while small (a fresh splash), calmer as it soaks in
-  const amp = 0.05 + 0.11 * (1 - g)
-  const k = 72
-  const p1 = seed * 1.7
-  const p2 = seed * 2.3
-  const p3 = seed * 0.9
-  const pts: [number, number][] = []
-  for (let i = 0; i < k; i++) {
-    const a = (i / k) * Math.PI * 2
-    const n = 0.35 * Math.sin(3 * a + p2) + 0.3 * Math.sin(5 * a + p1 + v * 0.05) + 0.2 * Math.sin(9 * a + p2 - v * 0.07) + 0.15 * Math.sin(17 * a + p3 + v * 0.11)
-    const rr = r * (1 + amp * n)
-    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr])
-  }
-  // smooth closed curve through the midpoints
-  const mid = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-  let d = ''
-  for (let i = 0; i < k; i++) {
-    const a = pts[i]
-    const b = pts[(i + 1) % k]
-    const m = mid(a, b)
-    if (i === 0) {
-      const m0 = mid(pts[k - 1], a)
-      d += `M${m0[0].toFixed(1)},${m0[1].toFixed(1)}`
-    }
-    d += ` Q${a[0].toFixed(1)},${a[1].toFixed(1)} ${m[0].toFixed(1)},${m[1].toFixed(1)}`
-  }
-  return d + 'Z'
 }
 
 function seeded(seed: number) {
