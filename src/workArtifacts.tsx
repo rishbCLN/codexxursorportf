@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import type { MutableRefObject } from 'react'
 import * as THREE from 'three'
 import type { Emblem } from './content'
-import { canvas, drawEmblem, marbleMap, meander, paintMarble, rng, tex, useGold, useMarble } from './workMaterials'
+import { LAUREL_LEAVES, canvas, drawEmblem, laurelLeaf, marbleMap, meander, paintMarble, rng, tex, useGold, useMarble } from './workMaterials'
 
 /* ---------------------------------------------------------------------------
    WORK ARTIFACTS — the objects on the pedestals, and the meme props that keep
@@ -435,35 +435,16 @@ export function MarbleDuck() {
   )
 }
 
-// Gold laurel wreath for the summit.
+// Gold laurel wreath for the summit. Its leaf layout (laurelLeaf) is shared
+// with the Work-to-Notes transition, which blows these same leaves away.
 export function Laurel() {
   const gold = useGold(0.22)
-  const { leaf, count } = useMemo(() => {
-    const leaf = new THREE.SphereGeometry(1, 16, 10)
-    return { leaf, count: 64 }
-  }, [])
+  const leaf = useMemo(() => new THREE.SphereGeometry(1, 16, 10), [])
   const set = (mesh: THREE.InstancedMesh | null) => {
     if (!mesh) return
     const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const e = new THREE.Euler()
-    const sc = new THREE.Vector3()
-    const p = new THREE.Vector3()
-    for (let i = 0; i < count; i++) {
-      const side = i % 2 === 0 ? 1 : -1
-      const k = Math.floor(i / 2) / (count / 2)
-      // two branches meeting at the bottom, open at the top
-      const a = -Math.PI / 2 + side * (0.18 + k * (Math.PI - 0.55))
-      const r = 0.9 + (i % 4 < 2 ? 0.09 : -0.09)
-      p.set(Math.cos(a) * r, Math.sin(a) * r, 0)
-      e.set(0, 0, a + side * 0.9 + (i % 4 < 2 ? 0.5 : -0.5))
-      q.setFromEuler(e)
-      const size = 0.2 - k * 0.08
-      sc.set(size, size * 0.38, size * 0.16)
-      m.compose(p, q, sc)
-      mesh.setMatrixAt(i, m)
-    }
+    for (let i = 0; i < LAUREL_LEAVES; i++) mesh.setMatrixAt(i, laurelLeaf(i, m))
     mesh.instanceMatrix.needsUpdate = true
   }
-  return <instancedMesh args={[leaf, gold, count]} ref={set} />
+  return <instancedMesh args={[leaf, gold, LAUREL_LEAVES]} ref={set} />
 }

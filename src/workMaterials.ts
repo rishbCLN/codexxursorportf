@@ -285,3 +285,25 @@ export function useGold(rough = 0.24) {
   )
 }
 
+
+// The summit's laurel: where each of its leaves sits, as a matrix in the
+// wreath's own space.
+export const LAUREL_LEAVES = 64
+export function laurelLeaf(i: number, out = new THREE.Matrix4()) {
+  const q = new THREE.Quaternion()
+  const e = new THREE.Euler()
+  const sc = new THREE.Vector3()
+  const p = new THREE.Vector3()
+  const side = i % 2 === 0 ? 1 : -1
+  const k = Math.floor(i / 2) / (LAUREL_LEAVES / 2)
+  // two branches meeting at the bottom, open at the top
+  const a = -Math.PI / 2 + side * (0.18 + k * (Math.PI - 0.55))
+  const r = 0.9 + (i % 4 < 2 ? 0.09 : -0.09)
+  p.set(Math.cos(a) * r, Math.sin(a) * r, 0)
+  e.set(0, 0, a + side * 0.9 + (i % 4 < 2 ? 0.5 : -0.5))
+  q.setFromEuler(e)
+  const size = 0.2 - k * 0.08
+  sc.set(size, size * 0.38, size * 0.16)
+  return out.compose(p, q, sc)
+}
+

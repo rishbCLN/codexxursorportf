@@ -174,7 +174,6 @@ button { font: inherit; }
    recovered after retries — a subtle ambient wash in each section's palette so
    the area degrades gracefully instead of collapsing to nothing. Decorative. */
 .scene-poster { pointer-events: none; }
-.scene-poster--research { background: radial-gradient(60% 55% at 50% 42%, rgba(199,163,103,.07), transparent 70%), #080706; }
 .scene-poster--toolkit { background: radial-gradient(58% 55% at 50% 45%, rgba(183,160,255,.20), transparent 70%), radial-gradient(92% 92% at 50% 60%, rgba(18,16,30,.92), rgba(5,5,5,0) 76%); }
 .scene-poster--contact { background: radial-gradient(55% 50% at 50% 48%, rgba(150,190,255,.16), transparent 72%), radial-gradient(92% 92% at 50% 55%, rgba(10,14,26,.88), rgba(5,5,5,0) 78%); }
 
@@ -232,46 +231,19 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
 .back-top { font: 500 9px var(--mono); display: flex; align-items: center; gap: 8px; }
 .back-top svg { width: 15px; }
 
-.playground { --archive-ink: #241c15; --archive-paper: #e8dcc4; position: relative; overflow: clip; background: #050505; color: #eadfca; isolation: isolate; }
-
-.playground::before { content: ''; position: absolute; inset: 0; z-index: -3; opacity: .24; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; }
-.playground .section-tag { color: #8d806e; }
-.playground .section-tag span { color: #c7a367; }
-
 /* ============ WebGL reading room: pinned stage + crisp DOM overlay ============ */
-.archive-scroll { position: relative; height: 640svh; }
-.archive-marker { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.archive-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; }
 
 /* During the hand-off the room slides left with the slabs, blurs and fades,
    leaving the stage plain black. */
-.archive-room { position: relative; width: 100%; height: 100%; background: #080706; will-change: transform, opacity, filter; }
-.archive-canvas { position: absolute; inset: 0; z-index: 1; }
-.archive-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
 
 /* Top-left title plate */
-.archive-head { position: absolute; z-index: 3; left: clamp(20px,3vw,60px); top: clamp(84px,12vh,130px); pointer-events: none; will-change: transform, opacity; }
-.archive-head h2 { margin: 12px 0 0; font-family: var(--serif); font-size: clamp(26px,2.8vw,44px); font-weight: 400; line-height: .92; letter-spacing: -.04em; }
-.archive-head h2 i { color: #c7a367; }
 
 /* Right-hand index rail */
-.archive-ledger { position: absolute; z-index: 3; right: clamp(20px,3vw,56px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; width: clamp(170px,15vw,220px); padding-left: 16px; border-left: 1px solid rgba(199,163,103,.18); will-change: transform, opacity; }
-.archive-ledger-tag { margin-bottom: 12px; color: #8d806e; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .2em; }
-.archive-ledger-row { display: block; padding: 7px 0; color: #7d7060; text-decoration: none; opacity: .5; transition: opacity .4s,color .4s,transform .4s cubic-bezier(.16,1,.3,1); }
-.archive-ledger-row strong { font-family: var(--serif); font-size: clamp(13px,1vw,16px); font-weight: 400; line-height: 1.15; letter-spacing: -.01em; }
-.archive-ledger-row:hover { opacity: .85; }
-.archive-ledger-row.is-active { opacity: 1; color: #f1e4c8; transform: translateX(4px); }
-.archive-ledger-row.is-active strong { color: var(--row-accent); }
+
 
 /* Reader caption. On wide screens the glass page and the index already show
    the title and summary, so this stays for screen readers only. On phones,
    where the index is hidden, it shows as a small caption. */
-.archive-reader { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.archive-reader-inner { min-width: 0; max-width: 440px; }
-.archive-reader-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: #9a8a70; font: 500 10px var(--mono),monospace; text-transform: uppercase; letter-spacing: .14em; }
-.archive-reader-meta span:first-child { color: var(--paper-accent); }
-.archive-reader-title { margin: 6px 0 0; font-family: var(--serif); font-size: 20px; font-weight: 400; line-height: .95; letter-spacing: -.03em; color: #f4e8cd; }
-.archive-reader-body { margin: 6px 0 0; max-width: 440px; color: #b9ad96; font-family: var(--serif); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .principles-section {
   position: relative;
@@ -371,8 +343,8 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   
   
-  .contact, .capabilities, .playground-static, .experience-section, .principles-section, .recognition-section { padding-inline: 4vw; }
-  .archive-ledger { width: clamp(180px,26vw,240px); }
+  .contact, .capabilities, .experience-section, .principles-section, .recognition-section { padding-inline: 4vw; }
+  
 }
 
 @media (max-width: 600px) {
@@ -450,10 +422,10 @@ footer p { margin: 0; font: 500 9px/1.6 var(--mono); letter-spacing: .08em; }
   
   
   
-  .archive-ledger { display: none; }
-  .archive-head { top: 78px; }
-  .archive-reader { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; padding: 40px 18px 24px; background: linear-gradient(transparent, rgba(8,7,6,.85) 45%); }
-  .archive-reader-meta { gap: 6px 12px; }
+  
+  
+  
+  
   
   
   
@@ -697,9 +669,8 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 /* ---- 02 work ------------------------------------------------------------ */
 
 /* ---- 03 reading room / 04 principles / 05 toolkit -------------------------- */
-.archive-head .section-tag, .toolkit-head .section-tag { color: #9b927f; }
-.archive-head h2 { font-family: var(--sans); font-weight: 700; text-transform: uppercase; letter-spacing: -.04em; }
-.archive-head h2 .split-mask.is-serif .split-word { color: #d6b06a; }
+.toolkit-head .section-tag { color: #9b927f; }
+
 .principles-sticky h2 { text-transform: uppercase; }
 .principle-card { position: relative; overflow: hidden; }
 .principle-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.16), transparent 45%); transition: opacity .5s var(--ease-out); }
@@ -1165,4 +1136,68 @@ html.reduce-motion .tn-caret { display: none; }
 @media (max-aspect-ratio: 9/10) {
   .br-plan { width: 84px; height: 98px; }
   .br-figs { font-size: 9.5px; letter-spacing: .16em; }
+}
+
+/* ---- leaves: Work to Notes, the laurel turns into paper ----------------- */
+.wn { position: relative; z-index: 3; height: 380svh; margin-top: -100svh; pointer-events: none; }
+.wn-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--ink); }
+.wn-work { position: absolute; inset: 0; z-index: 1; will-change: opacity; }
+.wn-words { position: absolute; z-index: 2; left: var(--gutter); bottom: clamp(48px, 12vh, 140px); display: grid; }
+.wn-words p { grid-area: 1 / 1; margin: 0; font: 800 clamp(44px, 7.2vw, 132px)/.86 var(--sans); letter-spacing: -.06em; text-transform: uppercase; color: #ece8dc; will-change: transform, opacity; }
+.wn-words em { font: italic 400 1.02em/.9 var(--serif); letter-spacing: -.025em; text-transform: none; color: var(--acid); }
+.wn-paper { position: absolute; inset: 0; z-index: 3; background: #ece6d6; will-change: opacity; }
+
+/* ---- notes: the write-ups, ink on paper --------------------------------- */
+.nt { --sheet: #ece6d6; --ink: #15130f; --ink-soft: #6c665b; position: relative; background: #050505; }
+.nt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.nt-track { position: absolute; top: 0; left: 0; height: 100%; background: var(--sheet); color: var(--ink); will-change: transform; }
+.nt-track svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.nt-sheet { position: absolute; top: 0; width: 100vw; height: 100%; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); align-items: center; gap: 4vw; padding: clamp(96px, 13vh, 140px) 6vw clamp(64px, 10vh, 110px); box-sizing: border-box; }
+.nt-numeral { position: absolute; z-index: 0; right: 3vw; bottom: -.16em; font: italic 400 clamp(260px, 44vw, 760px)/.8 var(--serif); color: transparent; -webkit-text-stroke: 1.2px rgba(21, 19, 15, .1); pointer-events: none; will-change: transform; }
+.nt-text { position: relative; z-index: 1; display: grid; gap: clamp(18px, 3vh, 30px); will-change: transform; }
+.nt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; font: 500 10.5px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
+.nt-field { position: relative; color: var(--ink); }
+.nt-field svg { position: absolute; left: -18px; top: -14px; width: calc(100% + 36px); height: calc(100% + 28px); overflow: visible; }
+.nt-field svg path { stroke: var(--accent); stroke-width: 2.4; }
+.nt-title { position: relative; margin: 0; display: flex; flex-wrap: wrap; gap: 0 .24em; font: 800 clamp(48px, 6.6vw, 124px)/.9 var(--sans); letter-spacing: -.065em; text-transform: uppercase; color: var(--ink); }
+.nt-word { display: inline-block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
+.nt-word > span { display: inline-block; transform-origin: 0 100%; will-change: transform; }
+.nt-underline { position: absolute; left: 0; bottom: -18px; width: min(60%, 420px); height: 18px; overflow: visible; }
+.nt-underline path { stroke: var(--ink); stroke-width: 3.2; }
+.nt-abstract { margin: 0; max-width: 34ch; font: 400 clamp(18px, 1.55vw, 26px)/1.4 var(--serif); color: #2b2822; }
+.nt-abstract mark { position: relative; background: none; color: inherit; }
+.nt-abstract mark i { position: absolute; z-index: 0; left: -4px; right: -4px; top: 18%; bottom: 4%; background: var(--accent); opacity: .42; transform-origin: 0 50%; border-radius: 2px 6px 3px 5px; }
+.nt-abstract mark span { position: relative; }
+.nt-margin { position: relative; display: flex; align-items: flex-end; gap: 6px; margin-top: 4px; }
+.nt-margin svg { width: clamp(120px, 14vw, 220px); height: auto; overflow: visible; }
+.nt-margin svg path { stroke: var(--ink); stroke-width: 2.4; }
+.nt-script { font: 400 clamp(34px, 3.6vw, 60px)/1 'Mrs Saint Delafield', var(--serif); color: #24201a; white-space: nowrap; }
+.nt-glyph { position: relative; z-index: 1; margin: 0; justify-self: center; width: min(40vw, 62svh); will-change: transform; }
+.nt-glyph svg { display: block; width: 100%; height: auto; overflow: visible; }
+.nt-glyph svg path { stroke: var(--ink); stroke-width: 5.5; }
+.nt-glyph figcaption { margin-top: 14px; font: 500 10px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); text-align: center; }
+.nt-intro { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: clamp(20px, 3.4vh, 36px); }
+.nt-tag { color: var(--ink-soft); }
+.nt-tag span { color: var(--ink); }
+.nt-intro-title { margin: 0; display: grid; font: 800 clamp(64px, 12vw, 230px)/.82 var(--sans); letter-spacing: -.07em; text-transform: uppercase; will-change: transform; }
+.nt-intro-title em { font: italic 400 1em/.9 var(--serif); letter-spacing: -.03em; text-transform: none; padding-left: .32em; }
+.nt-intro-note { position: relative; display: flex; align-items: center; gap: 16px; margin: 0; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
+.nt-intro-arrow { width: 120px; height: 30px; overflow: visible; }
+.nt-intro-arrow path { stroke: var(--ink); stroke-width: 2.6; }
+.nt-tear { position: absolute; top: 0; height: 100%; }
+.nt-tear-edge { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.nt-tear-edge path { fill: #050505; stroke: none; }
+.nt-tear-note { position: absolute; left: -26vw; top: 44%; }
+.nt-progress { position: absolute; z-index: 2; left: 6vw; right: 6vw; bottom: clamp(22px, 4vh, 40px); display: flex; align-items: center; gap: 18px; font: 500 10px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #6c665b; pointer-events: none; }
+.nt-progress i { flex: 1; height: 1px; background: rgba(21, 19, 15, .14); overflow: hidden; }
+.nt-progress b { display: block; height: 100%; background: #15130f; transform-origin: 0 50%; }
+html.on-paper .site-header, html.on-leaf .site-header { color: #15130f; }
+@media (max-aspect-ratio: 9/10) {
+  .nt-sheet { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 4vh; padding: 92px 7vw 70px; }
+  .nt-glyph { order: -1; width: min(62vw, 34svh); }
+  .nt-title { font-size: clamp(38px, 11vw, 72px); }
+  .nt-abstract { font-size: 17px; }
+  .nt-script { font-size: 32px; }
+  .nt-numeral { font-size: 70vw; }
+  .nt-intro-title { font-size: 19vw; }
 }

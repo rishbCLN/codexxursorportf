@@ -333,7 +333,6 @@ export function Loader() {
       { p: within(import('../SonicRing'), 7000), w: 30, stage: 'Ring' },
       { p: within(import('../SonicExitRing'), 7000), w: 30, stage: 'Ring' },
       { p: within(whenHeroReady(), 7000), w: 200, stage: 'Ring' },
-      { p: within(import('../ResearchArchive'), 7000), w: 120, stage: 'Scenes' },
       { p: within(import('../ToolkitCortex'), 7000), w: 160, stage: 'Scenes' },
       { p: within(import('../ContactConstellation'), 7000), w: 120, stage: 'Scenes' },
       { p: within(fontLoads, 4000), w: 160, stage: 'Type' },

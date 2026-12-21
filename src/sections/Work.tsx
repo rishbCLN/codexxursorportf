@@ -1,4 +1,4 @@
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion, useMotionValue, useScroll, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 import { ArrowUpRight, Github } from 'lucide-react'
 import { lazy, Suspense, useCallback, useRef } from 'react'
@@ -210,6 +210,19 @@ function Placard({ project, index, f, still }: { project: Project; index: number
       <span>{card.medium}</span>
       {COMPANION[prop] && <span>{COMPANION[prop]}</span>}
     </motion.aside>
+  )
+}
+
+// The overlays of the climb's last frame (summit copy and a full rail), for
+// the Work-to-Notes transition, which starts on exactly that frame.
+export function WorkEndOverlay({ n }: { n: number }) {
+  const f = useMotionValue(n)
+  return (
+    <>
+      <div className="wk-shade" />
+      <Summit f={f} n={n} still={false} />
+      <Rail f={f} n={n} />
+    </>
   )
 }
 

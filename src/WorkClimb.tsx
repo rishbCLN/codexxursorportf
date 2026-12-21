@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { Suspense, useEffect, useMemo, useRef } from 'react'
+import type { ReactNode } from 'react'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import type { Project } from './content'
@@ -363,7 +364,7 @@ function Rig({ progress, n, f, still }: { progress: MotionValue<number>; n: numb
   return null
 }
 
-function Scene({ progress, projects, still }: { progress: MotionValue<number>; projects: Project[]; still: boolean }) {
+function Scene({ progress, projects, still, hideLaurel, children }: { progress: MotionValue<number>; projects: Project[]; still: boolean; hideLaurel?: boolean; children?: ReactNode }) {
   const n = projects.length
   const f = useRef(-1)
   const specs = useMemo(() => projects.map((p, i) => exhibitOf(p, i)), [projects])
@@ -388,7 +389,7 @@ function Scene({ progress, projects, still }: { progress: MotionValue<number>; p
         <Exhibit key={i} index={i} spec={spec} f={f} />
       ))}
       <group ref={laurel} position={[0, topOf(n) + 1.9, 0]}>
-        <Laurel />
+        {!hideLaurel && <Laurel />}
         <pointLight position={[0, 0, 1.6]} intensity={6} distance={6} color="#ffd38a" />
       </group>
       <Environment resolution={128}>
@@ -396,11 +397,30 @@ function Scene({ progress, projects, still }: { progress: MotionValue<number>; p
         <Lightformer form="rect" intensity={1.2} color="#9fb6d6" position={[6, -1, 3]} scale={[6, 8, 1]} />
         <Lightformer form="ring" intensity={2} color="#ffffff" position={[0, 6, -4]} scale={4} />
       </Environment>
+      {/* extra scene parts from a section that reuses the climb (rendered last,
+          so their frames run after the camera rig) */}
+      {children}
     </>
   )
 }
 
-export default function WorkClimb({ progress, projects, active, lowPower, still = false }: { progress: MotionValue<number>; projects: Project[]; active: boolean; lowPower: boolean; still?: boolean }) {
+export default function WorkClimb({
+  progress,
+  projects,
+  active,
+  lowPower,
+  still = false,
+  hideLaurel = false,
+  children,
+}: {
+  progress: MotionValue<number>
+  projects: Project[]
+  active: boolean
+  lowPower: boolean
+  still?: boolean
+  hideLaurel?: boolean
+  children?: ReactNode
+}) {
   const { canvasKey, onCreated } = useWebGLResilience()
   return (
     <div className="wk-canvas" aria-hidden="true">
@@ -415,7 +435,9 @@ export default function WorkClimb({ progress, projects, active, lowPower, still 
       >
         <FramerClock active={active} />
         <Suspense fallback={null}>
-          <Scene progress={progress} projects={projects} still={still} />
+          <Scene progress={progress} projects={projects} still={still} hideLaurel={hideLaurel}>
+            {children}
+          </Scene>
         </Suspense>
       </Canvas>
     </div>

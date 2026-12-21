@@ -120,7 +120,31 @@ export const projects: Project[] = [
 
 // Write-ups shown in the Notes section. Each one is drawn onto a glass page in
 // the 3D scene, so keep titles short.
-export const researchPapers = [
+/* ---------------------------------------------------------------------------
+   NOTES — the write-ups. The Notes section reads only this list: each entry
+   becomes one sheet of the paper scroll. To add a note, add an entry.
+
+   - accent:  the highlighter colour used on this sheet
+   - glyph:   the ink drawing beside the text, drawn as you scroll
+              'network', 'chain', 'brackets', 'gauge', 'wave' or 'grid'
+              (leave it out and one is picked by position)
+   - margin:  a few words handwritten in the margin (optional)
+--------------------------------------------------------------------------- */
+
+export type Glyph = 'network' | 'chain' | 'brackets' | 'gauge' | 'wave' | 'grid'
+
+export type Note = {
+  id: string
+  title: string
+  field: string
+  year: string
+  accent: string
+  abstract: string
+  glyph?: Glyph
+  margin?: string
+}
+
+export const researchPapers: Note[] = [
   {
     id: 'mesh',
     title: 'Messaging without a network',
@@ -128,6 +152,8 @@ export const researchPapers = [
     year: '2026',
     accent: '#e7b65c',
     abstract: 'Phones pass messages along over short-range radio when there is no signal, then upload them once any phone is back online.',
+    glyph: 'network',
+    margin: 'no signal, no problem',
   },
   {
     id: 'civic',
@@ -136,6 +162,8 @@ export const researchPapers = [
     year: '2025',
     accent: '#ff64bc',
     abstract: 'Every status change is saved as a new event, so the full history of each civic issue stays checkable.',
+    glyph: 'chain',
+    margin: 'by design',
   },
   {
     id: 'toolkit',
@@ -144,6 +172,8 @@ export const researchPapers = [
     year: '2026',
     accent: '#6df7ff',
     abstract: 'Small Node.js tools built on the standard library alone, each short enough to read in one sitting.',
+    glyph: 'brackets',
+    margin: 'just node',
   },
   {
     id: 'performance',
@@ -152,6 +182,8 @@ export const researchPapers = [
     year: '2026',
     accent: '#ffad42',
     abstract: 'Each 3D scene loads only when needed, pauses off screen and gets lighter on low-power phones.',
+    glyph: 'gauge',
+    margin: 'smooth or nothing',
   },
 ]
 
@@ -182,7 +214,6 @@ export const principles = [
   },
 ]
 
-export type ResearchPaper = (typeof researchPapers)[number]
 
 // About. The paragraph is read word by word as it scrolls through the
 // viewport; `accent` styles a run in the serif italic or the gold signal.

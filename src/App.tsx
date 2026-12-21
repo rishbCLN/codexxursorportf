@@ -11,6 +11,7 @@ import { Bridge } from './sections/Bridge'
 import { Contact } from './sections/Contact'
 import { Emergence } from './sections/Emergence'
 import { Hero } from './sections/Hero'
+import { Leaves } from './sections/Leaves'
 import { Manifesto } from './sections/Manifesto'
 import { Principles } from './sections/Principles'
 import { Research } from './sections/Research'
@@ -121,6 +122,10 @@ function App() {
           <Bridge />
         </SceneBoundary>
         <Work />
+        {/* Work to Notes: the summit's laurel blows away and turns into paper. */}
+        <SceneBoundary label="Leaves">
+          <Leaves />
+        </SceneBoundary>
         <Research />
         <Principles />
         <Toolkit />
