@@ -4,7 +4,7 @@ import { usePrefersReducedMotion } from '../lib/hooks'
 
 type CursorState = { visible: boolean; hover: boolean; label: string; down: boolean; text: boolean }
 
-const INTERACTIVE = '[data-cursor], a, button, [role="button"], summary, label, .project-visual'
+const INTERACTIVE = '[data-cursor], a, button, [role="button"], summary, label'
 const TEXT_FIELDS = 'input, textarea, [contenteditable="true"]'
 
 // Two-part cursor: a precise dot that sits exactly on the pointer and a ring

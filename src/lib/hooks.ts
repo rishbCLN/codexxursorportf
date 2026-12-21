@@ -38,7 +38,7 @@ export type Reveal<T extends Element> = {
  * One-shot entrance reveal that behaves on the way back up.
  *
  * `whileInView={{ once: true }}` plays an entrance whenever an element first
- * intersects, from either edge. After a menu jump, the curtain cut or a fast
+ * intersects, from either edge. After a jump, the curtain cut or a fast
  * fling skips a section, scrolling back up then makes every heading in it
  * rise *into* the top edge, out of sync with the scroll. Here the first sight
  * decides: arriving from below (normal reading) plays the entrance, while

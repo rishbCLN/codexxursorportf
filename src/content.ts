@@ -18,8 +18,7 @@ export const site = {
   year: new Date().getFullYear(),
 }
 
-// The page in order. Section labels and the menu both read from this list,
-// so the two can never drift apart.
+// The page in order. Every section's label reads from this list.
 export const sections = {
   about: 'About',
   work: 'Work',
@@ -29,8 +28,6 @@ export const sections = {
   contact: 'Contact',
 } as const
 
-export const nav = (Object.keys(sections) as (keyof typeof sections)[]).map((id) => ({ label: sections[id], href: `#${id}` }))
-
 export const socials = [
   { label: 'GitHub', href: site.github },
   { label: 'LinkedIn', href: site.linkedin },
@@ -38,7 +35,45 @@ export const socials = [
 ].filter((link) => link.href)
 
 // `highlight` is the one fact worth knowing before opening the repo.
-export const projects = [
+/* ---------------------------------------------------------------------------
+   PROJECTS — the Work section reads only this list.
+
+   To add a project, add one entry. The climb grows by one exhibit, the spiral
+   gets taller, the rail gets a new mark and the page gets longer on its own.
+
+   The 3D side of an entry:
+   - artifact: the object on its pedestal.
+       'amphora'  a terracotta vase; the emblems are painted round its body
+       'stele'    a carved marble tablet; the emblems are carved into it
+       'anvil'    a forge anvil with a hot bar and sparks
+       'coin'     a big gold coin; the first emblem is struck on its face
+     Leave it out and one is picked for you by position.
+   - emblems: little pictures used by the vase, the tablet and the coin.
+       phone, signal, pin, chain, cube, terminal, globe, gear, bolt, code
+   - prop: a small meme object carved in marble or cast in gold that keeps the
+     artifact company: 'cursor', 'shades', 'duck', or 'none'.
+--------------------------------------------------------------------------- */
+
+export type Artifact = 'amphora' | 'stele' | 'anvil' | 'coin'
+export type Emblem = 'phone' | 'signal' | 'pin' | 'chain' | 'cube' | 'terminal' | 'globe' | 'gear' | 'bolt' | 'code'
+export type Prop = 'cursor' | 'shades' | 'duck' | 'none'
+
+export type Project = {
+  id: string
+  title: string // use \n to break the title into lines
+  type: string
+  year: string
+  description: string
+  tags: string[]
+  platform: string
+  highlight: string
+  repo: string
+  artifact?: Artifact
+  emblems?: Emblem[]
+  prop?: Prop
+}
+
+export const projects: Project[] = [
   {
     id: 'mesh',
     title: 'MESH\nALERT',
@@ -46,11 +81,12 @@ export const projects = [
     year: '2026',
     description: 'An offline messaging app for disaster zones. Phones pass messages to each other without internet, and everything syncs to a live rescue map once any phone reconnects.',
     tags: ['Flutter', 'Dart', 'Mesh networking'],
-    theme: 'mesh',
-    device: 'phone',
     platform: 'Android',
     highlight: 'Live rescue map',
     repo: 'https://github.com/rishbCLN/mesh_net',
+    artifact: 'amphora',
+    emblems: ['phone', 'signal', 'phone', 'pin'],
+    prop: 'cursor',
   },
   {
     id: 'civic',
@@ -59,11 +95,12 @@ export const projects = [
     year: '2025',
     description: 'A tracker for broken public infrastructure. Every update is saved as a new record that cannot be edited later: photos go to IPFS and the history is kept on Ethereum.',
     tags: ['React', 'Solidity', 'IPFS'],
-    theme: 'civic',
-    device: 'laptop',
     platform: 'Web',
     highlight: 'Deployed on Sepolia',
     repo: 'https://github.com/rishbCLN/civic-issue-reporting',
+    artifact: 'stele',
+    emblems: ['chain', 'cube', 'pin'],
+    prop: 'shades',
   },
   {
     id: 'toolkit',
@@ -72,11 +109,12 @@ export const projects = [
     year: '2026',
     description: 'Small Node.js command-line tools with no dependencies: a Pomodoro timer, a snippet manager, a JSON viewer, a mock API server and a port killer.',
     tags: ['Node.js', 'CLI'],
-    theme: 'cli',
-    device: 'laptop',
     platform: 'Terminal',
     highlight: 'Five tools so far',
     repo: 'https://github.com/rishbCLN?tab=repositories',
+    artifact: 'anvil',
+    emblems: ['terminal', 'gear'],
+    prop: 'duck',
   },
 ]
 
@@ -144,7 +182,6 @@ export const principles = [
   },
 ]
 
-export type Project = (typeof projects)[number]
 export type ResearchPaper = (typeof researchPapers)[number]
 
 // About. The paragraph is read word by word as it scrolls through the

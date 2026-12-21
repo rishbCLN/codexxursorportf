@@ -1,7 +1,7 @@
 import type Lenis from 'lenis'
 
 // The single Lenis instance (null when smooth scrolling is off), plus a
-// reference-counted scroll lock used by the loader and the menu.
+// reference-counted scroll lock used by the loader.
 let lenis: Lenis | null = null
 let locks = 0
 
@@ -28,7 +28,7 @@ export function unlockScroll() {
   }
 }
 
-// Long jumps (the menu, "Back to top", a shared #link) don't fly through the
+// Long jumps ("Back to top", a shared #link) don't fly through the
 // page. Gliding 20+ screens in a second ran the pinned hero, the warp and every
 // 3D stage at fast-forward, and woke and slept each WebGL scene on the way: on
 // the trip back to the top the whole site visibly tore. Instead a curtain
