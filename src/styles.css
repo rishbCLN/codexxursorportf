@@ -1147,6 +1147,30 @@ html.reduce-motion .tn-caret { display: none; }
 .wn-words em { font: italic 400 1.02em/.9 var(--serif); letter-spacing: -.025em; text-transform: none; color: var(--acid); }
 .wn-paper { position: absolute; inset: 0; z-index: 3; background: #ece6d6; will-change: opacity; }
 
+/* ---- method: Notes to How I work, a rough circle made into one system --- */
+.mt { position: relative; z-index: 6; height: 420svh; margin-bottom: -100svh; pointer-events: none; }
+.mt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #050505; }
+.mt-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mt-ink { fill: none; stroke: #ece6d6; stroke-linecap: round; stroke-linejoin: round; }
+.mt-dot { fill: #ece6d6; filter: drop-shadow(0 0 6px rgba(236, 230, 214, .7)); }
+.mt-measure { opacity: 0; }
+.mt-measure line { stroke: rgba(143, 178, 207, .55); stroke-width: .8; }
+.mt-measure text { fill: #8fb2cf; font: 500 10px var(--mono); letter-spacing: .16em; }
+.mt-gyro-wrap { position: absolute; width: 0; height: 0; perspective: 1600px; }
+.mt-gyro { position: absolute; left: 0; top: 0; transform-style: preserve-3d; will-change: transform; }
+.mt-ring { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 1.4px solid color-mix(in srgb, #ece6d6 calc(var(--ring-tint, 1) * 100%), var(--ring)); border-radius: 50%; opacity: 0; transform-style: preserve-3d; will-change: transform, opacity, width, height; }
+.mt-ring i { position: absolute; inset: -2px; border-radius: 50%; border-top: 2.4px solid var(--ring); filter: drop-shadow(0 0 6px var(--ring)); transform: rotate(var(--arc, 0deg)); opacity: calc(1 - var(--ring-tint, 1)); }
+.mt-names { position: absolute; left: var(--gutter); bottom: clamp(48px, 12vh, 140px); display: grid; }
+.mt-names p { grid-area: 1 / 1; margin: 0; display: grid; font: 800 clamp(40px, 5.6vw, 104px)/.84 var(--sans); letter-spacing: -.065em; text-transform: uppercase; color: #ece8dc; will-change: transform, opacity; }
+.mt-names small { margin-bottom: 14px; font: 500 11px/1 var(--mono); letter-spacing: .2em; }
+.mt-figs { position: absolute; left: var(--gutter); top: clamp(96px, 14vh, 140px); display: grid; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #8f8c83; }
+.mt-figs > span { grid-area: 1 / 1; white-space: nowrap; will-change: opacity; }
+.mt-figs b { margin-right: 12px; font-weight: 500; color: var(--acid); }
+@media (max-aspect-ratio: 9/10) {
+  .mt-names p { font-size: 11vw; }
+  .mt-figs { font-size: 9.5px; letter-spacing: .16em; }
+}
+
 /* ---- notes: the write-ups, ink on paper --------------------------------- */
 .nt { --sheet: #ece6d6; --ink: #15130f; --ink-soft: #6c665b; position: relative; background: #050505; }
 .nt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }

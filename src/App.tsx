@@ -13,6 +13,7 @@ import { Emergence } from './sections/Emergence'
 import { Hero } from './sections/Hero'
 import { Leaves } from './sections/Leaves'
 import { Manifesto } from './sections/Manifesto'
+import { Method } from './sections/Method'
 import { Principles } from './sections/Principles'
 import { Research } from './sections/Research'
 import { Toolkit } from './sections/Toolkit'
@@ -127,6 +128,10 @@ function App() {
           <Leaves />
         </SceneBoundary>
         <Research />
+        {/* Notes to How I work: a rough circle, made precise, becomes the cards' diagram. */}
+        <SceneBoundary label="Method">
+          <Method />
+        </SceneBoundary>
         <Principles />
         <Toolkit />
         <Contact />
