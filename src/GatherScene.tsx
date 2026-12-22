@@ -176,6 +176,10 @@ export default function GatherScene({ p, w, h, live }: { p: MotionValue<number>;
       const R = rippleFront(hand, sphere.r, w, h)
       const stage = el.parentElement
       if (stage) {
+        // Once the ripple has passed the whole screen the bridge is gone: hide
+        // its stage outright, so its ground can never slide over the Toolkit
+        // when it unpins, however fast the swipe.
+        stage.style.visibility = hand >= 0.999 ? 'hidden' : ''
         const mask = hand > 0 ? `radial-gradient(circle at ${sphere.x.toFixed(1)}px ${sphere.y.toFixed(1)}px, transparent ${R.toFixed(1)}px, #000 ${(R + lam * 1.8).toFixed(1)}px)` : 'none'
         stage.style.maskImage = mask
         stage.style.setProperty('-webkit-mask-image', mask)
