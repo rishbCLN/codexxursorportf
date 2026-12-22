@@ -401,7 +401,7 @@ function Hole({ progress }: { progress: MotionValue<number> }) {
 }
 
 // Few, so the corridor reads as the walls and the frames, not a snowstorm.
-const STAR_COUNT = 240
+const STAR_COUNT = 170
 // Corridor geometry (TUNNEL, WARP_WRAPS) and the depth-travel origin
 // (WARP_ANCHOR) are shared with the encounter layer via ./warp so both fields
 // move through the identical space at the identical, purely scroll-driven speed.
@@ -433,15 +433,9 @@ const FADE_FAR = 18
 // (fast scroll = long streaks) on top of the resting baseline, easing back
 // gracefully to REST_TRAIL instead of snapping shut.
 //
-// On top of that, three things carry the speed:
-//  - Each streak is split like light through a prism: a blue-white head and a
-//    tail that runs out through amber into red, stronger the faster you go,
-//    the same spectrum that wrapped the ring at the touch.
-//  - At speed the corridor twists: every star turns round the axis by its
-//    depth, so the far field lags the near one and straight streaks bend into
-//    a vortex. Stop scrolling and it unwinds straight.
-//  - The jump: just past the hole the streaks are flung to full length for a
-//    beat, as if the ring had kicked you to light speed, then settle.
+// Stars are a calm ivory with a faint tail, few enough that the corridor reads
+// as its walls and the frames. At speed the far field turns a touch, and just
+// past the hole the streaks are flung long for a beat, then settle.
 const JUMP = [WARP_IN, WARP_IN + 0.022, WARP_FULL + 0.012] as const
 const MAX_TRAIL = 9
 
@@ -493,7 +487,7 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
       const trail = Math.max(THREE.MathUtils.clamp(speed * 26 + REST_TRAIL, REST_TRAIL, 7), REST_TRAIL + jump * (MAX_TRAIL - REST_TRAIL))
       // 0 at rest, 1 at a hard fling: how far the light splits and the tunnel turns.
       const rush = THREE.MathUtils.clamp(speed * 3.2 + jump, 0, 1)
-      const twist = rush * 0.85 // radians of turn across one tunnel length
+      const twist = rush * 0.12 // radians of turn across one tunnel length
       const arr = positions
 
       for (let i = 0; i < STAR_COUNT; i++) {
@@ -518,14 +512,14 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
         arr[h + 5] = z - trail // tail (streaks back)
         // Head: white, cooling to blue-violet with speed.
         const hb = fade
-        colors[h] = hb * (1 - 0.45 * rush + 0.1 * temp)
-        colors[h + 1] = hb * (1 - 0.18 * rush)
-        colors[h + 2] = hb
+        colors[h] = hb * 0.95
+        colors[h + 1] = hb * (0.93 - 0.02 * temp)
+        colors[h + 2] = hb * (0.88 - 0.04 * temp)
         // Tail: warm white at rest, amber then red as the light splits.
-        const tb = fade * (0.55 + 0.35 * rush)
+        const tb = fade * 0.22
         colors[h + 3] = tb
-        colors[h + 4] = tb * (0.9 - 0.62 * rush - 0.1 * temp)
-        colors[h + 5] = tb * (0.82 - 0.8 * rush)
+        colors[h + 4] = tb * 0.95
+        colors[h + 5] = tb * 0.88
       }
       lines.current.geometry.attributes.position.needsUpdate = true
       lines.current.geometry.attributes.color.needsUpdate = true
@@ -544,20 +538,19 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
 }
 
 /*
-  The tube. A corridor of light you fly down, drawn on the inside of one long
-  cylinder by a single shader, all of it fixed in corridor space so it moves
-  with the scroll exactly like the stars and the frames:
-   - fine filaments run the length of the wall and twist into a spiral at
-     speed, each its own brightness, with bright packets running along them;
-   - gold ribs every RIB units, the echo of the ring you dove through, which
-     split into red, green and blue as you rush;
-   - a slow aurora of teal and violet washes round the wall;
-   - it all fades into the dark far down the corridor and just before the lens.
+  The tube. A quiet architectural corridor drawn on the inside of one long
+  cylinder by a single shader, fixed in corridor space so it moves with the
+  scroll exactly like the stars and the frames. Deliberately restrained: one
+  ivory tone, hairline weight, nothing that pulses or changes colour.
+   - a few hairlines run the length of the wall;
+   - thin ribs cross them every RIB units, a faint gold every third one;
+   - a soft warm light sits far down the corridor where the lines converge;
+   - it all fades into the dark far away and just before the lens.
 */
 const TUBE_R = 3.6
 const TUBE_NEAR = CAM_Z + 2
 const TUBE_FAR = CAM_Z - TUNNEL - 8
-const RIB = 14
+const RIB = 7
 
 const TUBE_VERT = /* glsl */ `
 varying vec3 vW;
@@ -569,49 +562,34 @@ void main(){
 `
 const TUBE_FRAG = /* glsl */ `
 uniform float uTravel;
-uniform float uRush;
-uniform float uTime;
 uniform float uOpacity;
 varying vec3 vW;
-float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float thin(float x, float w){ float g = abs(fract(x - 0.5) - 0.5) / max(fwidth(x) * w, 1e-4); return 1.0 - min(g, 1.0); }
 void main(){
   float d = vW.z - uTravel;                  // corridor coordinate
   float dist = ${CAM_Z.toFixed(1)} - vW.z;     // distance ahead of the lens
   float u = atan(vW.y, vW.x) / 6.28318 + 0.5;
-  float fade = smoothstep(1.5, 9.0, dist) * (1.0 - smoothstep(42.0, 74.0, dist));
+  float fade = smoothstep(2.0, 12.0, dist) * (1.0 - smoothstep(30.0, 66.0, dist));
 
-  // Filaments, twisting into a spiral the faster you go.
-  float n = 44.0;
-  float a = u * n + d * (0.035 + uRush * 0.08);
-  float id = floor(a);
-  float h = hash(id);
-  float fil = thin(a, 1.1) * (0.18 + 0.5 * h * h);
-  // Packets of light running along a third of them.
-  float run = fract(d * 0.03 + h * 9.0 + uTime * (0.05 + 0.09 * h));
-  float packet = smoothstep(0.86, 0.995, run) * step(0.66, h) * thin(a, 1.6) * (1.6 + uRush * 2.0);
+  // Hairlines along the wall.
+  float lines = thin(u * 24.0, 1.0) * 0.16;
+  // Ribs across it; every third one is gold and a little stronger.
+  float r = d / ${RIB.toFixed(1)};
+  float rib = thin(r, 1.0);
+  float major = step(2.5, mod(floor(r + 0.5), 3.0) + 0.5) ;
+  vec3 ivory = vec3(0.93, 0.91, 0.86);
+  vec3 gold = vec3(0.91, 0.71, 0.36);
+  vec3 col = ivory * lines + mix(ivory * 0.14, gold * 0.42, major) * rib;
 
-  // Gold ribs, split into RGB ghosts as you rush.
-  float k = 0.05 + uRush * 0.22;
-  float rr = thin(d / ${RIB.toFixed(1)} - k / ${RIB.toFixed(1)}, 1.4);
-  float rg = thin(d / ${RIB.toFixed(1)}, 1.4);
-  float rb = thin(d / ${RIB.toFixed(1)} + k / ${RIB.toFixed(1)}, 1.4);
-  vec3 rib = vec3(1.0, 0.79, 0.34) * rg * 0.75 + vec3(rr, 0.0, rb) * uRush * 0.6;
+  // Warm light far down the corridor.
+  col += gold * 0.05 * smoothstep(28.0, 60.0, dist);
 
-  // Aurora.
-  float band = 0.5 + 0.5 * sin(u * 6.28318 * 2.0 + d * 0.07 + sin(d * 0.021 + uTime * 0.07) * 2.4);
-  band = pow(band, 5.0);
-  vec3 aur = mix(vec3(0.12, 0.78, 0.74), vec3(0.47, 0.33, 1.0), 0.5 + 0.5 * sin(d * 0.045 + uTime * 0.04)) * band * 0.16;
-
-  vec3 col = vec3(0.62, 0.74, 1.0) * fil + vec3(1.0, 0.86, 0.6) * packet + rib + aur;
   gl_FragColor = vec4(col * fade * uOpacity, 1.0);
 }
 `
 
 function Tube({ progress }: { progress: MotionValue<number> }) {
   const active = useTransform(progress, [WARP_IN, WARP_FULL, 0.92, 0.955], [0, 1, 1, 0], { clamp: true })
-  const velocity = useVelocity(progress)
-  const smoothVel = useSpring(velocity, { stiffness: 55, damping: 28, mass: 0.9 })
   const mesh = useRef<THREE.Mesh>(null)
   const geo = useMemo(() => {
     const g = new THREE.CylinderGeometry(TUBE_R, TUBE_R, TUBE_NEAR - TUBE_FAR, 128, 1, true)
@@ -623,7 +601,7 @@ function Tube({ progress }: { progress: MotionValue<number> }) {
       new THREE.ShaderMaterial({
         vertexShader: TUBE_VERT,
         fragmentShader: TUBE_FRAG,
-        uniforms: { uTravel: { value: 0 }, uRush: { value: 0 }, uTime: { value: 0 }, uOpacity: { value: 0 } },
+        uniforms: { uTravel: { value: 0 }, uOpacity: { value: 0 } },
         transparent: true,
         depthWrite: false,
         depthTest: false,
@@ -640,7 +618,7 @@ function Tube({ progress }: { progress: MotionValue<number> }) {
     [geo, mat],
   )
 
-  useFrame((state) => {
+  useFrame(() => {
     const a = active.get()
     const m = mesh.current
     if (!m) return
@@ -649,8 +627,6 @@ function Tube({ progress }: { progress: MotionValue<number> }) {
     const p = progress.get()
     mat.uniforms.uOpacity.value = a
     mat.uniforms.uTravel.value = warpScrollTravel(p)
-    mat.uniforms.uRush.value = THREE.MathUtils.clamp(Math.abs(smoothVel.get()) * 3.2 + bump(p, JUMP[0], JUMP[1], JUMP[2]), 0, 1)
-    mat.uniforms.uTime.value = state.clock.elapsedTime
   })
 
   return <mesh ref={mesh} geometry={geo} material={mat} position={[0, 0, (TUBE_NEAR + TUBE_FAR) / 2]} renderOrder={1} frustumCulled={false} visible={false} />

@@ -974,7 +974,7 @@ function FlyBy({
 // about a third of the screen height.
 const FRAME_W = 2.6
 const FRAME_H = 1.95
-const FRAME_GOLD = new THREE.Color('#ffc94a').multiplyScalar(2.6)
+const FRAME_GOLD = new THREE.Color('#e7b65c').multiplyScalar(1.5)
 
 // Placeholder art for an empty slot: a dark plate, a fine grid, crop marks, a
 // simple picture glyph and the slot number, so it reads as a frame waiting for
@@ -1189,7 +1189,7 @@ function FramePlate({ frame, glow, tags, progress }: { frame: Frame; glow: THREE
         {/* light thrown on the haze behind it */}
         <mesh position={[0, 0, -0.12]}>
           <planeGeometry args={[FRAME_W * 1.45, FRAME_H * 1.6]} />
-          <meshBasicMaterial map={glow} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} userData={{ base: 0.16 }} />
+          <meshBasicMaterial map={glow} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} userData={{ base: 0.08 }} />
         </mesh>
         {/* the plate: dark machined metal */}
         <RoundedBox args={[FRAME_W + 0.2, FRAME_H + 0.2, 0.08]} radius={0.04} smoothness={3}>
