@@ -1,33 +1,34 @@
 import { motion, useAnimationFrame, useMotionValue, useSpring } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 
-type CursorState = { visible: boolean; locked: boolean; label: string; down: boolean; text: boolean }
+type CursorState = { visible: boolean; hot: boolean; label: string; down: boolean; text: boolean }
+type Stamp = { id: number; x: number; y: number; r: number }
 
 const INTERACTIVE = '[data-cursor], a, button, [role="button"], summary, label'
 const TEXT_FIELDS = 'input, textarea, [contenteditable="true"]'
-const IDLE = 28 // the viewfinder's size round the pointer
-const WIDE = 50 // round the pointer over something too big to frame
-const PAD = 8 // breathing room round a framed element
-const MAX_FRAME = { w: 520, h: 240 } // bigger than this isn't framed
+const TIP = { x: 2.4, y: 2.4 } // where the arrow's point is, in px of the drawn arrow
 
-// The cursor is a viewfinder. A small dot sits exactly on the pointer, always,
-// so it's never unclear where you're pointing. Four corner marks float round
-// it on a spring; over anything you can click they leave the pointer and lock
-// onto that thing, framing it, and a label names what a click does when the
-// element says (data-cursor="Label"). Only engages once a real mouse moves,
-// so touch screens never see it; text fields keep the normal text cursor.
+// The cursor is a paper arrow sign, cut out with scissors from the same
+// cream stock as the rest of the collage and printed a touch off register,
+// so a second ink peeks out at its edge, like a cheap riso print. Its point is
+// the pointer, exactly, always: it hangs from that point and swings a little
+// as you move, like a cut-out on a pin, so it feels made of paper without
+// ever being vague about where you are pointing.
+// Over anything you can click, the arrow is inked red and leans in, and when
+// the element names its action (data-cursor="Label") a strip of label-maker
+// tape slides out from under it with that word punched into it. A click
+// leaves a small red ink stamp where you pressed, which fades.
+// Only engages once a real mouse moves, so touch screens never see it; text
+// fields keep the normal text cursor.
 export function Cursor() {
   const x = useMotionValue(-100)
   const y = useMotionValue(-100)
-  // the frame's box: top-left corner and size
-  const fx = useSpring(-100, { stiffness: 420, damping: 36, mass: 0.6 })
-  const fy = useSpring(-100, { stiffness: 420, damping: 36, mass: 0.6 })
-  const fw = useSpring(IDLE, { stiffness: 380, damping: 34, mass: 0.6 })
-  const fh = useSpring(IDLE, { stiffness: 380, damping: 34, mass: 0.6 })
-  const [state, setState] = useState<CursorState>({ visible: false, locked: false, label: '', down: false, text: false })
+  const swing = useSpring(0, { stiffness: 140, damping: 11, mass: 0.6 })
+  const [state, setState] = useState<CursorState>({ visible: false, hot: false, label: '', down: false, text: false })
+  const [stamps, setStamps] = useState<Stamp[]>([])
   const engaged = useRef(false)
-  const target = useRef<Element | null>(null)
-  const wide = useRef(false)
+  const last = useRef({ x: 0, t: 0, v: 0 })
+  const stampId = useRef(0)
 
   useEffect(() => {
     const root = document.documentElement
@@ -36,11 +37,16 @@ export function Cursor() {
       if (event.pointerType !== 'mouse') return
       x.set(event.clientX)
       y.set(event.clientY)
+      const now = performance.now()
+      const l = last.current
+      const dt = Math.max(8, now - l.t)
+      // horizontal speed, smoothed, in px per ms
+      l.v = l.v * 0.7 + ((event.clientX - l.x) / dt) * 0.3
+      l.x = event.clientX
+      l.t = now
       if (!engaged.current) {
         engaged.current = true
         root.classList.add('has-custom-cursor')
-        fx.jump(event.clientX - IDLE / 2)
-        fy.jump(event.clientY - IDLE / 2)
       }
       setState((s) => (s.visible ? s : { ...s, visible: true }))
     }
@@ -50,17 +56,18 @@ export function Cursor() {
       const hit = el?.closest?.(INTERACTIVE) ?? null
       const label = hit?.closest('[data-cursor]')?.getAttribute('data-cursor') ?? ''
       const text = !!el?.closest?.(TEXT_FIELDS)
-      let lock = false
-      wide.current = false
-      if (hit) {
-        const r = hit.getBoundingClientRect()
-        lock = r.width > 0 && r.width <= MAX_FRAME.w && r.height <= MAX_FRAME.h
-        wide.current = !lock
-      }
-      target.current = lock ? hit : null
-      setState((s) => (s.locked === lock && s.label === label && s.text === text ? s : { ...s, locked: lock, label, text }))
+      const hot = !!hit
+      setState((s) => (s.hot === hot && s.label === label && s.text === text ? s : { ...s, hot, label, text }))
     }
-    const onDown = () => setState((s) => ({ ...s, down: true }))
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      setState((s) => ({ ...s, down: true }))
+      const id = ++stampId.current
+      // each stamp lands a little crooked, as a hand stamp does
+      const r = ((id * 47) % 50) - 25
+      setStamps((list) => [...list.slice(-4), { id, x: event.clientX, y: event.clientY, r }])
+      window.setTimeout(() => setStamps((list) => list.filter((s) => s.id !== id)), 1100)
+    }
     const onUp = () => setState((s) => ({ ...s, down: false }))
     const onLeave = () => setState((s) => ({ ...s, visible: false }))
 
@@ -79,26 +86,15 @@ export function Cursor() {
       root.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('blur', onLeave)
     }
-  }, [x, y, fx, fy])
+  }, [x, y])
 
-  // Each frame, aim the frame: round the locked element (which can move as
-  // the page scrolls under it), or round the pointer.
+  // The swing: moving right tips the tail left behind it and the other way
+  // round, then it settles, hanging from its point.
   useAnimationFrame(() => {
     if (!engaged.current) return
-    const el = target.current
-    if (el && el.isConnected) {
-      const r = el.getBoundingClientRect()
-      fx.set(r.left - PAD)
-      fy.set(r.top - PAD)
-      fw.set(r.width + PAD * 2)
-      fh.set(r.height + PAD * 2)
-    } else {
-      const s = wide.current ? WIDE : IDLE
-      fx.set(x.get() - s / 2)
-      fy.set(y.get() - s / 2)
-      fw.set(s)
-      fh.set(s)
-    }
+    const l = last.current
+    if (performance.now() - l.t > 60) l.v *= 0.85 // let it come to rest
+    swing.set(Math.max(-16, Math.min(16, -l.v * 9)))
   })
 
   return (
@@ -106,21 +102,35 @@ export function Cursor() {
       className="cursor"
       aria-hidden="true"
       data-visible={state.visible}
-      data-locked={state.locked}
+      data-hot={state.hot}
       data-label={state.label ? 'true' : 'false'}
       data-down={state.down}
       data-text={state.text}
     >
-      <motion.div className="cursor-frame" style={{ x: fx, y: fy, width: fw, height: fh }}>
-        <i className="cf cf-tl" />
-        <i className="cf cf-tr" />
-        <i className="cf cf-bl" />
-        <i className="cf cf-br" />
+      {stamps.map((s) => (
+        <span key={s.id} className="cursor-stamp" style={{ left: s.x, top: s.y, rotate: `${s.r}deg` }}>
+          <svg viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="15.5" />
+            <circle cx="20" cy="20" r="11" />
+            <path d="M14.5 20.5 18.5 24.5 26 15.5" />
+          </svg>
+        </span>
+      ))}
+      <motion.div className="cursor-pin" style={{ x, y }}>
+        <motion.div className="cursor-swing" style={{ rotate: swing }}>
+          <span className="cursor-tape-label">
+            <span>{state.label}</span>
+          </span>
+          <svg className="cursor-arrow" viewBox="0 0 40 40" style={{ left: -TIP.x, top: -TIP.y }}>
+            {/* a paper arrow sign, cut with scissors (a broad head, a short shaft
+                with a torn end, a crease down one side of the head), printed a
+                touch off register, so a second ink shows at its edge */}
+            <path className="cursor-offset" d="M2 2 L11.4 5.9 L20.4 7.7 L18.4 9.8 L16.5 11.6 L23.2 18.3 L29.9 25 L29.3 26.1 L28.5 27.1 L27.3 27.4 L26.4 29.2 L25 29.9 L18.1 23.1 L11.6 16.5 L9.6 18.6 L7.7 20.4 L5.8 11.2 Z" />
+            <path className="cursor-paper" d="M2 2 L11.4 5.9 L20.4 7.7 L18.4 9.8 L16.5 11.6 L23.2 18.3 L29.9 25 L29.3 26.1 L28.5 27.1 L27.3 27.4 L26.4 29.2 L25 29.9 L18.1 23.1 L11.6 16.5 L9.6 18.6 L7.7 20.4 L5.8 11.2 Z" />
+            <path className="cursor-fold" d="M2 2 L20.4 7.7 L14 14 Z" />
+          </svg>
+        </motion.div>
       </motion.div>
-      <motion.div className="cursor-tag" style={{ x: fx, y: fy }}>
-        <span>{state.label}</span>
-      </motion.div>
-      <motion.div className="cursor-dot" style={{ x, y }} />
     </div>
   )
 }
