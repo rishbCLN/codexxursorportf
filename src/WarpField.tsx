@@ -1221,7 +1221,7 @@ function FramePlate({ frame, glow, tags, progress }: { frame: Frame; glow: THREE
 
 /* ----- scene + post ------------------------------------------------------- */
 
-function FieldScene({ progress, tags }: { progress: MotionValue<number>; tags: TagRefs }) {
+function FieldScene({ progress, tags, lowPower }: { progress: MotionValue<number>; tags: TagRefs; lowPower: boolean }) {
   const foil = useMemo(() => {
     const t = makeFoil()
     t.colorSpace = THREE.SRGBColorSpace
@@ -1251,7 +1251,8 @@ function FieldScene({ progress, tags }: { progress: MotionValue<number>; tags: T
         intensity={1.9}
         color="#fff1cf"
         castShadow
-        shadow-mapSize={[4096, 4096]}
+        // Phones and tablets get a quarter of the shadow memory.
+        shadow-mapSize={lowPower ? [2048, 2048] : [4096, 4096]}
         shadow-camera-near={0.1}
         shadow-camera-far={90}
         shadow-camera-left={-14}
@@ -1278,13 +1279,13 @@ function FieldScene({ progress, tags }: { progress: MotionValue<number>; tags: T
         <Lightformer form="rect" intensity={0.6} color="#ffffff" position={[0, 0, 8]} scale={[14, 14, 1]} />
       </Environment>
 
-      <EffectComposer enableNormalPass={false} multisampling={2}>
+      <EffectComposer enableNormalPass={false} multisampling={lowPower ? 0 : 2}>
         {/* Contact/crevice ambient occlusion — the single biggest "solid, not a
             toy" cue: it darkens where wing meets fuselage, under the OMS pods,
             inside the dish, so parts read as one machined body instead of loose
             floating primitives. With the depth-of-field blur removed, this crisp
             contact shading now carries the whole 3D-solidity read. */}
-        <N8AO aoRadius={0.55} intensity={4.2} distanceFalloff={1.0} quality="high" color="#05060c" halfRes />
+        <N8AO aoRadius={0.55} intensity={4.2} distanceFalloff={1.0} quality={lowPower ? 'low' : 'high'} color="#05060c" halfRes />
         <Bloom intensity={0.4} luminanceThreshold={0.85} luminanceSmoothing={0.3} mipmapBlur radius={0.6} />
         <Vignette eskil={false} offset={0.25} darkness={0.42} />
       </EffectComposer>
@@ -1320,7 +1321,7 @@ export default function WarpField({ progress, active = true, lowPower = false }:
       >
         <FramerClock active={active} />
         <Suspense fallback={null}>
-          <FieldScene progress={progress} tags={tags} />
+          <FieldScene progress={progress} tags={tags} lowPower={lowPower} />
           <Preload all />
           {/* Report ready only AFTER the warm-up sweep (WARM_FRAMES) has run all
               five craft through the shadow + composer paths, so the loader never
