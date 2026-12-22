@@ -93,14 +93,17 @@ export function Hero() {
   //   0.30 -> 0.46  the hands close on the ring                    130vh
   //   0.46 -> 0.52  contact and activation                         220vh
   //   0.52 -> 0.60  the ring lets go and expands                   170vh
-  //   0.60 -> 0.95  dive, warp, the exit gate forms                620vh
+  //   0.60 -> 0.70  the dive into the ring and the jump             177vh
+  //   0.70 -> 0.885 the gallery: frames and craft, one about every   650vh
+  //                 60vh, so each gets a normal stretch of scroll
+  //   0.885 -> 0.95 the exit gate forms                              115vh
   //   0.95 -> 1.00  through the exit ring, out into the black      220vh
-  const BEATS = [190, 130, 220, 170, 620, 220]
-  const HERO_VH = 1650
+  const BEATS = [190, 130, 220, 170, 177, 650, 115, 220]
+  const HERO_VH = 1972
   const VIEW_VH = 100
   const SCROLL_VH = HERO_VH - VIEW_VH
   const rawStops = BEATS.reduce<number[]>((acc, vh) => [...acc, acc[acc.length - 1] + vh / SCROLL_VH], [0])
-  const heroMapped = useTransform(heroRaw, rawStops, [0, 0.3, 0.46, 0.52, 0.6, 0.95, 1])
+  const heroMapped = useTransform(heroRaw, rawStops, [0, 0.3, 0.46, 0.52, 0.6, 0.7, 0.885, 0.95, 1])
   // Monotonic smoothing (not a spring) so the sequence never overshoots a
   // scroll stop and corrects backward. Lenis adds inertia on top.
   const heroProgress = useSmoothed(heroMapped, 80)
@@ -117,7 +120,7 @@ export function Hero() {
   )
   const heroLowPower = useLowPower()
 
-  // Only the scenes in frame get a render loop. The hero is 1650svh, and before
+  // Only the scenes in frame get a render loop. The hero is 1972svh, and before
   // this all three canvases (two of them with a post-processing stack) drew
   // every frame across all of it, in both directions, which is where the stutter
   // scrolling back up through the opening came from. Each scene now runs only

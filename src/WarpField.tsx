@@ -9,11 +9,18 @@ import { motion, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { CAM_Z, WARP_FOV, TUNNEL, warpScrollTravel } from './warp'
+import { gallery } from './content'
+import type { GalleryItem } from './content'
 import { WarmupProbe } from './WarmupProbe'
 import { FramerClock } from './FramerClock'
 
 /* ---------------------------------------------------------------------------
-   WARP FIELD — the deep-space encounters you drift past inside the warp.
+   WARP FIELD — the gallery you drift past inside the warp.
+
+   Ten exhibits down the corridor, taking turns: a framed picture (a photo, an
+   achievement; the slots live in `gallery` in content.ts) and a spacecraft.
+   The frames swing round to face you, carry a gold hairline and a caption, and
+   peel off past the edge of the screen the same way the craft do.
 
    Instead of abstract slapped-on shapes, these are five real, purpose-built and
    visually DISTINCT craft: a communications SATELLITE (foil bus + solar wings +
@@ -90,9 +97,7 @@ type Encounter = {
   // world units against the live aspect ratio, so the composition holds on a
   // wide monitor and a tall phone alike.
   lane: [number, number]
-  // Birth depth down the corridor. Rendered z = zBase + travel(scroll). Every
-  // value is picked to sit between two gold gates (gates repeat every 14 units
-  // and line up with depth ≡ 8 mod 14), so no hoop ever slices through a craft.
+  // Birth depth down the corridor. Rendered z = zBase + travel(scroll).
   zBase: number
   scale: number
   tilt: [number, number, number] // hero pose: its best three-quarter angle
@@ -107,16 +112,45 @@ type Encounter = {
 const HERO_DIST = 11
 const HERO_Z = CAM_Z - HERO_DIST
 
-// Five craft on the thirds of the frame, walking clockwise around the screen
-// (upper-left → right → lower-left → upper-right → left), 21 units apart so one
-// arrives roughly every 60vh of scroll, each one between two gates.
+// The corridor is a gallery: ten exhibits, one every SPACING units, so one
+// arrives about every 60vh of scroll. Frames (photos, achievements) and craft
+// take turns, starting with a frame. Each frame comes straight down the middle,
+// centre stage, then swings aside (left, right, left...) to let you past; the
+// craft walk round the thirds, alternating sides between the frames.
+const FIRST_Z = -45
+const SPACING = 10
+const depthOf = (slot: number) => FIRST_Z - slot * SPACING
+
 const ENCOUNTERS: Encounter[] = [
-  { kind: 'satellite', lane: [-0.5, 0.36], zBase: -51, scale: 0.9, tilt: [0.5, -0.6, 0.15], turn: 0.9, name: 'Communications satellite', note: 'Relay · geostationary' },
-  { kind: 'shuttle', lane: [0.52, -0.2], zBase: -72, scale: 0.92, tilt: [0.12, -0.5, 0.28], turn: -0.7, name: 'Orbiter', note: 'Reusable · crewed' },
-  { kind: 'capsule', lane: [-0.44, -0.4], zBase: -93, scale: 0.95, tilt: [0.3, 0.5, -0.1], turn: 1.1, name: 'Crew capsule', note: 'Re-entry module' },
-  { kind: 'probe', lane: [0.46, 0.38], zBase: -114, scale: 0.95, tilt: [-0.3, 0.7, -0.2], turn: -1.0, name: 'Deep-space probe', note: 'Outbound · heliopause' },
-  { kind: 'station', lane: [-0.48, 0.04], zBase: -135, scale: 1.05, tilt: [-0.15, 0.6, 0.08], turn: 0.5, name: 'Orbital station', note: 'Modular · crewed' },
+  { kind: 'satellite', lane: [0.5, 0.34], zBase: depthOf(1), scale: 0.9, tilt: [0.5, -0.6, 0.15], turn: 0.9, name: 'Communications satellite', note: 'Relay · geostationary' },
+  { kind: 'shuttle', lane: [-0.52, -0.22], zBase: depthOf(3), scale: 0.92, tilt: [0.12, -0.5, 0.28], turn: -0.7, name: 'Orbiter', note: 'Reusable · crewed' },
+  { kind: 'capsule', lane: [0.46, -0.38], zBase: depthOf(5), scale: 0.95, tilt: [0.3, 0.5, -0.1], turn: 1.1, name: 'Crew capsule', note: 'Re-entry module' },
+  { kind: 'probe', lane: [-0.46, 0.36], zBase: depthOf(7), scale: 0.95, tilt: [-0.3, 0.7, -0.2], turn: -1.0, name: 'Deep-space probe', note: 'Outbound · heliopause' },
+  { kind: 'station', lane: [0.5, 0.04], zBase: depthOf(9), scale: 1.05, tilt: [-0.15, 0.6, 0.08], turn: 0.5, name: 'Orbital station', note: 'Modular · crewed' },
 ]
+
+type Frame = { slot: number; lane: [number, number]; exit: number; zBase: number; item: GalleryItem }
+const FRAMES: Frame[] = gallery.slice(0, 5).map((item, i) => ({
+  slot: i,
+  lane: [0, 0.03],
+  exit: i % 2 === 0 ? -1 : 1,
+  zBase: depthOf(i * 2),
+  item,
+}))
+
+// Captions, in the order they are met down the corridor.
+type Caption = { no: string; name: string; note: string; frame: boolean }
+const CAPTIONS: Caption[] = [
+  ...FRAMES.map((f) => ({
+    no: `Gallery ${String(f.slot + 1).padStart(2, '0')} / ${String(FRAMES.length).padStart(2, '0')}`,
+    name: f.item.title || `Frame ${String(f.slot + 1).padStart(2, '0')}`,
+    note: f.item.meta || 'Your photo goes here',
+    frame: true,
+  })),
+  ...ENCOUNTERS.map((e) => ({ no: 'In the corridor', name: e.name, note: e.note, frame: false })),
+]
+const FRAME_TAG = (slot: number) => slot
+const CRAFT_TAG = (index: number) => FRAMES.length + index
 
 const TAN_HALF_FOV = Math.tan(THREE.MathUtils.degToRad(WARP_FOV / 2))
 
@@ -694,6 +728,60 @@ function Shuttle({ detail }: { detail?: THREE.Texture }) {
 const smooth = THREE.MathUtils.smoothstep
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
+// A hairline draws out from the exhibit, then the caption types on; on the way
+// out it reverses (caption first, then the line). Shared by craft and frames.
+function placeTag(
+  tag: HTMLDivElement,
+  state: { camera: THREE.Camera; size: { width: number; height: number } },
+  pos: THREE.Vector3,
+  z: number,
+  foot: number,
+  sx: number,
+  alpha: number,
+  proj: THREE.Vector3,
+  outward = false,
+  halfTall = 0,
+) {
+  const k = Math.min(smooth(z, HERO_Z - 10, HERO_Z - 3), 1 - smooth(z, HERO_Z + 2, HERO_Z + 5))
+  if (k <= 0.001) {
+    tag.style.visibility = 'hidden'
+    return
+  }
+  proj.set(pos.x, pos.y, z).project(state.camera)
+  const px = (proj.x * 0.5 + 0.5) * state.size.width
+  const py = (-proj.y * 0.5 + 0.5) * state.size.height
+  const dist = Math.max(0.5, CAM_Z - z)
+  const rpx = ((foot * 0.75) / (dist * TAN_HALF_FOV)) * (state.size.height / 2)
+  // On a narrow screen a frame has no room beside it, so its caption sits
+  // centred under it instead.
+  if (halfTall > 0 && state.size.width < 640) {
+    const below = (halfTall / (dist * TAN_HALF_FOV)) * (state.size.height / 2)
+    tag.classList.add('is-below')
+    tag.classList.remove('is-left')
+    tag.style.visibility = 'visible'
+    tag.style.transform = `translate3d(${px.toFixed(1)}px, ${(py + below + 14).toFixed(1)}px, 0) translate(-50%, 0)`
+    tag.style.setProperty('--line', clamp01(k * 2).toFixed(3))
+    tag.style.setProperty('--txt', clamp01(k * 2 - 1).toFixed(3))
+    tag.style.opacity = Math.min(1, k * 5 * alpha).toFixed(3)
+    return
+  }
+  tag.classList.remove('is-below')
+  // A frame's caption sits on the side it will leave toward the middle of the
+  // screen; a craft's sits on its outer side, so it never lands on the frame
+  // in the middle. If that side is short of room, take whichever has more.
+  let toRight = outward ? sx > 0 : sx < 0
+  const roomR = state.size.width - (px + rpx)
+  const roomL = px - rpx
+  if ((toRight ? roomR : roomL) < 220) toRight = roomR >= roomL
+  const ax = px + (toRight ? rpx : -rpx)
+  tag.classList.toggle('is-left', !toRight)
+  tag.style.visibility = 'visible'
+  tag.style.transform = `translate3d(${ax.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(${toRight ? '-4px' : 'calc(-100% + 4px)'}, -50%)`
+  tag.style.setProperty('--line', clamp01(k * 2).toFixed(3))
+  tag.style.setProperty('--txt', clamp01(k * 2 - 1).toFixed(3))
+  tag.style.opacity = Math.min(1, k * 5 * alpha).toFixed(3)
+}
+
 function FlyBy({
   enc,
   index,
@@ -757,7 +845,7 @@ function FlyBy({
   useFrame((state, delta) => {
     clock.current += delta
     const g = group.current
-    const tag = tags.current[index]
+    const tag = tags.current[CRAFT_TAG(index)]
     if (!g) return
 
     // GPU warm-up: park it near and solid for a few hidden frames so shaders and
@@ -850,33 +938,7 @@ function FlyBy({
     }
 
     // ── LABEL ────────────────────────────────────────────────────────────
-    // A hairline draws out from the craft, then the caption types on; on the
-    // way out it reverses (caption first, then the line).
-    if (tag) {
-      const k = Math.min(smooth(z, HERO_Z - 10, HERO_Z - 3), 1 - smooth(z, HERO_Z + 2, HERO_Z + 5))
-      if (k <= 0.001) {
-        tag.style.visibility = 'hidden'
-      } else {
-        proj.set(g.position.x, g.position.y, z).project(state.camera)
-        const px = (proj.x * 0.5 + 0.5) * state.size.width
-        const py = (-proj.y * 0.5 + 0.5) * state.size.height
-        const dist = Math.max(0.5, CAM_Z - z)
-        const rpx = ((foot * 0.75) / (dist * TAN_HALF_FOV)) * (state.size.height / 2)
-        // Caption sits on the side facing the middle of the screen.
-        // If that side is short of room, take whichever side has more.
-        let toRight = sx < 0
-        const roomR = state.size.width - (px + rpx)
-        const roomL = px - rpx
-        if ((toRight ? roomR : roomL) < 220) toRight = roomR >= roomL
-        const ax = px + (toRight ? rpx : -rpx)
-        tag.classList.toggle('is-left', !toRight)
-        tag.style.visibility = 'visible'
-        tag.style.transform = `translate3d(${ax.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(${toRight ? '-4px' : 'calc(-100% + 4px)'}, -50%)`
-        tag.style.setProperty('--line', clamp01(k * 2).toFixed(3))
-        tag.style.setProperty('--txt', clamp01(k * 2 - 1).toFixed(3))
-        tag.style.opacity = Math.min(1, k * 5 * alpha).toFixed(3)
-      }
-    }
+    if (tag) placeTag(tag, state, g.position, z, foot, sx, alpha, proj, true)
   })
 
   return (
@@ -906,6 +968,257 @@ function FlyBy({
   )
 }
 
+/* ----- gallery frames ------------------------------------------------------ */
+
+// Frame size at scale 1 (world units), 4:3. At the hero distance it fills
+// about a third of the screen height.
+const FRAME_W = 2.6
+const FRAME_H = 1.95
+const FRAME_GOLD = new THREE.Color('#ffc94a').multiplyScalar(2.6)
+
+// Placeholder art for an empty slot: a dark plate, a fine grid, crop marks, a
+// simple picture glyph and the slot number, so it reads as a frame waiting for
+// a photo rather than as a broken image.
+function makePlaceholder(slot: number) {
+  const c = document.createElement('canvas')
+  c.width = 1024
+  c.height = 768
+  const g = c.getContext('2d')!
+  const bg = g.createLinearGradient(0, 0, 1024, 768)
+  bg.addColorStop(0, '#191a20')
+  bg.addColorStop(1, '#0b0c10')
+  g.fillStyle = bg
+  g.fillRect(0, 0, 1024, 768)
+  g.strokeStyle = 'rgba(236,232,220,0.05)'
+  g.lineWidth = 1
+  for (let x = 0; x <= 1024; x += 64) {
+    g.beginPath()
+    g.moveTo(x + 0.5, 0)
+    g.lineTo(x + 0.5, 768)
+    g.stroke()
+  }
+  for (let y = 0; y <= 768; y += 64) {
+    g.beginPath()
+    g.moveTo(0, y + 0.5)
+    g.lineTo(1024, y + 0.5)
+    g.stroke()
+  }
+  // crop marks
+  g.strokeStyle = 'rgba(231,182,92,0.85)'
+  g.lineWidth = 4
+  const m = 46
+  const l = 54
+  for (const [x, y, dx, dy] of [
+    [m, m, 1, 1],
+    [1024 - m, m, -1, 1],
+    [m, 768 - m, 1, -1],
+    [1024 - m, 768 - m, -1, -1],
+  ]) {
+    g.beginPath()
+    g.moveTo(x, y + dy * l)
+    g.lineTo(x, y)
+    g.lineTo(x + dx * l, y)
+    g.stroke()
+  }
+  // picture glyph: a sun over two hills
+  g.save()
+  g.translate(512, 330)
+  g.strokeStyle = 'rgba(236,232,220,0.55)'
+  g.lineWidth = 6
+  g.lineJoin = 'round'
+  g.strokeRect(-120, -86, 240, 172)
+  g.beginPath()
+  g.arc(52, -32, 20, 0, Math.PI * 2)
+  g.stroke()
+  g.beginPath()
+  g.moveTo(-112, 78)
+  g.lineTo(-38, -4)
+  g.lineTo(18, 52)
+  g.lineTo(52, 22)
+  g.lineTo(112, 78)
+  g.stroke()
+  g.restore()
+  g.textAlign = 'center'
+  g.fillStyle = '#e7b65c'
+  g.font = '500 30px "JetBrains Mono", ui-monospace, monospace'
+  g.fillText(`FRAME ${String(slot + 1).padStart(2, '0')}`, 512, 520)
+  g.fillStyle = 'rgba(236,232,220,0.6)'
+  g.font = 'italic 400 40px "Instrument Serif", Georgia, serif'
+  g.fillText('your photo goes here', 512, 580)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+// A soft rounded-rectangle glow, for the light the frame throws on the haze.
+function makeGlow() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 256
+  const g = c.getContext('2d')!
+  const grd = g.createRadialGradient(128, 128, 30, 128, 128, 128)
+  grd.addColorStop(0, 'rgba(255,214,140,0.55)')
+  grd.addColorStop(0.5, 'rgba(255,190,90,0.16)')
+  grd.addColorStop(1, 'rgba(255,190,90,0)')
+  g.fillStyle = grd
+  g.fillRect(0, 0, 256, 256)
+  return new THREE.CanvasTexture(c)
+}
+
+function FramePlate({ frame, glow, tags, progress }: { frame: Frame; glow: THREE.Texture; tags: TagRefs; progress: MotionValue<number> }) {
+  const group = useRef<THREE.Group>(null)
+  const turner = useRef<THREE.Group>(null)
+  const picture = useRef<THREE.MeshBasicMaterial>(null)
+  const mats = useRef<THREE.Material[]>([])
+  const clock = useRef(frame.slot * 4.1)
+  const warm = useRef(0)
+  const proj = useMemo(() => new THREE.Vector3(), [])
+  const placeholder = useMemo(() => makePlaceholder(frame.slot), [frame.slot])
+  // Bounding radius of the frame at scale 1, for framing and the caption.
+  const radius = Math.hypot(FRAME_W, FRAME_H) / 2 + 0.08
+
+  useEffect(() => {
+    const found: THREE.Material[] = []
+    turner.current?.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (m.isMesh) found.push(m.material as THREE.Material)
+    })
+    mats.current = found
+  }, [])
+
+  // A real photo replaces the placeholder once it loads, cropped to 4:3 from
+  // the centre so any shape of picture fills the frame.
+  useEffect(() => {
+    if (!frame.item.image) return
+    let live = true
+    let loaded: THREE.Texture | null = null
+    new THREE.TextureLoader().load(frame.item.image, (tex) => {
+      if (!live) return tex.dispose()
+      loaded = tex
+      tex.colorSpace = THREE.SRGBColorSpace
+      tex.anisotropy = 8
+      const img = tex.image as { width: number; height: number }
+      const ar = img.width / Math.max(1, img.height)
+      const target = FRAME_W / FRAME_H
+      if (ar > target) {
+        tex.repeat.set(target / ar, 1)
+        tex.offset.set((1 - target / ar) / 2, 0)
+      } else {
+        tex.repeat.set(1, ar / target)
+        tex.offset.set(0, (1 - ar / target) / 2)
+      }
+      if (picture.current) {
+        picture.current.map = tex
+        picture.current.needsUpdate = true
+      }
+    })
+    return () => {
+      live = false
+      loaded?.dispose()
+    }
+  }, [frame.item.image])
+  useEffect(() => () => placeholder.dispose(), [placeholder])
+
+  useFrame((state, delta) => {
+    clock.current += delta
+    const g = group.current
+    const tag = tags.current[FRAME_TAG(frame.slot)]
+    if (!g) return
+
+    if (warm.current < WARM_FRAMES) {
+      warm.current += 1
+      g.visible = true
+      g.position.set(frame.lane[0], frame.lane[1], -10 - frame.slot * 1.1)
+      if (tag) tag.style.visibility = 'hidden'
+      return
+    }
+
+    const z = frame.zBase + warpScrollTravel(progress.get())
+    if (z < FAR_CULL || z > NEAR_CULL) {
+      g.visible = false
+      if (tag) tag.style.visibility = 'hidden'
+      return
+    }
+    g.visible = true
+
+    const aspect = state.size.width / Math.max(1, state.size.height)
+    const halfH = HERO_DIST * TAN_HALF_FOV
+    const halfW = halfH * aspect
+    // At most ~58% of the frame width (phones), and never taller than ~40% of it.
+    const scale = Math.min(1, (halfW * 2 * 0.58) / (FRAME_W + 0.16), (halfH * 2 * 0.4) / (FRAME_H + 0.16))
+    const foot = radius * scale * 0.82
+    const tall = aspect < 1 ? 1.2 : 1
+    const sx = frame.exit
+    const lx = frame.lane[0] * halfW
+    const ly = frame.lane[1] * tall * halfH
+
+    const a = clamp01((HERO_Z - z) / 30)
+    const e = clamp01((z - HERO_Z) / (NEAR_CULL - HERO_Z))
+    const arrive = a * a
+    const leave = e * e
+    const t = clock.current
+    g.position.set(lx + sx * 3.4 * leave, ly + Math.sin(t * 0.45 + frame.slot) * 0.03, z)
+    g.scale.setScalar(scale)
+
+    // Swings round to face you square as it arrives, then turns and slides
+    // aside to let you past.
+    if (turner.current) {
+      turner.current.rotation.y = sx * 0.85 * arrive - sx * 0.75 * leave + Math.sin(t * 0.3 + frame.slot) * 0.025
+      turner.current.rotation.x = 0.1 * arrive + Math.sin(t * 0.21 + frame.slot * 2) * 0.015
+      turner.current.rotation.z = -0.05 * sx * arrive
+    }
+
+    const reveal = smooth(z, FAR_CULL, FAR_CULL + REVEAL_DEPTH)
+    const gone = 1 - smooth(z, CAM_Z - 4.5, CAM_Z - 0.6)
+    const alpha = reveal * gone
+    for (let i = 0; i < mats.current.length; i++) {
+      const mat = mats.current[i] as THREE.Material & { userData: { base?: number } }
+      mat.transparent = true
+      mat.opacity = alpha * (mat.userData.base ?? 1)
+    }
+
+    if (tag) placeTag(tag, state, g.position, z, foot, sx, alpha, proj, false, ((FRAME_H + 0.2) / 2) * scale)
+  })
+
+  const rim = 0.016
+  const w = FRAME_W + 0.08
+  const h = FRAME_H + 0.08
+  return (
+    <group ref={group} visible={false}>
+      <group ref={turner}>
+        {/* light thrown on the haze behind it */}
+        <mesh position={[0, 0, -0.12]}>
+          <planeGeometry args={[FRAME_W * 1.45, FRAME_H * 1.6]} />
+          <meshBasicMaterial map={glow} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} userData={{ base: 0.16 }} />
+        </mesh>
+        {/* the plate: dark machined metal */}
+        <RoundedBox args={[FRAME_W + 0.2, FRAME_H + 0.2, 0.08]} radius={0.04} smoothness={3}>
+          <meshStandardMaterial color="#121318" metalness={0.85} roughness={0.32} transparent />
+        </RoundedBox>
+        {/* the picture */}
+        <mesh position={[0, 0, 0.042]}>
+          <planeGeometry args={[FRAME_W, FRAME_H]} />
+          <meshBasicMaterial ref={picture} map={placeholder} toneMapped={false} transparent />
+        </mesh>
+        {/* a hairline of gold light round the picture */}
+        {(
+          [
+            [0, h / 2, w, rim],
+            [0, -h / 2, w, rim],
+            [w / 2, 0, rim, h],
+            [-w / 2, 0, rim, h],
+          ] as const
+        ).map(([x, y, bw, bh], i) => (
+          <mesh key={i} position={[x, y, 0.046]}>
+            <planeGeometry args={[bw, bh]} />
+            <meshBasicMaterial color={FRAME_GOLD} toneMapped={false} transparent depthWrite={false} userData={{ base: 0.9 }} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+
 /* ----- scene + post ------------------------------------------------------- */
 
 function FieldScene({ progress, tags }: { progress: MotionValue<number>; tags: TagRefs }) {
@@ -920,6 +1233,7 @@ function FieldScene({ progress, tags }: { progress: MotionValue<number>; tags: T
     return t
   }, [])
   const detail = useMemo(() => makeHullDetail(), [])
+  const glow = useMemo(() => makeGlow(), [])
 
   return (
     <>
@@ -952,6 +1266,9 @@ function FieldScene({ progress, tags }: { progress: MotionValue<number>; tags: T
 
       {ENCOUNTERS.map((enc, i) => (
         <FlyBy key={i} enc={enc} index={i} progress={progress} foil={foil} panel={panel} detail={detail} tags={tags} />
+      ))}
+      {FRAMES.map((frame) => (
+        <FramePlate key={frame.slot} frame={frame} glow={glow} tags={tags} progress={progress} />
       ))}
 
       <Environment resolution={256}>
@@ -1012,17 +1329,15 @@ export default function WarpField({ progress, active = true, lowPower = false }:
         </Suspense>
         <DevPerf />
       </Canvas>
-      {/* Captions for the craft, positioned every frame from the 3D scene. */}
-      {ENCOUNTERS.map((enc, i) => (
-        <div key={enc.kind} className="wf-tag" ref={(el) => void (tags.current[i] = el)} style={{ visibility: 'hidden' }}>
+      {/* Captions for the frames and the craft, positioned every frame from the 3D scene. */}
+      {CAPTIONS.map((cap, i) => (
+        <div key={i} className={cap.frame ? 'wf-tag is-frame' : 'wf-tag'} ref={(el) => void (tags.current[i] = el)} style={{ visibility: 'hidden' }}>
           <span className="wf-tag-dot" />
           <span className="wf-tag-line" />
           <span className="wf-tag-text">
-            <span className="wf-tag-no">
-              {String(i + 1).padStart(2, '0')} / {String(ENCOUNTERS.length).padStart(2, '0')}
-            </span>
-            <span className="wf-tag-name">{enc.name}</span>
-            <span className="wf-tag-note">{enc.note}</span>
+            <span className="wf-tag-no">{cap.no}</span>
+            <span className="wf-tag-name">{cap.name}</span>
+            <span className="wf-tag-note">{cap.note}</span>
           </span>
         </div>
       ))}

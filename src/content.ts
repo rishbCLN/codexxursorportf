@@ -207,3 +207,29 @@ export const about = {
     { label: 'Available for', value: 'Internships, freelance' },
   ],
 }
+
+/*
+  THE WARP GALLERY — the frames you fly past inside the warp, between the
+  craft. Five slots, in the order you meet them.
+
+  To fill a slot:
+   1. Put the picture in public/gallery/ (e.g. public/gallery/01.jpg). A
+      landscape picture works best; it is cropped to 4:3 from the centre.
+   2. Set image to its path from public ('/gallery/01.jpg'), and fill in
+      title (one short line) and meta (a date and/or a place).
+  A slot left empty shows a numbered placeholder frame captioned "Frame 0N",
+  so an empty slot is easy to spot. TODO(Rishabh): fill all five.
+*/
+export type GalleryItem = {
+  image: string // '' = placeholder frame
+  title: string // '' = "Frame 0N"
+  meta: string // '' = "Your photo goes here"
+}
+
+export const gallery: GalleryItem[] = [
+  { image: '', title: '', meta: '' },
+  { image: '', title: '', meta: '' },
+  { image: '', title: '', meta: '' },
+  { image: '', title: '', meta: '' },
+  { image: '', title: '', meta: '' },
+]

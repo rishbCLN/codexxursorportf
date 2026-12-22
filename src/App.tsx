@@ -1,7 +1,6 @@
 import { cancelFrame, frame, motion, MotionConfig, useScroll } from 'framer-motion'
 import Lenis from 'lenis'
 import { useEffect } from 'react'
-import { Cursor } from './components/Cursor'
 import { Header } from './components/Header'
 import { Loader } from './components/Loader'
 import SceneBoundary from './SceneBoundary'
@@ -107,7 +106,6 @@ function App() {
       <SceneBoundary label="Loader" fallback={<LoaderBailout />}>
         <Loader />
       </SceneBoundary>
-      <Cursor />
       <div className="grain" aria-hidden="true" />
       <motion.div className="progress" style={{ scaleX: progress }} aria-hidden="true" />
       <Header />

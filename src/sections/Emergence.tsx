@@ -10,14 +10,13 @@ const EmergenceField = lazy(() => import('../EmergenceField'))
 
 // Mirrors BEATS in EmergenceField (kept here so the HUD doesn't pull in three).
 const ACTS = [
-  { name: 'Ignition', from: 0.04, to: 0.22 },
-  { name: 'Drift', from: 0.22, to: 0.45 },
-  { name: 'Form', from: 0.45, to: 0.74 },
-  { name: 'Fade', from: 0.74, to: 1 },
+  { name: 'Sand', from: 0, to: 0.2 },
+  { name: 'Form', from: 0.2, to: 0.58 },
+  { name: 'Fade', from: 0.58, to: 1 },
 ] as const
 
-// The other side of the warp. A pinned stretch of black where a point of light
-// ignites, swirls, writes a word, and lets it drift away into the dark.
+// The other side of the warp. A pinned stretch of black where sand blows in,
+// settles into a word, and is carried off again by the wind.
 export function Emergence() {
   const reduced = usePrefersReducedMotion()
   const lowPower = useLowPower()
@@ -75,9 +74,9 @@ function Backdrop({ progress }: { progress: MotionValue<number> }) {
 }
 
 function Caption({ progress }: { progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [0.61, 0.66, 0.74, 0.8], [0, 1, 1, 0])
-  const y = useTransform(progress, [0.61, 0.66, 0.74, 0.8], [14, 0, 0, -10])
-  const clip = useTransform(progress, [0.61, 0.69], ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'])
+  const opacity = useTransform(progress, [0.4, 0.45, 0.58, 0.64], [0, 1, 1, 0])
+  const y = useTransform(progress, [0.4, 0.45, 0.58, 0.64], [14, 0, 0, -10])
+  const clip = useTransform(progress, [0.4, 0.48], ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'])
   return (
     <motion.p className="emerge-caption" style={{ opacity, y, clipPath: clip }}>
       You made it through. I'm Rishabh, and this is what I do.
@@ -87,8 +86,8 @@ function Caption({ progress }: { progress: MotionValue<number> }) {
 
 // Where you are in the sequence.
 function Acts({ progress }: { progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [0.02, 0.07, 0.92, 0.98], [0, 1, 1, 0])
-  const bar = useTransform(progress, [0.05, 0.95], [0, 1], { clamp: true })
+  const opacity = useTransform(progress, [0.0, 0.03, 0.9, 0.96], [0, 1, 1, 0])
+  const bar = useTransform(progress, [0.0, 0.9], [0, 1], { clamp: true })
   return (
     <motion.div className="emerge-acts" style={{ opacity }}>
       <ol>

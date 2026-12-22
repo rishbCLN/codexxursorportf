@@ -46,8 +46,6 @@ button { font: inherit; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* Custom cursor only suppresses native cursor when active & pointer is fine */
-
 .progress { position: fixed; z-index: 1000; left: 0; top: 0; right: 0; height: 2px; background: var(--acid); transform-origin: 0 50%; }
 
 .loader { position: fixed; z-index: 10000; inset: 0; overflow: hidden; color: var(--paper); }
@@ -99,7 +97,7 @@ button { font: inherit; }
 }
 .ld-count i { margin: .12em 0 0 .08em; font: 500 clamp(11px, 1vw, 14px)/1 var(--mono); letter-spacing: .1em; color: var(--acid); font-style: normal; }
 
-.hero { position: relative; height: 1650svh; background: var(--ink); }
+.hero { position: relative; height: 1972svh; background: var(--ink); }
 .hero-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: var(--ink); }
 .hero-panel { position: absolute; z-index: 1; inset: 0; overflow: hidden; background: var(--ink); transform-origin: 56% 45%; display: grid; grid-template-rows: auto 1fr auto; gap: clamp(24px, 4vh, 60px); padding: clamp(104px, 13vh, 150px) 3vw clamp(30px, 4vh, 46px); will-change: transform, opacity; }
 .hero-panel::before { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px); background-size: 5.5vw 5.5vw; mask-image: radial-gradient(120% 100% at 30% 20%, black, transparent 78%); }
@@ -164,9 +162,8 @@ button { font: inherit; }
 }
 
 @media (max-width: 600px) {
-  body, a, button { cursor: auto; }
 
-  .hero { height: 1650svh; } /* keep in sync with HERO_VH (1650) in Hero.tsx */
+  .hero { height: 1972svh; } /* keep in sync with HERO_VH (1972) in Hero.tsx */
   .hero-stage { padding: 88px 18px 26px; gap: 24px; }
   .hero-top { flex-direction: column; gap: 16px; }
 
@@ -187,7 +184,6 @@ button { font: inherit; }
    native scrolling and the system cursor. */
 html.reduce-motion { scroll-behavior: auto; }
 
-html.reduce-motion body, html.reduce-motion a, html.reduce-motion button { cursor: auto; }
 
 /* Landscape phones with very little height — reclaim vertical space in the
    pinned hero so the title + footer aren't crushed against the fold. */
@@ -239,34 +235,20 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 }
 .magnetic { display: inline-block; }
 
-/* ---- cursor: a cut-paper arrow --------------------------------------------
-   Its point is the pointer, exactly, always; it hangs from that point and
-   swings a little as you move. Cream stock with an ink edge and a red ink
-   printed off register behind it, so it reads on the black and the paper. Inked red over anything clickable,
-   with a label-maker strip naming the action; a click leaves a red stamp. */
-html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
-html.has-custom-cursor :is(input, textarea) { cursor: text !important; }
-.cursor-pin { position: fixed; top: 0; left: 0; z-index: 100001; width: 0; height: 0; pointer-events: none; transition: opacity .2s ease; }
-.cursor-swing { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-.cursor-arrow { position: absolute; width: 48px; height: 48px; overflow: visible; transform-origin: 2.4px 2.4px; rotate: 0deg; filter: drop-shadow(1px 2px 1.4px rgba(0, 0, 0, .5)); transition: rotate .4s var(--ease-out), scale .22s var(--ease-out); }
-.cursor-paper { fill: #f3ead3; stroke: #1b120d; stroke-width: 1.2; stroke-linejoin: round; transition: fill .22s ease, stroke .22s ease; }
-.cursor-fold { fill: rgba(27, 18, 13, .1); }
-.cursor-offset { fill: #d23a24; translate: 1.6px 1.3px; transition: fill .22s ease, translate .3s var(--ease-out); }
-.cursor[data-hot='true'] .cursor-paper { fill: #d23a24; stroke: #2a0d08; }
-.cursor[data-hot='true'] .cursor-offset { fill: #f3ead3; translate: 2.4px 2px; }
-.cursor[data-hot='true'] .cursor-arrow { rotate: -12deg; scale: 1.08; }
-.cursor[data-down='true'] .cursor-arrow { scale: .86; }
-.cursor-tape-label { position: absolute; left: 30px; top: 36px; display: block; transform-origin: 0 50%; rotate: 5deg; scale: 0 1; transition: scale .32s var(--ease-out); }
-.cursor-tape-label span { display: block; padding: 5px 9px 4px; background: linear-gradient(180deg, #2c2a28, #141312 60%, #0d0c0b); color: #f4f1ea; font: 700 9.5px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 -1px 0 rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .25); box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .14); clip-path: polygon(0 14%, 3px 0, calc(100% - 3px) 0, 100% 14%, calc(100% - 2px) 50%, 100% 86%, calc(100% - 3px) 100%, 3px 100%, 0 86%, 2px 50%); }
-.cursor[data-label='true'] .cursor-tape-label { scale: 1 1; }
-.cursor-stamp { position: fixed; z-index: 100000; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; animation: cursor-stamp 1.1s ease-out forwards; }
-.cursor-stamp svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #d23a24; stroke-linecap: round; stroke-linejoin: round; }
-.cursor-stamp circle:first-child { stroke-width: 2.2; stroke-dasharray: 16 2.5 30 1.6 20 3; }
-.cursor-stamp circle:nth-child(2) { stroke-width: 1; stroke-dasharray: 9 2 14 3; opacity: .8; }
-.cursor-stamp path { stroke-width: 2.6; }
-@keyframes cursor-stamp { 0% { scale: 1.6; opacity: 0; } 12% { scale: .94; opacity: .95; } 22% { scale: 1; } 65% { opacity: .8; } 100% { opacity: 0; } }
-.cursor[data-text='true'] .cursor-pin, .cursor[data-visible='false'] .cursor-pin { opacity: 0; }
-html:not(.has-custom-cursor) .cursor { display: none; }
+/* ---- cursor ---------------------------------------------------------------
+   A native cursor drawn as an SVG, so it always renders, never lags and points
+   exactly: a bold cream arrow with an ink edge and a hard amber offset, which
+   reads on the black and on the paper sections alike. Over anything clickable
+   the colours swap. Text fields keep the system I-beam. */
+:root {
+  --cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 3.2 L4 25.5 L10.2 19.6 L14.4 28.6 L18.6 26.7 L14.5 17.9 L23 17.9 Z' transform='translate(2.6 2.4)' fill='%23e7b65c' stroke='%230a0a0a' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M4 3.2 L4 25.5 L10.2 19.6 L14.4 28.6 L18.6 26.7 L14.5 17.9 L23 17.9 Z' fill='%23f5f0e4' stroke='%230a0a0a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, auto;
+  --cursor-hot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 3.2 L4 25.5 L10.2 19.6 L14.4 28.6 L18.6 26.7 L14.5 17.9 L23 17.9 Z' transform='translate(2.6 2.4)' fill='%23f5f0e4' stroke='%230a0a0a' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M4 3.2 L4 25.5 L10.2 19.6 L14.4 28.6 L18.6 26.7 L14.5 17.9 L23 17.9 Z' fill='%23e7b65c' stroke='%230a0a0a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  html, body { cursor: var(--cursor); }
+  :is(a, button, [role='button'], summary, select, label[for], .ct-copy, .magnetic) { cursor: var(--cursor-hot) !important; }
+  :is(input, textarea, [contenteditable='true']) { cursor: text !important; }
+}
 
 /* ---- header --------------------------------------------------------- */
 .site-header { position: fixed; z-index: 9000; top: 0; left: 0; right: 0; height: 84px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 var(--gutter); color: #fff; mix-blend-mode: difference; will-change: transform; }
@@ -596,10 +578,14 @@ html.reduce-motion .tn-caret { display: none; }
 .wf-tag-dot { flex: none; width: 8px; height: 8px; border: 1px solid rgba(236, 232, 220, .85); border-radius: 50%; box-shadow: inset 0 0 0 2px #000, inset 0 0 0 4px var(--acid); opacity: calc(var(--line) * 1.6); }
 .wf-tag-line { flex: none; width: clamp(36px, 5vw, 72px); height: 1px; background: linear-gradient(90deg, rgba(236, 232, 220, .85), rgba(236, 232, 220, .35)); transform: scaleX(var(--line)); transform-origin: left center; }
 .wf-tag.is-left .wf-tag-line { transform-origin: right center; background: linear-gradient(270deg, rgba(236, 232, 220, .85), rgba(236, 232, 220, .35)); }
-.wf-tag-text { display: grid; gap: 5px; padding: 0 12px; white-space: nowrap; opacity: var(--txt); clip-path: inset(-2px calc((1 - var(--txt)) * 100%) -2px 0); transform: translateX(calc((1 - var(--txt)) * -6px)); }
+.wf-tag-text { display: grid; gap: 5px; text-shadow: 0 1px 10px rgba(0, 0, 0, .85); padding: 0 12px; white-space: nowrap; opacity: var(--txt); clip-path: inset(-2px calc((1 - var(--txt)) * 100%) -2px 0); transform: translateX(calc((1 - var(--txt)) * -6px)); }
 .wf-tag.is-left .wf-tag-text { text-align: right; clip-path: inset(-2px 0 -2px calc((1 - var(--txt)) * 100%)); transform: translateX(calc((1 - var(--txt)) * 6px)); }
 .wf-tag-no { font: 500 9.5px/1 var(--mono); letter-spacing: .22em; color: var(--acid); font-variant-numeric: tabular-nums; }
 .wf-tag-name { font: 500 12px/1.1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.wf-tag.is-below { flex-direction: column; }
+.wf-tag.is-below .wf-tag-dot, .wf-tag.is-below .wf-tag-line { display: none; }
+.wf-tag.is-below .wf-tag-text { text-align: center; clip-path: none; transform: none; }
+.wf-tag.is-frame .wf-tag-name { font: italic 400 clamp(20px, 1.7vw, 28px)/1.05 var(--serif); letter-spacing: 0; text-transform: none; }
 .wf-tag-note { font: 400 9.5px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #8f8c83; }
 @media (max-width: 560px) {
   .wf-tag-line { width: 28px; }
@@ -612,7 +598,7 @@ html.reduce-motion .tn-caret { display: none; }
 /* It overlaps the hero's last screen (both are black there) so the sequence
    starts the instant the exit ring lets go, with no dead scroll in between.
    The section stays transparent so nothing wipes over the exit ring. */
-.emerge { position: relative; z-index: 2; height: 880svh; margin-top: -100svh; pointer-events: none; }
+.emerge { position: relative; z-index: 2; height: 760svh; margin-top: -150svh; pointer-events: none; }
 .emerge-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .emerge-backdrop { position: absolute; inset: 0; background: #000; will-change: opacity; }
 .emerge-canvas { position: absolute; inset: 0; }
@@ -758,7 +744,7 @@ html.reduce-motion .tn-caret { display: none; }
 .ct-mail-inner { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(12px, 1.6vw, 22px); will-change: transform; }
 .ct-mail { font: 500 clamp(20px, 2.9vw, 46px)/1.1 var(--sans); letter-spacing: -.03em; color: #f2f1eb; background: linear-gradient(var(--acid), var(--acid)) 0 100% / 0 2px no-repeat; transition: background-size .5s var(--ease-out), color .3s ease; }
 .ct-mail:hover, .ct-mail:focus-visible { color: var(--acid); background-size: 100% 2px; }
-.ct-copy { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid rgba(242, 241, 235, .3); border-radius: 100px; background: transparent; color: #f2f1eb; font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: border-color .3s ease, color .3s ease, background .3s ease; }
+.ct-copy { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid rgba(242, 241, 235, .3); border-radius: 100px; background: transparent; color: #f2f1eb; font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; transition: border-color .3s ease, color .3s ease, background .3s ease; }
 .ct-copy:hover { border-color: var(--acid); color: var(--acid); }
 .ct-copy.is-copied { border-color: var(--acid); background: var(--acid); color: #050505; }
 .ct-copy svg { width: 13px; height: 13px; }

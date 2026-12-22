@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { FramerClock } from './FramerClock'
@@ -8,16 +8,14 @@ import { useWebGLResilience } from './useWebGLResilience'
 /* ---------------------------------------------------------------------------
    EMERGENCE — the other side of the warp.
 
-   One idea, told by collapsing dimensions. You come out of the exit ring into
-   black with a single point of light (0D). It ignites into an expanding shell
-   of dust, split into red, green and blue at the edge like the shockwave that
-   started the jump (3D). The shell loses its shape into currents that wind up
-   like a galaxy. The currents condense into a word written in light (2D), hold
-   for a beat, then the grains come loose and drift off, fading out one by
-   one, until the screen is black again and the page begins.
+   No blast, no wait. You come out of the exit ring and sand is already blowing
+   in from the left, a loose sheet of grains riding the wind across the black.
+   The stream winds in on itself and settles grain by grain into a word, holds
+   for a beat, and then the wind picks up again and erodes it, letter by letter
+   from left to right, until the last grains are carried off and the page begins.
 
-   Every particle's position is computed on the GPU from the scroll progress,
-   so the whole sequence is scrubbable in both directions and costs no CPU per
+   Every grain's position is computed on the GPU from the scroll progress, so
+   the whole sequence is scrubbable in both directions and costs no CPU per
    frame beyond one uniform update.
 --------------------------------------------------------------------------- */
 
@@ -25,15 +23,14 @@ const FOV = 35
 const CAM_DIST = 10
 const WORD = 'hello.'
 
-// Section progress beats (mirrored in Emergence.tsx for the HUD).
-// The section scrolls 780svh, so each beat has room: the blast takes about
-// 140svh, the word forms over about 180, holds, then fades over about 155.
+// Section progress beats (mirrored in Emergence.tsx for the HUD). The section
+// scrolls 660svh: the sand blows in and settles over about 290svh (each grain
+// on its own schedule inside that), the word holds for about 90, and the wind
+// takes it apart over about 190, with a short black hand-over at the end.
 export const BEATS = {
-  seed: [0.0, 0.04],
-  ignite: [0.04, 0.22],
-  drift: [0.17, 0.45],
-  form: [0.41, 0.64],
-  fade: [0.74, 0.94],
+  gust: [0.0, 0.44],
+  hold: [0.44, 0.58],
+  fade: [0.58, 0.87],
 } as const
 
 const NOISE = /* glsl */ `
@@ -91,76 +88,67 @@ uniform float uTime;
 uniform float uSize;
 uniform float uDpr;
 uniform float uViewH;
+uniform vec2 uHalf;
 attribute vec4 aSeed;
-attribute vec3 aDir;
 attribute vec3 aWord;
 attribute vec3 aColor;
 varying vec3 vColor;
 varying float vAlpha;
 ${NOISE}
 float ss(float a, float b, float x){ return smoothstep(a, b, x); }
-float inOut(float x){ return x < 0.5 ? 4.0*x*x*x : 1.0 - pow(-2.0*x + 2.0, 3.0) / 2.0; }
-vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
+float outCubic(float x){ return 1.0 - pow(1.0 - x, 3.0); }
 
 void main(){
-  float chan = floor(aSeed.w * 3.0);           // 0 red, 1 green, 2 blue fringe
-  float ignite = ss(${BEATS.ignite[0].toFixed(3)}, ${BEATS.ignite[1].toFixed(3)}, uP);
-  float drift  = ss(${BEATS.drift[0].toFixed(3)}, ${BEATS.drift[1].toFixed(3)}, uP);
-  float lag    = aSeed.z * 0.1;
-  float form   = inOut(ss(${BEATS.form[0].toFixed(3)} + lag, ${BEATS.form[1].toFixed(3)} - 0.1 + lag, uP));
-  // the fade: each grain lets go at its own moment within the beat
-  float flag   = aSeed.y * 0.09;
-  float fade   = ss(${BEATS.fade[0].toFixed(3)} + flag, ${BEATS.fade[1].toFixed(3)} - 0.09 + flag, uP);
+  // Each grain starts somewhere in a wide, wind-blown sheet that reaches in
+  // from beyond the left edge, so the first frame already has sand moving.
+  vec3 start = vec3(
+    -uHalf.x * (1.75 - aSeed.x * 1.55),
+    (aSeed.y - 0.5) * uHalf.y * 1.5 + sin(aSeed.x * 7.0 + aSeed.z * 3.0) * uHalf.y * 0.3,
+    (aSeed.w - 0.5) * 3.0
+  );
 
-  // 3D: the shell. Each colour channel lands on a slightly different radius,
-  // so the leading edge splits into red, green and blue.
-  float radius = 2.8 * (0.45 + 0.55 * aSeed.x) * (1.0 + (chan - 1.0) * 0.045 * (1.0 - drift));
-  vec3 shell = aDir * radius * (1.0 - pow(1.0 - ignite, 3.0));
-  shell.z *= 0.55;
+  // When it settles: grains from the near edge of the sheet and the left of
+  // the word land first, so the word fills in like a drift building up.
+  float wx = clamp(aWord.x / max(uHalf.x, 0.001) * 0.5 + 0.5, 0.0, 1.0);
+  float lag = aSeed.z * 0.13 + wx * 0.07;
+  float land = outCubic(ss(${BEATS.gust[0].toFixed(3)} + lag, ${BEATS.gust[1].toFixed(3)} - 0.2 + lag, uP));
 
-  // The shell loses its shape and winds up into a three-armed galaxy, tilted
-  // toward you. Inner dust turns faster than outer dust, so the arms keep
-  // winding as you scroll, and slowly on their own when you stop.
-  float arm = floor(aSeed.z * 3.0);
-  float rg = 0.3 + 2.5 * pow(aSeed.x, 0.8);
-  float th = arm * 2.0944 + 2.2 * log(rg + 0.4) + (aSeed.w - 0.5) * 1.4 / (0.6 + rg) + (aSeed.y - 0.5) * 0.35;
-  th += (uP * 3.0 + uTime * 0.04) / (0.5 + rg);
-  vec3 gal = vec3(cos(th) * rg, sin(th) * rg * 0.62, sin(th) * rg * 0.75);
-  gal.y += (aSeed.y - 0.5) * 0.14 * (1.0 - aSeed.x);
-  gal += flow(gal * 0.6 + vec3(0.0, 0.0, uTime * 0.05)) * 0.18;
-  vec3 cur = mix(shell + flow(shell * 0.32 + vec3(uP * 2.0)) * 0.6 * drift, gal, inOut(drift));
-  cur = rotY(cur, 0.35 * drift * (1.0 - form));
+  // The path in: a sinuous ribbon that rides the wind, curls once round the
+  // word, and loses all its slack as it lands.
+  vec3 word = aWord + flow(aWord * 2.0 + vec3(uTime * 0.22)) * 0.01;
+  vec3 path = mix(start, word, land);
+  float slack = sin(3.14159 * land) * (1.0 - land * 0.4);
+  path.y += sin(path.x * 0.9 + aSeed.y * 6.2832 + uP * 6.0) * 0.55 * slack;
+  float curl = (1.0 - land) * (1.0 - land) * 2.2;
+  float ca = cos(curl * (0.6 + aSeed.y)), sa = sin(curl * (0.6 + aSeed.y));
+  vec2 rel = path.xy - word.xy;
+  path.xy = word.xy + vec2(ca * rel.x - sa * rel.y, sa * rel.x + ca * rel.y);
+  path += flow(path * 0.35 + vec3(uP * 3.0, 0.0, uTime * 0.04)) * 0.7 * slack;
 
-  // 2D: the word, with a faint breath so it reads as alive while held.
-  vec3 word = aWord + flow(aWord * 2.0 + vec3(uTime * 0.25)) * 0.012;
-  vec3 pos = mix(cur, word, form);
-
-  // Then it comes apart: each grain drifts off on the current, a little up
-  // and away from the middle, and fades out as it goes.
-  vec3 away = normalize(vec3(word.xy + vec3(aSeed.x - 0.5, aSeed.w - 0.5, 0.0).xy * 0.6, aSeed.z - 0.5));
-  vec3 loose = flow(word * 0.9 + vec3(uTime * 0.06)) * 0.9 + away * 0.7 + vec3(0.0, 0.45, 0.0);
-  pos += loose * fade * (0.6 + 0.8 * aSeed.x);
+  // Then the wind takes it again: left of the word first, each grain on its
+  // own moment, lifted up and off to the right, thinning as it goes.
+  float flag = wx * 0.13 + aSeed.y * 0.06;
+  float blow = ss(${BEATS.fade[0].toFixed(3)} + flag, ${BEATS.fade[1].toFixed(3)} - 0.19 + flag, uP);
+  vec3 gust = vec3(uHalf.x * (1.1 + aSeed.x * 0.9), 0.55 + aSeed.w * 1.3, (aSeed.z - 0.5) * 2.0);
+  gust += flow(word * 0.8 + vec3(uTime * 0.05, uP * 2.0, 0.0)) * 0.9;
+  vec3 pos = path + gust * blow * blow;
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
 
-  // Size: generous dust while it's a cloud, fine grain once it's type or line.
-  float tight = form;
-  float size = uSize * mix(0.55 + aSeed.y * 1.1, 0.55 + aSeed.y * 0.25, tight);
-  size *= mix(1.0, 0.6, fade);
+  // Grains are fine and fairly even; a loose grain in the air reads a touch
+  // bigger than one packed into a letter.
+  float size = uSize * (0.6 + aSeed.y * 0.55) * mix(1.55, 1.0, land) * mix(1.0, 0.55, blow);
   gl_PointSize = size * uDpr * (uViewH / 900.0) * (${CAM_DIST.toFixed(1)} / -mv.z);
 
-  // Colour: white-hot at ignition, cooling to its own colour; the RGB fringe
-  // only exists while it's a shell.
-  vec3 fringe = chan < 0.5 ? vec3(1.0, 0.25, 0.2) : (chan < 1.5 ? vec3(0.3, 1.0, 0.45) : vec3(0.3, 0.5, 1.0));
-  vec3 base = mix(aColor, fringe, 0.55 * ss(0.6, 1.0, aSeed.x) * (1.0 - drift));
-  vec3 hot = vec3(1.6, 1.45, 1.2);
-  vColor = mix(hot, base, ss(0.0, 0.55, ignite));
-  vColor = mix(vColor, mix(aColor, vec3(1.0, 0.82, 0.48), 0.5), tight * 0.6);
+  // A few grains catch the light and glint as the sand moves.
+  float glint = step(0.93, aSeed.w) * (0.5 + 0.5 * sin(uTime * 3.1 + aSeed.x * 90.0 + uP * 40.0));
+  vColor = aColor * (0.82 + 0.25 * land) + vec3(0.35, 0.3, 0.22) * glint;
 
-  float twinkle = 0.78 + 0.22 * sin(uTime * 2.6 + aSeed.x * 60.0);
-  float born = ss(${BEATS.ignite[0].toFixed(3)}, ${BEATS.ignite[0].toFixed(3)} + 0.035, uP);
-  vAlpha = born * mix(0.85, 1.0, tight) * twinkle * (1.0 - fade);
+  // Nothing shows until the stage is pinned (p stays 0 before it), then the
+  // sheet of sand fades up within the first scroll.
+  float arrive = ss(0.001, 0.022 + aSeed.x * 0.012, uP);
+  vAlpha = arrive * mix(0.78, 0.95, land) * (1.0 - blow);
 }
 `
 
@@ -168,38 +156,21 @@ const FRAG = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
 void main(){
+  // A grain, not a glow: a firm round body with only a soft rim.
   float d = length(gl_PointCoord - 0.5);
-  float halo = smoothstep(0.5, 0.0, d);
-  float core = smoothstep(0.2, 0.0, d);
-  float a = (halo * 0.55 + core * 0.9) * vAlpha;
-  if (a < 0.003) discard;
+  float a = smoothstep(0.5, 0.32, d) * vAlpha;
+  if (a < 0.004) discard;
   gl_FragColor = vec4(vColor, a);
 }
 `
 
-const GLOW_FRAG = /* glsl */ `
-uniform float uOpacity;
-uniform vec3 uColor;
-uniform float uStretch;
-varying vec2 vUv;
-void main(){
-  vec2 q = (vUv - 0.5) * vec2(1.0, uStretch);
-  float d = length(q) * 2.0;
-  // soft all the way out: it reaches nothing before the edge of its square
-  float g = (exp(-d * d * 6.0) + 0.3 * exp(-d * 3.2)) * smoothstep(1.0, 0.45, d);
-  gl_FragColor = vec4(uColor, g * uOpacity);
-}
-`
-const GLOW_VERT = /* glsl */ `
-varying vec2 vUv;
-void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-`
-
+// Sand: warm ochres and pale quartz, with a few darker grains for depth.
 const PALETTE = [
-  [new THREE.Color('#e7b65c'), 0.62],
-  [new THREE.Color('#f2d79a'), 0.14],
-  [new THREE.Color('#f2f1eb'), 0.12],
-  [new THREE.Color('#8fb2cf'), 0.12],
+  [new THREE.Color('#d9b57a'), 0.38],
+  [new THREE.Color('#c4924f'), 0.24],
+  [new THREE.Color('#ead6ad'), 0.2],
+  [new THREE.Color('#9c7044'), 0.12],
+  [new THREE.Color('#fff3da'), 0.06],
 ] as const
 
 function pickColor(r: number) {
@@ -282,20 +253,12 @@ function Dust({ progress, count }: { progress: MotionValue<number>; count: numbe
     const rand = rng(1337)
     const g = new THREE.BufferGeometry()
     const seed = new Float32Array(count * 4)
-    const dir = new Float32Array(count * 3)
     const color = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       seed[i * 4] = rand()
       seed[i * 4 + 1] = rand()
       seed[i * 4 + 2] = rand()
       seed[i * 4 + 3] = rand()
-      // uniform direction on the sphere
-      const u = rand() * 2 - 1
-      const t = rand() * Math.PI * 2
-      const s = Math.sqrt(1 - u * u)
-      dir[i * 3] = s * Math.cos(t)
-      dir[i * 3 + 1] = s * Math.sin(t)
-      dir[i * 3 + 2] = u
       const c = pickColor(rand())
       color[i * 3] = c.r
       color[i * 3 + 1] = c.g
@@ -303,7 +266,6 @@ function Dust({ progress, count }: { progress: MotionValue<number>; count: numbe
     }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
     g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4))
-    g.setAttribute('aDir', new THREE.BufferAttribute(dir, 3))
     g.setAttribute('aColor', new THREE.BufferAttribute(color, 3))
     g.setAttribute('aWord', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
     // Positions come from the shader; give it a bound so it's never culled.
@@ -343,13 +305,14 @@ function Dust({ progress, count }: { progress: MotionValue<number>; count: numbe
         uniforms: {
           uP: { value: 0 },
           uTime: { value: 0 },
-          uSize: { value: 5.5 },
+          uSize: { value: 3.4 },
           uDpr: { value: 1 },
           uViewH: { value: 900 },
+          uHalf: { value: new THREE.Vector2(6, 3) },
         },
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
       }),
     [],
   )
@@ -360,77 +323,11 @@ function Dust({ progress, count }: { progress: MotionValue<number>; count: numbe
     mat.uniforms.uTime.value = state.clock.elapsedTime
     mat.uniforms.uDpr.value = dpr
     mat.uniforms.uViewH.value = size.height
+    const halfH = CAM_DIST * Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+    mat.uniforms.uHalf.value.set(halfH * (size.width / Math.max(1, size.height)), halfH)
   })
 
   return <points geometry={geo} material={mat} frustumCulled={false} />
-}
-
-// The seed point, its flash at ignition and an anamorphic streak across it.
-function Flare({ progress }: { progress: MotionValue<number> }) {
-  const core = useRef<THREE.Mesh>(null)
-  const streak = useRef<THREE.Mesh>(null)
-  const mk = (color: string, stretch: number) =>
-    new THREE.ShaderMaterial({
-      vertexShader: GLOW_VERT,
-      fragmentShader: GLOW_FRAG,
-      uniforms: { uOpacity: { value: 0 }, uColor: { value: new THREE.Color(color) }, uStretch: { value: stretch } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-  const coreMat = useMemo(() => mk('#ffe2a8', 1), [])
-  const streakMat = useMemo(() => mk('#bcd6ff', 1), [])
-  useEffect(
-    () => () => {
-      coreMat.dispose()
-      streakMat.dispose()
-    },
-    [coreMat, streakMat],
-  )
-
-  useFrame((state) => {
-    const p = progress.get()
-    const t = state.clock.elapsedTime
-    const ss = THREE.MathUtils.smoothstep
-    const i0 = BEATS.ignite[0]
-    // The seed breathes, flashes at ignition, then gives way to the dust.
-    const seed = ss(p, 0.0, 0.03) * (1 - ss(p, i0 + 0.02, 0.18))
-    const flash = ss(p, i0 - 0.012, i0 + 0.02) * (1 - ss(p, i0 + 0.02, i0 + 0.13))
-    const breathe = 1 + Math.sin(t * 2.2) * 0.08
-    if (core.current) {
-      core.current.scale.setScalar((0.55 + flash * 3.6) * breathe)
-      coreMat.uniforms.uOpacity.value = Math.min(1.1, seed * 0.8 + flash * 0.85)
-    }
-    if (streak.current) {
-      streak.current.scale.set(2 + flash * 16, 0.05 + flash * 0.07, 1)
-      streakMat.uniforms.uOpacity.value = flash * 0.32 + seed * 0.08
-    }
-  })
-
-  return (
-    <>
-      <mesh ref={core} material={coreMat}>
-        <planeGeometry args={[1, 1]} />
-      </mesh>
-      <mesh ref={streak} material={streakMat}>
-        <planeGeometry args={[1, 1]} />
-      </mesh>
-    </>
-  )
-}
-
-// The camera leans into the cloud while it swirls, then squares up for the word.
-function Rig({ progress }: { progress: MotionValue<number> }) {
-  useFrame((state) => {
-    const p = progress.get()
-    const ss = THREE.MathUtils.smoothstep
-    const swirl = ss(p, 0.15, 0.33) * (1 - ss(p, 0.4, 0.58))
-    const cam = state.camera
-    cam.position.set(Math.sin(p * 9) * 0.6 * swirl, 0.9 * swirl, CAM_DIST - 2.2 * swirl)
-    cam.lookAt(0, 0, 0)
-    cam.rotateZ(0.14 * swirl)
-  })
-  return null
 }
 
 export default function EmergenceField({ progress, active, lowPower }: { progress: MotionValue<number>; active: boolean; lowPower: boolean }) {
@@ -448,9 +345,7 @@ export default function EmergenceField({ progress, active, lowPower }: { progres
       >
         <FramerClock active={active} />
         <Suspense fallback={null}>
-          <Rig progress={progress} />
-          <Flare progress={progress} />
-          <Dust progress={progress} count={lowPower ? 4500 : 9000} />
+          <Dust progress={progress} count={lowPower ? 7000 : 14000} />
         </Suspense>
       </Canvas>
     </div>

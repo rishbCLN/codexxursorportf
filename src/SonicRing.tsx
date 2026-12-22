@@ -2,13 +2,13 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useWebGLResilience } from './useWebGLResilience'
 import { DevPerf } from './DevPerf'
 import { Environment, Lightformer, Preload } from '@react-three/drei'
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import type { Ref } from 'react'
 import { motion, useTransform, useVelocity, useSpring, cubicBezier } from 'framer-motion'
 import { RING_LEAVE, RING_SLOT_SELECTOR, ringIntro } from './heroWord'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
-import { TUNNEL, warpScrollTravel } from './warp'
+import { CAM_Z, TUNNEL, warpScrollTravel } from './warp'
 import { WarmupProbe } from './WarmupProbe'
 import { FramerClock } from './FramerClock'
 
@@ -400,7 +400,8 @@ function Hole({ progress }: { progress: MotionValue<number> }) {
   )
 }
 
-const STAR_COUNT = 650
+// Few, so the corridor reads as the walls and the frames, not a snowstorm.
+const STAR_COUNT = 240
 // Corridor geometry (TUNNEL, WARP_WRAPS) and the depth-travel origin
 // (WARP_ANCHOR) are shared with the encounter layer via ./warp so both fields
 // move through the identical space at the identical, purely scroll-driven speed.
@@ -462,7 +463,7 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
   const seed = useMemo(() => {
     const s = new Float32Array(STAR_COUNT * 4)
     for (let i = 0; i < STAR_COUNT; i++) {
-      s[i * 4] = 0.25 + Math.random() * 7 // radius
+      s[i * 4] = 0.35 + Math.random() * 2.9 // radius, all inside the tube
       s[i * 4 + 1] = Math.random() * Math.PI * 2 // angle
       s[i * 4 + 2] = Math.random() * TUNNEL // base depth offset
       s[i * 4 + 3] = Math.random() // colour temperature
@@ -543,69 +544,116 @@ function Warp({ progress }: { progress: MotionValue<number> }) {
 }
 
 /*
-  Gates. The ring you dove through echoes down the corridor: thin gold hoops
-  parked at fixed depths, so you fly through one every few scrolls. Each is
-  the size of the corridor, tilted a little differently, and as it nears the
-  lens it splits into red, green and blue ghosts, like the shockwave that
-  started the jump. Depth is pure scroll, like the stars.
+  The tube. A corridor of light you fly down, drawn on the inside of one long
+  cylinder by a single shader, all of it fixed in corridor space so it moves
+  with the scroll exactly like the stars and the frames:
+   - fine filaments run the length of the wall and twist into a spiral at
+     speed, each its own brightness, with bright packets running along them;
+   - gold ribs every RIB units, the echo of the ring you dove through, which
+     split into red, green and blue as you rush;
+   - a slow aurora of teal and violet washes round the wall;
+   - it all fades into the dark far down the corridor and just before the lens.
 */
-const GATES = 5
-const GATE_RADIUS = 2.3
-function Gates({ progress }: { progress: MotionValue<number> }) {
-  const groups = useRef<Array<THREE.Group | null>>([])
-  const active = useTransform(progress, [WARP_FULL, WARP_FULL + 0.03, 0.92, 0.95], [0, 1, 1, 0], { clamp: true })
-  const tilts = useMemo(() => Array.from({ length: GATES }, (_, i) => [Math.sin(i * 2.3) * 0.22, Math.cos(i * 1.7) * 0.22, i * 0.9] as const), [])
+const TUBE_R = 3.6
+const TUBE_NEAR = CAM_Z + 2
+const TUBE_FAR = CAM_Z - TUNNEL - 8
+const RIB = 14
 
-  useFrame(() => {
+const TUBE_VERT = /* glsl */ `
+varying vec3 vW;
+void main(){
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`
+const TUBE_FRAG = /* glsl */ `
+uniform float uTravel;
+uniform float uRush;
+uniform float uTime;
+uniform float uOpacity;
+varying vec3 vW;
+float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+float thin(float x, float w){ float g = abs(fract(x - 0.5) - 0.5) / max(fwidth(x) * w, 1e-4); return 1.0 - min(g, 1.0); }
+void main(){
+  float d = vW.z - uTravel;                  // corridor coordinate
+  float dist = ${CAM_Z.toFixed(1)} - vW.z;     // distance ahead of the lens
+  float u = atan(vW.y, vW.x) / 6.28318 + 0.5;
+  float fade = smoothstep(1.5, 9.0, dist) * (1.0 - smoothstep(42.0, 74.0, dist));
+
+  // Filaments, twisting into a spiral the faster you go.
+  float n = 44.0;
+  float a = u * n + d * (0.035 + uRush * 0.08);
+  float id = floor(a);
+  float h = hash(id);
+  float fil = thin(a, 1.1) * (0.18 + 0.5 * h * h);
+  // Packets of light running along a third of them.
+  float run = fract(d * 0.03 + h * 9.0 + uTime * (0.05 + 0.09 * h));
+  float packet = smoothstep(0.86, 0.995, run) * step(0.66, h) * thin(a, 1.6) * (1.6 + uRush * 2.0);
+
+  // Gold ribs, split into RGB ghosts as you rush.
+  float k = 0.05 + uRush * 0.22;
+  float rr = thin(d / ${RIB.toFixed(1)} - k / ${RIB.toFixed(1)}, 1.4);
+  float rg = thin(d / ${RIB.toFixed(1)}, 1.4);
+  float rb = thin(d / ${RIB.toFixed(1)} + k / ${RIB.toFixed(1)}, 1.4);
+  vec3 rib = vec3(1.0, 0.79, 0.34) * rg * 0.75 + vec3(rr, 0.0, rb) * uRush * 0.6;
+
+  // Aurora.
+  float band = 0.5 + 0.5 * sin(u * 6.28318 * 2.0 + d * 0.07 + sin(d * 0.021 + uTime * 0.07) * 2.4);
+  band = pow(band, 5.0);
+  vec3 aur = mix(vec3(0.12, 0.78, 0.74), vec3(0.47, 0.33, 1.0), 0.5 + 0.5 * sin(d * 0.045 + uTime * 0.04)) * band * 0.16;
+
+  vec3 col = vec3(0.62, 0.74, 1.0) * fil + vec3(1.0, 0.86, 0.6) * packet + rib + aur;
+  gl_FragColor = vec4(col * fade * uOpacity, 1.0);
+}
+`
+
+function Tube({ progress }: { progress: MotionValue<number> }) {
+  const active = useTransform(progress, [WARP_IN, WARP_FULL, 0.92, 0.955], [0, 1, 1, 0], { clamp: true })
+  const velocity = useVelocity(progress)
+  const smoothVel = useSpring(velocity, { stiffness: 55, damping: 28, mass: 0.9 })
+  const mesh = useRef<THREE.Mesh>(null)
+  const geo = useMemo(() => {
+    const g = new THREE.CylinderGeometry(TUBE_R, TUBE_R, TUBE_NEAR - TUBE_FAR, 128, 1, true)
+    g.rotateX(Math.PI / 2)
+    return g
+  }, [])
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: TUBE_VERT,
+        fragmentShader: TUBE_FRAG,
+        uniforms: { uTravel: { value: 0 }, uRush: { value: 0 }, uTime: { value: 0 }, uOpacity: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    [],
+  )
+  useEffect(
+    () => () => {
+      geo.dispose()
+      mat.dispose()
+    },
+    [geo, mat],
+  )
+
+  useFrame((state) => {
     const a = active.get()
-    const travel = warpScrollTravel(progress.get())
-    groups.current.forEach((g, i) => {
-      if (!g) return
-      const wrapped = ((((i / GATES) * TUNNEL + travel) % TUNNEL) + TUNNEL) % TUNNEL
-      const z = wrapped - TUNNEL + 6 + BEHIND_LENS
-      // Fade up out of the far haze; gone just before it would fill the lens.
-      const far = THREE.MathUtils.smoothstep(wrapped, 0, FADE_FAR)
-      const near = 1 - THREE.MathUtils.smoothstep(z, 3.2, 5.4)
-      const o = a * far * near
-      g.visible = o > 0.004
-      if (!g.visible) return
-      g.position.set(0, 0, z)
-      const [tx, ty, tz] = tilts[i]
-      g.rotation.set(tx, ty, tz + travel * 0.02)
-      // Closer = wider split between the colour ghosts.
-      const split = THREE.MathUtils.smoothstep(z, -20, 4) * 0.06
-      g.children.forEach((child, k) => {
-        const m = child as THREE.Mesh
-        const mat = m.material as THREE.MeshBasicMaterial
-        if (k === 0) {
-          mat.opacity = o * 0.85
-          m.scale.setScalar(1)
-        } else {
-          mat.opacity = o * 0.55
-          m.scale.setScalar(1 + (k - 2) * split)
-        }
-      })
-    })
+    const m = mesh.current
+    if (!m) return
+    m.visible = a > 0.002
+    if (!m.visible) return
+    const p = progress.get()
+    mat.uniforms.uOpacity.value = a
+    mat.uniforms.uTravel.value = warpScrollTravel(p)
+    mat.uniforms.uRush.value = THREE.MathUtils.clamp(Math.abs(smoothVel.get()) * 3.2 + bump(p, JUMP[0], JUMP[1], JUMP[2]), 0, 1)
+    mat.uniforms.uTime.value = state.clock.elapsedTime
   })
 
-  return (
-    <>
-      {Array.from({ length: GATES }, (_, i) => (
-        <group key={i} ref={(el) => void (groups.current[i] = el)} visible={false}>
-          <mesh>
-            <torusGeometry args={[GATE_RADIUS, 0.012, 8, 220]} />
-            <meshBasicMaterial color="#ffc94a" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
-          </mesh>
-          {['#ff2a2a', '#2aff6a', '#3a6bff'].map((c) => (
-            <mesh key={c}>
-              <torusGeometry args={[GATE_RADIUS, 0.007, 6, 220]} />
-              <meshBasicMaterial color={c} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-    </>
-  )
+  return <mesh ref={mesh} geometry={geo} material={mat} position={[0, 0, (TUBE_NEAR + TUBE_FAR) / 2]} renderOrder={1} frustumCulled={false} visible={false} />
 }
 
 export default function SonicRing({ progress, active = true, lowPower = false }: { progress: MotionValue<number>; active?: boolean; lowPower?: boolean }) {
@@ -635,7 +683,7 @@ export default function SonicRing({ progress, active = true, lowPower = false }:
         <Suspense fallback={null}>
           <Hole progress={progress} />
           <Warp progress={progress} />
-          <Gates progress={progress} />
+          <Tube progress={progress} />
           <Ring progress={progress} />
           <Environment resolution={256}>
             <Lightformer form="rect" intensity={4} color="#ffe6a6" position={[-4, 3, 4]} scale={[6, 9, 1]} />
