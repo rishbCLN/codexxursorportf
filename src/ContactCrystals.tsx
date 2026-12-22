@@ -83,11 +83,82 @@ const LAYOUTS: [number, number][][] = [
     [0.2, 0],
   ],
   [
-    [-0.33, 0],
+    [-0.3, 0],
     [0, 0],
-    [0.33, 0],
+    [0.3, 0],
   ],
 ]
+
+// The prism glow. Two soft layers drawn round each gem, without touching its
+// shape: a halo of light behind it with a slow ring of spectrum in it, and a
+// skin of colour over the facets, each face its own hue and strongest at the
+// edges, the way white light splits coming out of cut glass.
+const haloVertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`
+const haloFragment = /* glsl */ `
+  uniform float uGlow;
+  uniform float uTime;
+  uniform vec3 uTint;
+  varying vec2 vUv;
+  void main() {
+    vec2 q = vUv * 2.0 - 1.0;
+    float r = length(q);
+    float ang = atan(q.y, q.x) / 6.2832;
+    float core = exp(-r * r * 4.0) * 0.68;
+    vec3 spec = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + ang + uTime * 0.04));
+    float ring = exp(-pow((r - 0.5) / 0.17, 2.0)) * 0.4;
+    float sum = core + ring;
+    vec3 warm = mix(vec3(1.0, 0.95, 0.88), uTint, 0.25);
+    vec3 col = (warm * core + spec * ring) / max(sum, 1e-4);
+    gl_FragColor = vec4(col, sum * uGlow * smoothstep(0.95, 0.55, r));
+  }
+`
+const skinVertex = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vPos;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vPos = world.xyz;
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`
+const skinFragment = /* glsl */ `
+  uniform float uGlow;
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vPos;
+  void main() {
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(cameraPosition - vPos);
+    float edge = pow(1.0 - abs(dot(N, V)), 2.2);
+    vec3 hue = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + dot(N, vec3(0.62, 0.71, 0.33)) * 1.3 + uTime * 0.05));
+    vec3 col = mix(vec3(1.0), hue, 0.8) * (0.75 + 0.6 * edge);
+    gl_FragColor = vec4(col, (0.1 + 0.6 * edge) * uGlow);
+  }
+`
+function makeGlow(tint: string) {
+  const halo = new THREE.ShaderMaterial({
+    vertexShader: haloVertex,
+    fragmentShader: haloFragment,
+    uniforms: { uGlow: { value: 0 }, uTime: { value: 0 }, uTint: { value: new THREE.Color(tint) } },
+    transparent: true,
+    depthWrite: false,
+  })
+  const skin = new THREE.ShaderMaterial({
+    vertexShader: skinVertex,
+    fragmentShader: skinFragment,
+    uniforms: { uGlow: { value: 0 }, uTime: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  })
+  return { halo, skin }
+}
 
 function Crystal({ index, total, focus, start }: { index: number; total: number; focus: MotionValue<number>; start: { current: number } }) {
   const node = CRYSTALS[index]
@@ -100,6 +171,7 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
   const logoGeo = useMemo(() => logoGeometry(node.path), [node.path])
   const tint = useMemo(() => new THREE.Color(node.tint), [node.tint])
   const seed = index * 1.9
+  const glow = useMemo(() => makeGlow(node.tint), [node.tint])
   const hot = useRef(0)
   const lift = useRef(0)
   const liftVel = useRef(0)
@@ -133,6 +205,11 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
       mark.current.rotation.x = Math.cos(t * 0.37 + seed) * 0.07
     }
     if (markMat.current) markMat.current.emissiveIntensity = 0.28 + 0.5 * hot.current
+    const lit = arrive * (0.85 + 0.45 * hot.current)
+    for (const m of [glow.halo, glow.skin]) {
+      m.uniforms.uGlow.value = lit
+      m.uniforms.uTime.value = t + seed
+    }
   })
 
   return (
@@ -156,7 +233,13 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
         <boxGeometry />
         <meshBasicMaterial colorWrite={false} depthWrite={false} />
       </mesh>
+      {/* the glow behind the gem */}
+      <mesh position={[0, 0, -1.4]} scale={[4.6, 4.6, 1]} material={glow.halo} renderOrder={1}>
+        <planeGeometry />
+      </mesh>
       <mesh ref={gem} geometry={crystalGeo}>
+        {/* colour over its facets, turning with it */}
+        <mesh geometry={crystalGeo} material={glow.skin} scale={1.004} renderOrder={2} />
         <MeshTransmissionMaterial
           transmissionSampler
           backside

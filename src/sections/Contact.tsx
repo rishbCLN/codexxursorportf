@@ -2,7 +2,6 @@ import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform } 
 import type { MotionValue } from 'framer-motion'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import type { RefObject } from 'react'
 import SceneBoundary from '../SceneBoundary'
 import { RollText } from '../components/RollText'
 import { sections, site, socials } from '../content'
@@ -23,17 +22,16 @@ const ContactCrystals = lazy(() => import('../ContactCrystals'))
    3. A row of glass crystals rises beside it, GitHub, LinkedIn and email,
       each holding its mark in front (ContactCrystals.tsx).
    4. The email comes up big, to click or copy. The point of light lands
-      beside it as the "available" dot.
-   5. The outro: the question lifts away, my name rises across the whole
-      width letter by letter, and the point of light flies in to become its
-      full stop. The light that filled the screen ends the page.
+      beside it as the "available" dot, and the page ends there, on Contact,
+      with everything in place: the light that filled the screen ends as the
+      one glowing dot that says I'm free to talk.
 
-   The section is pinned for 480svh of scroll (beats below, in svh). It
+   The section is pinned for 360svh of scroll (beats below, in svh). It
    overlaps the Toolkit's last screen (negative margin) and only shows from
    the moment the Toolkit lets go.
 --------------------------------------------------------------------------- */
 
-const SCROLL_SVH = 480 // must match .ct height minus one screen
+const SCROLL_SVH = 360 // must match .ct height minus one screen
 const at = (svh: number) => svh / SCROLL_SVH
 const C = {
   collapse: [0, 80],
@@ -48,11 +46,7 @@ const C = {
   mail: [240, 295],
   toAvail: [250, 305],
   details: [275, 315],
-  lift: [340, 400],
-  credits: [380, 410],
-  name: [385, 419], // first letter; each next one starts 3.4svh later
-  toStop: [360, 462],
-  end: [450, 475],
+  // then it holds, finished, for the last 45svh: the page ends here
 }
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
@@ -63,10 +57,6 @@ const smooth = (a: number, b: number, x: number) => {
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 // progress of beat [a, b] (in svh) at scroll x (0..1)
 const beat = ([a, b]: number[], x: number) => smooth(at(a), at(b), x)
-
-const NAME = site.name.toUpperCase()
-const STOP = { x: 1038, y: 119, r: 13 } // the full stop, in the name's viewBox
-const NAME_BOX = { w: 1080, h: 150 }
 
 // Where an element sits inside the stage (its box), ignoring transforms.
 function boxIn(el: Element, stage: HTMLElement) {
@@ -86,7 +76,6 @@ export function Contact() {
   const ref = useRef<HTMLElement | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const availDot = useRef<HTMLElement>(null)
-  const nameSvg = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
   const p = useSmoothed(scrollYProgress, 90)
 
@@ -102,43 +91,30 @@ export function Contact() {
     return `rgb(${Math.round(10 - 5 * k)}, ${Math.round(8 - 3 * k)}, ${Math.round(16 - 11 * k)})`
   })
 
-  // The point of light: the middle of the screen → the "available" dot → the
-  // full stop after my name.
-  const spots = useRef({ cx: 0, cy: 0, ax: 0, ay: 0, sx: 0, sy: 0, ss: 1 })
+  // The point of light: the middle of the screen → the "available" dot.
+  const spots = useRef({ cx: 0, cy: 0, ax: 0, ay: 0 })
   const dotX = useMotionValue(0)
   const dotY = useMotionValue(0)
-  const dotScale = useMotionValue(1)
   const place = useCallback(
     (x: number) => {
       const s = spots.current
       const k1 = easeOut(beat(C.toAvail, x))
-      const k2 = beat(C.toStop, x)
-      const e2 = k2 * k2 * (3 - 2 * k2)
-      const px = s.cx + (s.ax - s.cx) * k1
-      const py = s.cy + (s.ay - s.cy) * k1 - Math.sin(Math.PI * k1) * 70
-      dotX.set(px + (s.sx - px) * e2)
-      dotY.set(py + (s.sy - py) * e2 - Math.sin(Math.PI * e2) * 120)
-      dotScale.set(1 + (s.ss - 1) * smooth(0.7, 1, k2))
+      dotX.set(s.cx + (s.ax - s.cx) * k1)
+      dotY.set(s.cy + (s.ay - s.cy) * k1 - Math.sin(Math.PI * k1) * 70)
     },
-    [dotX, dotY, dotScale],
+    [dotX, dotY],
   )
   useEffect(() => {
     const read = () => {
       const st = stage.current
       const a = availDot.current
-      const n = nameSvg.current
-      if (!st || !a || !n) return
+      if (!st || !a) return
       const ab = boxIn(a, st)
-      const nb = boxIn(n, st)
-      const k = nb.w / NAME_BOX.w
       spots.current = {
         cx: st.offsetWidth / 2,
         cy: st.offsetHeight / 2,
         ax: ab.x + ab.w / 2,
         ay: ab.y + ab.h / 2,
-        sx: nb.x + STOP.x * k,
-        sy: nb.y + STOP.y * k,
-        ss: (STOP.r * 2 * k) / 10,
       }
       place(p.get())
     }
@@ -155,17 +131,11 @@ export function Contact() {
   useMotionValueEvent(p, 'change', place)
   const dotOn = useTransform(p, (x) => smooth(at(60), at(78), x))
 
-  // The ask (question, prisms, email) and the outro (my name).
-  const askY = useTransform(p, (x) => `${(-beat(C.lift, x) * 16).toFixed(2)}svh`)
-  const askOpacity = useTransform(p, (x) => 1 - beat(C.lift, x))
-  const askVisibility = useTransform(askOpacity, (o) => (o > 0.02 ? 'visible' : 'hidden'))
-  const outroVisibility = useTransform(p, (x) => (x > at(C.lift[0]) ? 'visible' : 'hidden'))
-
   // The prisms, and the cursor naming whichever is under it.
   const prismsOn = useTransform(p, (x) => beat(C.prisms, x))
   const prismsY = useTransform(prismsOn, (v) => `${((1 - v) * 6).toFixed(2)}svh`)
   const [prismsLive, setPrismsLive] = useState(false)
-  useMotionValueEvent(p, 'change', (x) => setPrismsLive(x > at(C.prisms[0]) && x < at(C.lift[1])))
+  useMotionValueEvent(p, 'change', (x) => setPrismsLive(x > at(C.prisms[0])))
   const focus = useMotionValue(-1)
   const prismsRef = useRef<HTMLDivElement>(null)
   useMotionValueEvent(focus, 'change', (value) => {
@@ -189,7 +159,7 @@ export function Contact() {
       <motion.div className="ct-stage" ref={stage} style={{ opacity: cut, visibility, backgroundColor: ground }}>
         <motion.div className="ct-light" style={{ scale: lightScale, opacity: lightOpacity }} aria-hidden="true" />
 
-        <motion.div className="ct-ask" style={{ y: askY, opacity: askOpacity, visibility: askVisibility }}>
+        <div className="ct-ask">
           <motion.p className="ct-tag" style={{ opacity: tag }}>
             {sections.contact}
           </motion.p>
@@ -236,13 +206,9 @@ export function Contact() {
               <LocalTime />
             </motion.div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div className="ct-outro" style={{ visibility: outroVisibility }}>
-          <Outro p={p} nameRef={nameSvg} />
-        </motion.div>
-
-        <motion.span className="ct-dot" style={{ x: dotX, y: dotY, scale: dotScale, opacity: dotOn }} aria-hidden="true" />
+        <motion.span className="ct-dot" style={{ x: dotX, y: dotY, opacity: dotOn }} aria-hidden="true" />
       </motion.div>
     </section>
   )
@@ -296,65 +262,6 @@ function Letter({ ch, j, p }: { ch: string; j: number; p: MotionValue<number> })
     <span className="ct-letter">
       <motion.span style={{ y, rotate }}>{ch}</motion.span>
     </span>
-  )
-}
-
-// The end of the page: my name across the whole width, rising letter by
-// letter, waiting for its full stop.
-function Outro({ p, nameRef }: { p: MotionValue<number>; nameRef: RefObject<HTMLDivElement | null> }) {
-  const credits = useTransform(p, (x) => beat(C.credits, x))
-  const creditsY = useTransform(credits, (v) => (1 - v) * 16)
-  const end = useTransform(p, (x) => beat(C.end, x))
-  const endY = useTransform(end, (v) => (1 - v) * 16)
-  const text = useRef<SVGTextElement>(null)
-  const letters = NAME.split('')
-  // letter i's rise; dy on each tspan is relative to the one before
-  const paint = useCallback(
-    (x: number) => {
-      const el = text.current
-      if (!el) return
-      const spans = el.querySelectorAll('tspan')
-      let prev = 0
-      spans.forEach((span, i) => {
-        const a = C.name[0] + i * 3.4
-        const off = (1 - easeOut(smooth(at(a), at(a + C.name[1] - C.name[0]), x))) * 170
-        span.setAttribute('dy', (off - prev).toFixed(2))
-        prev = off
-      })
-    },
-    [],
-  )
-  useEffect(() => {
-    paint(p.get())
-    return p.on('change', paint)
-  }, [p, paint])
-  return (
-    <>
-      <motion.p className="ct-credits" style={{ opacity: credits, y: creditsY }}>
-        Thanks for scrolling all the way down.
-      </motion.p>
-      <div className="ct-name" ref={nameRef}>
-        <svg viewBox={`0 0 ${NAME_BOX.w} ${NAME_BOX.h}`} aria-label={site.name} role="img">
-          <text ref={text} x="0" y="128" textLength="1000" lengthAdjust="spacingAndGlyphs">
-            {letters.map((ch, i) => (
-              <tspan key={i} dy="170">
-                {ch === ' ' ? ' ' : ch}
-              </tspan>
-            ))}
-          </text>
-        </svg>
-      </div>
-      <motion.div className="ct-end" style={{ opacity: end, y: endY }}>
-        <span>
-          &copy; {site.year} {site.name} · {site.role}
-        </span>
-        <LocalTime />
-        <a href="#top" className="ct-top" data-cursor="Top">
-          <RollText>Back to the start</RollText>
-          <ArrowUpRight aria-hidden="true" />
-        </a>
-      </motion.div>
-    </>
   )
 }
 

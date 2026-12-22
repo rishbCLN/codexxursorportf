@@ -750,7 +750,7 @@ html.reduce-motion .tn-caret { display: none; }
 }
 
 /* ---- contact: the question, the prisms, and the end of the page --------- */
-.ct { position: relative; z-index: 4; height: 580svh; margin-top: -100svh; color: #f2f1eb; pointer-events: none; }
+.ct { position: relative; z-index: 4; height: 460svh; margin-top: -100svh; color: #f2f1eb; pointer-events: none; }
 .ct-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; pointer-events: auto; }
 /* the Toolkit's light (the same stops as --mind-light, sized to the screen's
    half-diagonal), as a disc that fades out at its rim, so it pulls in to a
@@ -789,23 +789,17 @@ html.reduce-motion .tn-caret { display: none; }
 .ct-avail i { width: 10px; height: 10px; visibility: hidden; }
 .ct-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #f2f1eb; }
 .ct-links { display: flex; flex-wrap: wrap; gap: 12px 28px; }
-.ct-links a, .ct-top { display: inline-flex; align-items: center; gap: 6px; transition: color .3s ease; }
-.ct-links a:hover, .ct-top:hover { color: var(--acid); }
-.ct-links svg, .ct-top svg { width: 13px; height: 13px; }
+.ct-links a { display: inline-flex; align-items: center; gap: 6px; transition: color .3s ease; }
+.ct-links a:hover { color: var(--acid); }
+.ct-links svg { width: 13px; height: 13px; }
 .ct-time { margin: 0; color: #9d9a91; }
 .ct-time b { font-weight: 500; color: #f2f1eb; font-variant-numeric: tabular-nums; }
 /* the outro: my name across the width, and its full stop (the point of light) */
-.ct-outro { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; align-items: end; padding: 0 var(--gutter) clamp(22px, 4vh, 40px); box-sizing: border-box; }
-.ct-credits { align-self: center; justify-self: center; margin: 0; font: italic 400 clamp(22px, 2.6vw, 44px)/1.2 var(--serif); color: #b9b5aa; text-align: center; will-change: transform, opacity; }
-.ct-name svg { display: block; width: 100%; height: auto; overflow: hidden; }
-.ct-name text { font: 800 150px var(--sans); fill: #f2f1eb; letter-spacing: -.04em; }
-.ct-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(242, 241, 235, .12); font: 500 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #9d9a91; will-change: transform, opacity; }
 @media (max-aspect-ratio: 9/10) {
   .ct-ask-grid { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 2vh; }
   .ct-prisms { height: 22svh; }
   .ct-mail { font-size: clamp(15px, 4.4vw, 22px); }
   .ct-mail-row, .ct-details { flex-direction: column; align-items: flex-start; }
-  .ct-end { flex-direction: column; align-items: flex-start; }
 }
 
 /* ---- gather: Notes to Toolkit, the ink gathered into the glass ---------- */
