@@ -11,12 +11,12 @@ const EmergenceField = lazy(() => import('../EmergenceField'))
 // Mirrors BEATS in EmergenceField (kept here so the HUD doesn't pull in three).
 const ACTS = [
   { name: 'Sand', from: 0, to: 0.2 },
-  { name: 'Form', from: 0.2, to: 0.58 },
-  { name: 'Fade', from: 0.58, to: 1 },
+  { name: 'Form', from: 0.2, to: 0.56 },
+  { name: 'Fade', from: 0.56, to: 1 },
 ] as const
 
-// The other side of the warp. A pinned stretch of black where sand blows in,
-// settles into a word, and is carried off again by the wind.
+// The other side of the warp. A pinned stretch of black where sand drifts in
+// from both sides, settles into a word, and is carried off again both ways.
 export function Emergence() {
   const reduced = usePrefersReducedMotion()
   const lowPower = useLowPower()
@@ -74,8 +74,8 @@ function Backdrop({ progress }: { progress: MotionValue<number> }) {
 }
 
 function Caption({ progress }: { progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [0.4, 0.45, 0.58, 0.64], [0, 1, 1, 0])
-  const y = useTransform(progress, [0.4, 0.45, 0.58, 0.64], [14, 0, 0, -10])
+  const opacity = useTransform(progress, [0.4, 0.45, 0.56, 0.62], [0, 1, 1, 0])
+  const y = useTransform(progress, [0.4, 0.45, 0.56, 0.62], [14, 0, 0, -10])
   const clip = useTransform(progress, [0.4, 0.48], ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'])
   return (
     <motion.p className="emerge-caption" style={{ opacity, y, clipPath: clip }}>
@@ -86,7 +86,7 @@ function Caption({ progress }: { progress: MotionValue<number> }) {
 
 // Where you are in the sequence.
 function Acts({ progress }: { progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [0.0, 0.03, 0.9, 0.96], [0, 1, 1, 0])
+  const opacity = useTransform(progress, [0.0, 0.03, 0.93, 0.98], [0, 1, 1, 0])
   const bar = useTransform(progress, [0.0, 0.9], [0, 1], { clamp: true })
   return (
     <motion.div className="emerge-acts" style={{ opacity }}>

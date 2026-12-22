@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import type { MutableRefObject } from 'react'
 import * as THREE from 'three'
 import type { Emblem } from './content'
-import { LAUREL_LEAVES, canvas, drawEmblem, laurelLeaf, marbleMap, meander, paintMarble, rng, tex, useGold, useMarble } from './workMaterials'
+import { LAUREL_LEAVES, canvas, drawEmblem, laurelLeaf, laurelLeafGeometry, laurelStemGeometry, useLeafGold, marbleMap, meander, paintMarble, rng, tex, useGold, useMarble } from './workMaterials'
 
 /* ---------------------------------------------------------------------------
    WORK ARTIFACTS — the objects on the pedestals, and the meme props that keep
@@ -439,12 +439,19 @@ export function MarbleDuck() {
 // with the Work-to-Notes transition, which blows these same leaves away.
 export function Laurel() {
   const gold = useGold(0.22)
-  const leaf = useMemo(() => new THREE.SphereGeometry(1, 16, 10), [])
+  const leafGold = useLeafGold()
+  const leaf = useMemo(() => laurelLeafGeometry(), [])
+  const stems = useMemo(() => laurelStemGeometry(), [])
   const set = (mesh: THREE.InstancedMesh | null) => {
     if (!mesh) return
     const m = new THREE.Matrix4()
     for (let i = 0; i < LAUREL_LEAVES; i++) mesh.setMatrixAt(i, laurelLeaf(i, m))
     mesh.instanceMatrix.needsUpdate = true
   }
-  return <instancedMesh args={[leaf, gold, LAUREL_LEAVES]} ref={set} />
+  return (
+    <>
+      <instancedMesh args={[leaf, leafGold, LAUREL_LEAVES]} ref={set} />
+      <mesh geometry={stems} material={gold} />
+    </>
+  )
 }

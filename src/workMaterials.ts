@@ -286,24 +286,117 @@ export function useGold(rough = 0.24) {
 }
 
 
-// The summit's laurel: where each of its leaves sits, as a matrix in the
-// wreath's own space.
-export const LAUREL_LEAVES = 64
+// The summit's laurel. Two branches of real laurel leaves, set in alternating
+// outer and inner pairs along a thin stem and tied at the bottom, open at the
+// top. LAUREL_LEAVES leaves in all, alternating branch by index (so the
+// Work-to-Notes storm, which lets them go in index order, takes from both).
+export const LAUREL_LEAVES = 72
+const LAUREL_R = 0.9
+const PAIRS = LAUREL_LEAVES / 4 // pairs per branch
+const branchAngle = (side: number, k: number) => -Math.PI / 2 + side * (0.2 + k * (Math.PI - 0.66))
+
+// Where leaf i sits, as a matrix in the wreath's own space. The leaf geometry
+// (laurelLeafGeometry) is one unit long along x and centred, so the matrix
+// puts its base on the stem and points it along and out from the branch.
 export function laurelLeaf(i: number, out = new THREE.Matrix4()) {
-  const q = new THREE.Quaternion()
-  const e = new THREE.Euler()
-  const sc = new THREE.Vector3()
-  const p = new THREE.Vector3()
   const side = i % 2 === 0 ? 1 : -1
-  const k = Math.floor(i / 2) / (LAUREL_LEAVES / 2)
-  // two branches meeting at the bottom, open at the top
-  const a = -Math.PI / 2 + side * (0.18 + k * (Math.PI - 0.55))
-  const r = 0.9 + (i % 4 < 2 ? 0.09 : -0.09)
-  p.set(Math.cos(a) * r, Math.sin(a) * r, 0)
-  e.set(0, 0, a + side * 0.9 + (i % 4 < 2 ? 0.5 : -0.5))
-  q.setFromEuler(e)
-  const size = 0.2 - k * 0.08
-  sc.set(size, size * 0.38, size * 0.16)
-  return out.compose(p, q, sc)
+  const j = Math.floor(i / 2) // index along its branch
+  const outer = j % 2 === 0
+  const k = (Math.floor(j / 2) + (outer ? 0 : 0.5)) / PAIRS
+  const a = branchAngle(side, k)
+  const radial = new THREE.Vector3(Math.cos(a), Math.sin(a), 0)
+  const tangent = new THREE.Vector3(-Math.sin(a), Math.cos(a), 0).multiplyScalar(side)
+  const dir = tangent.multiplyScalar(0.82).addScaledVector(radial, outer ? 0.58 : -0.5).normalize()
+  const len = 0.36 - k * 0.15
+  const p = radial.clone().multiplyScalar(LAUREL_R).addScaledVector(dir, len * 0.46)
+  // Point it along dir, roll it a little about its own length so the leaves
+  // catch the light at different angles, and tip it out of the plane.
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(dir.y, dir.x))
+  const roll = (outer ? 0.55 : -0.45) * side + Math.sin(i * 2.7) * 0.12
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), roll))
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), outer ? -0.22 : 0.18))
+  return out.compose(p, q, new THREE.Vector3(len, len, len))
+}
+
+// One laurel leaf: lance-shaped, a rounded base and a long pointed tip, its
+// edges cupped up and a groove down the midrib, bowed a little along its length.
+export function laurelLeafGeometry() {
+  const U = 28
+  const V = 8
+  const pos: number[] = []
+  const idx: number[] = []
+  for (let iu = 0; iu <= U; iu++) {
+    const u = iu / U
+    const w = 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85)
+    for (let iv = 0; iv <= V; iv++) {
+      const v = (iv / V) * 2 - 1
+      const av = Math.abs(v)
+      const x = u - 0.5
+      const y = v * w
+      const z = 0.55 * v * v * w * 0.5 - 0.014 * Math.max(0, 1 - av * 4) * Math.sin(Math.PI * u) + 0.08 * (u - 0.5) * (u - 0.5)
+      pos.push(x, y, z)
+    }
+  }
+  for (let iu = 0; iu < U; iu++) {
+    for (let iv = 0; iv < V; iv++) {
+      const a = iu * (V + 1) + iv
+      const b = a + V + 1
+      idx.push(a, b, a + 1, b, b + 1, a + 1)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+
+// The two stems the leaves grow from, and the binding where they meet.
+export function laurelStemGeometry() {
+  const parts: THREE.BufferGeometry[] = []
+  for (const side of [1, -1]) {
+    const pts = Array.from({ length: 24 }, (_, i) => {
+      const k = (i / 23) * 0.98
+      const a = branchAngle(side, k)
+      return new THREE.Vector3(Math.cos(a) * LAUREL_R, Math.sin(a) * LAUREL_R, 0)
+    })
+    parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.014, 6, false))
+  }
+  const knot = new THREE.TorusGeometry(0.045, 0.018, 8, 24)
+  knot.rotateY(Math.PI / 2)
+  knot.translate(0, -LAUREL_R, 0)
+  parts.push(knot)
+  const merged = mergeGeometries(parts)
+  parts.forEach((p) => p.dispose())
+  return merged
+}
+
+function mergeGeometries(list: THREE.BufferGeometry[]) {
+  const pos: number[] = []
+  const nor: number[] = []
+  const idx: number[] = []
+  let base = 0
+  for (const g0 of list) {
+    const g = g0
+    const p = g.getAttribute('position')
+    const n = g.getAttribute('normal')
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i))
+      nor.push(n.getX(i), n.getY(i), n.getZ(i))
+    }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + base)
+    else for (let i = 0; i < p.count; i++) idx.push(i + base)
+    base += p.count
+  }
+  const out = new THREE.BufferGeometry()
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  out.setIndex(idx)
+  return out
+}
+
+// Gold for the leaves: the same gold, but both faces drawn (a leaf is thin).
+export function useLeafGold() {
+  return useMemo(() => new THREE.MeshStandardMaterial({ color: '#e2b257', metalness: 1, roughness: 0.26, envMapIntensity: 1.45, side: THREE.DoubleSide }), [])
 }
 

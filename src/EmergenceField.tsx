@@ -8,11 +8,13 @@ import { useWebGLResilience } from './useWebGLResilience'
 /* ---------------------------------------------------------------------------
    EMERGENCE — the other side of the warp.
 
-   No blast, no wait. You come out of the exit ring and sand is already blowing
-   in from the left, a loose sheet of grains riding the wind across the black.
-   The stream winds in on itself and settles grain by grain into a word, holds
-   for a beat, and then the wind picks up again and erodes it, letter by letter
-   from left to right, until the last grains are carried off and the page begins.
+   No blast, no wait. You come out of the exit ring and sand is already drifting
+   in from both sides, two loose sheets of grains riding the wind across the
+   black. They wind in and settle grain by grain into a word, the outer letters
+   first, meeting in the middle. It holds for a beat, then the wind slowly
+   carries it off both ways: the left half to the left and the right half to the
+   right, the outer letters first and the middle last, thinning as it goes,
+   until the screen is black and the page begins.
 
    Every grain's position is computed on the GPU from the scroll progress, so
    the whole sequence is scrubbable in both directions and costs no CPU per
@@ -24,13 +26,13 @@ const CAM_DIST = 10
 const WORD = 'hello.'
 
 // Section progress beats (mirrored in Emergence.tsx for the HUD). The section
-// scrolls 660svh: the sand blows in and settles over about 290svh (each grain
-// on its own schedule inside that), the word holds for about 90, and the wind
-// takes it apart over about 190, with a short black hand-over at the end.
+// scrolls 720svh: the sand drifts in and settles over about 320svh (each grain
+// on its own schedule inside that), the word holds for about 85, and the wind
+// takes it apart slowly over about 260, each grain over about 160 of those.
 export const BEATS = {
   gust: [0.0, 0.44],
-  hold: [0.44, 0.58],
-  fade: [0.58, 0.87],
+  hold: [0.44, 0.56],
+  fade: [0.56, 0.92],
 } as const
 
 const NOISE = /* glsl */ `
@@ -99,38 +101,43 @@ float ss(float a, float b, float x){ return smoothstep(a, b, x); }
 float outCubic(float x){ return 1.0 - pow(1.0 - x, 3.0); }
 
 void main(){
+  // Which side a grain comes from: the left half of the word is fed from the
+  // left, the right half from the right, with a few grains crossing over.
+  float wxs = aWord.x / max(uHalf.x, 0.001);            // -1 .. 1 across the frame
+  float side = (wxs + (aSeed.w - 0.5) * 0.25) < 0.0 ? -1.0 : 1.0;
+
   // Each grain starts somewhere in a wide, wind-blown sheet that reaches in
-  // from beyond the left edge, so the first frame already has sand moving.
+  // from beyond its edge, so the first frame already has sand moving.
   vec3 start = vec3(
-    -uHalf.x * (1.75 - aSeed.x * 1.55),
+    side * uHalf.x * (1.75 - aSeed.x * 1.3),
     (aSeed.y - 0.5) * uHalf.y * 1.5 + sin(aSeed.x * 7.0 + aSeed.z * 3.0) * uHalf.y * 0.3,
     (aSeed.w - 0.5) * 3.0
   );
 
-  // When it settles: grains from the near edge of the sheet and the left of
-  // the word land first, so the word fills in like a drift building up.
-  float wx = clamp(aWord.x / max(uHalf.x, 0.001) * 0.5 + 0.5, 0.0, 1.0);
-  float lag = aSeed.z * 0.13 + wx * 0.07;
+  // When it settles: the outer letters first, meeting in the middle.
+  float centre = 1.0 - clamp(abs(wxs) * 1.3, 0.0, 1.0);
+  float lag = aSeed.z * 0.13 + centre * 0.07;
   float land = outCubic(ss(${BEATS.gust[0].toFixed(3)} + lag, ${BEATS.gust[1].toFixed(3)} - 0.2 + lag, uP));
 
-  // The path in: a sinuous ribbon that rides the wind, curls once round the
+  // The path in: a sinuous ribbon that rides the wind, curls once into the
   // word, and loses all its slack as it lands.
   vec3 word = aWord + flow(aWord * 2.0 + vec3(uTime * 0.22)) * 0.01;
   vec3 path = mix(start, word, land);
   float slack = sin(3.14159 * land) * (1.0 - land * 0.4);
   path.y += sin(path.x * 0.9 + aSeed.y * 6.2832 + uP * 6.0) * 0.55 * slack;
-  float curl = (1.0 - land) * (1.0 - land) * 2.2;
+  float curl = -side * (1.0 - land) * (1.0 - land) * 2.0;
   float ca = cos(curl * (0.6 + aSeed.y)), sa = sin(curl * (0.6 + aSeed.y));
   vec2 rel = path.xy - word.xy;
   path.xy = word.xy + vec2(ca * rel.x - sa * rel.y, sa * rel.x + ca * rel.y);
   path += flow(path * 0.35 + vec3(uP * 3.0, 0.0, uTime * 0.04)) * 0.7 * slack;
 
-  // Then the wind takes it again: left of the word first, each grain on its
-  // own moment, lifted up and off to the right, thinning as it goes.
-  float flag = wx * 0.13 + aSeed.y * 0.06;
-  float blow = ss(${BEATS.fade[0].toFixed(3)} + flag, ${BEATS.fade[1].toFixed(3)} - 0.19 + flag, uP);
-  vec3 gust = vec3(uHalf.x * (1.1 + aSeed.x * 0.9), 0.55 + aSeed.w * 1.3, (aSeed.z - 0.5) * 2.0);
-  gust += flow(word * 0.8 + vec3(uTime * 0.05, uP * 2.0, 0.0)) * 0.9;
+  // Then the wind slowly carries each half off its own way: the outer letters
+  // let go first and the middle last, each grain over a long stretch, drifting
+  // out, a little up, and thinning well before it reaches the edge.
+  float flag = centre * 0.1 + aSeed.y * 0.04;
+  float blow = ss(${BEATS.fade[0].toFixed(3)} + flag, ${BEATS.fade[0].toFixed(3)} + flag + 0.22, uP);
+  vec3 gust = vec3(side * uHalf.x * (0.9 + aSeed.x * 0.8), 0.35 + aSeed.w * 0.9, (aSeed.z - 0.5) * 1.6);
+  gust += flow(word * 0.8 + vec3(uTime * 0.05, uP * 2.0, 0.0)) * 0.7;
   vec3 pos = path + gust * blow * blow;
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
@@ -138,7 +145,7 @@ void main(){
 
   // Grains are fine and fairly even; a loose grain in the air reads a touch
   // bigger than one packed into a letter.
-  float size = uSize * (0.6 + aSeed.y * 0.55) * mix(1.55, 1.0, land) * mix(1.0, 0.55, blow);
+  float size = uSize * (0.6 + aSeed.y * 0.55) * mix(1.55, 1.0, land) * mix(1.0, 0.6, blow);
   gl_PointSize = size * uDpr * (uViewH / 900.0) * (${CAM_DIST.toFixed(1)} / -mv.z);
 
   // A few grains catch the light and glint as the sand moves.
@@ -148,7 +155,7 @@ void main(){
   // Nothing shows until the stage is pinned (p stays 0 before it), then the
   // sheet of sand fades up within the first scroll.
   float arrive = ss(0.001, 0.022 + aSeed.x * 0.012, uP);
-  vAlpha = arrive * mix(0.78, 0.95, land) * (1.0 - blow);
+  vAlpha = arrive * mix(0.78, 0.95, land) * (1.0 - smoothstep(0.08, 0.92, blow));
 }
 `
 

@@ -598,7 +598,7 @@ html.reduce-motion .tn-caret { display: none; }
 /* It overlaps the hero's last screen (both are black there) so the sequence
    starts the instant the exit ring lets go, with no dead scroll in between.
    The section stays transparent so nothing wipes over the exit ring. */
-.emerge { position: relative; z-index: 2; height: 760svh; margin-top: -150svh; pointer-events: none; }
+.emerge { position: relative; z-index: 2; height: 820svh; margin-top: -150svh; pointer-events: none; }
 .emerge-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .emerge-backdrop { position: absolute; inset: 0; background: #000; will-change: opacity; }
 .emerge-canvas { position: absolute; inset: 0; }
