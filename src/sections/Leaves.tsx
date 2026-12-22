@@ -45,10 +45,10 @@ export function Leaves() {
   // Raw scroll, not smoothed: the bridge appears the instant Work lets go.
   const stageOpacity = useTransform(scrollYProgress, (r) => (r <= 0.0005 ? 0 : 1))
   const workCopy = useTransform(p, [0.03, 0.13], [1, 0])
-  const line1 = useTransform(p, [0.18, 0.26, 0.44, 0.52], [0, 1, 1, 0])
-  const line2 = useTransform(p, [0.5, 0.58, 0.74, 0.8], [0, 1, 1, 0])
-  const line1y = useTransform(p, [0.18, 0.52], [18, -18])
-  const line2y = useTransform(p, [0.5, 0.8], [18, -18])
+  const line1 = useTransform(p, [0.16, 0.26, 0.42, 0.5], [0, 1, 1, 0])
+  const line2 = useTransform(p, [0.48, 0.58, 0.72, 0.8], [0, 1, 1, 0])
+  const line1y = useTransform(p, [0.16, 0.5], [18, -18])
+  const line2y = useTransform(p, [0.48, 0.8], [18, -18])
   const paper = useTransform(p, [0.86, 0.95], [0, 1])
 
   // Once the screen is paper, the header turns to ink (as it does over Notes).

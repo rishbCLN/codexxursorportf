@@ -12,8 +12,10 @@ export const site = {
   timeZoneLabel: 'IST',
   email: 'rishabh.kumar2024@vitstudent.ac.in',
   github: 'https://github.com/rishbCLN',
-  // TODO: add your LinkedIn profile URL. Left empty, every LinkedIn link stays hidden.
-  linkedin: '',
+  // TODO (placeholder): replace with your own LinkedIn profile URL, e.g.
+  // 'https://www.linkedin.com/in/your-name'. Until then the LinkedIn prism and
+  // link open LinkedIn's home page.
+  linkedin: 'https://www.linkedin.com/',
   availability: 'Open to internships and freelance',
   year: new Date().getFullYear(),
 }

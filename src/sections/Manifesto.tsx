@@ -46,7 +46,7 @@ export function Manifesto() {
 function ManifestoCopy() {
   const ref = useRef<HTMLParagraphElement>(null)
   const reduced = usePrefersReducedMotion()
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.45'] })
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.92', 'end 0.3'] })
 
   const words: Word[] = manifesto.flatMap((run) => run.text.split(' ').map((text) => ({ text, accent: run.accent })))
   const label = manifesto.map((run) => run.text).join(' ')

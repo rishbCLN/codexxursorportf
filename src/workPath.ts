@@ -38,16 +38,17 @@ export const isTall = (w: number, h: number) => w / h < 0.9
 export const viewOffset = (w: number, h: number) => (isTall(w, h) ? { x: 0, y: h * 0.15 } : { x: -w * 0.16, y: 0 })
 
 // Scroll per beat (one exhibit, or the summit), in viewport heights.
-export const BEAT_VH = 120
+export const BEAT_VH = 165
 
 export function sectionHeightVh(n: number) {
   return 100 + (n + 1 - START) * BEAT_VH
 }
 
-// Dwell easing on one beat: slope 0.35 at the exhibit, faster between.
+// Dwell easing on one beat: slope 0.6 at the exhibit, 1.8 at the fastest
+// point between two (so the swing round the column never outruns the scroll).
 function dwell(x: number) {
   const c = 2 * x - 1
-  return 0.35 * x + 0.65 * (0.5 + 0.5 * c * c * c)
+  return 0.6 * x + 0.4 * (0.5 + 0.5 * c * c * c)
 }
 
 export function climb(p: number, n: number) {

@@ -99,7 +99,7 @@ button { font: inherit; }
 }
 .ld-count i { margin: .12em 0 0 .08em; font: 500 clamp(11px, 1vw, 14px)/1 var(--mono); letter-spacing: .1em; color: var(--acid); font-style: normal; }
 
-.hero { position: relative; height: 1530svh; background: var(--ink); }
+.hero { position: relative; height: 1650svh; background: var(--ink); }
 .hero-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: var(--ink); }
 .hero-panel { position: absolute; z-index: 1; inset: 0; overflow: hidden; background: var(--ink); transform-origin: 56% 45%; display: grid; grid-template-rows: auto 1fr auto; gap: clamp(24px, 4vh, 60px); padding: clamp(104px, 13vh, 150px) 3vw clamp(30px, 4vh, 46px); will-change: transform, opacity; }
 .hero-panel::before { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px); background-size: 5.5vw 5.5vw; mask-image: radial-gradient(120% 100% at 30% 20%, black, transparent 78%); }
@@ -163,7 +163,7 @@ button { font: inherit; }
 @media (max-width: 600px) {
   body, a, button { cursor: auto; }
 
-  .hero { height: 1530svh; } /* keep in sync with HERO_VH (1530) in Hero.tsx */
+  .hero { height: 1650svh; } /* keep in sync with HERO_VH (1650) in Hero.tsx */
   .hero-stage { padding: 88px 18px 26px; gap: 24px; }
   .hero-top { flex-direction: column; gap: 16px; }
 
@@ -629,7 +629,7 @@ html.reduce-motion .tn-caret { display: none; }
 /* It overlaps the hero's last screen (both are black there) so the sequence
    starts the instant the exit ring lets go, with no dead scroll in between.
    The section stays transparent so nothing wipes over the exit ring. */
-.emerge { position: relative; z-index: 2; height: 440svh; margin-top: -100svh; pointer-events: none; }
+.emerge { position: relative; z-index: 2; height: 540svh; margin-top: -100svh; pointer-events: none; }
 .emerge-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .emerge-backdrop { position: absolute; inset: 0; background: #000; will-change: opacity; }
 .emerge-canvas { position: absolute; inset: 0; }
@@ -723,7 +723,7 @@ html.reduce-motion .tn-caret { display: none; }
 /* ---- bridge: About to Work, the sketch printed into marble -------------- */
 /* It overlaps Work's first screen and covers it until the cut, so it sits
    above Work and keeps an opaque stage. */
-.br { position: relative; z-index: 3; height: 420svh; margin-bottom: -100svh; pointer-events: none; }
+.br { position: relative; z-index: 3; height: 560svh; margin-bottom: -100svh; pointer-events: none; }
 .br-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--ink); }
 .br-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(143, 178, 207, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(143, 178, 207, .07) 1px, transparent 1px); background-size: 48px 48px; background-position: center; -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent 80%); mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent 80%); will-change: opacity; }
 .br-scene { position: absolute; inset: 0; will-change: opacity, mask-image; }
@@ -749,22 +749,31 @@ html.reduce-motion .tn-caret { display: none; }
   .br-figs { font-size: 9.5px; letter-spacing: .16em; }
 }
 
-/* ---- contact: the last screen, type on pitch black ------------------------ */
-.ct { position: relative; z-index: 4; height: 260svh; margin-top: -100svh; color: #f2f1eb; pointer-events: none; }
-.ct-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; pointer-events: auto; display: grid; grid-template-rows: auto auto 1fr auto; padding: clamp(84px, 12vh, 124px) var(--gutter) 0; box-sizing: border-box; }
+/* ---- contact: the question, the prisms, and the end of the page --------- */
+.ct { position: relative; z-index: 4; height: 580svh; margin-top: -100svh; color: #f2f1eb; pointer-events: none; }
+.ct-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; pointer-events: auto; }
 /* the Toolkit's light (the same stops as --mind-light, sized to the screen's
    half-diagonal), as a disc that fades out at its rim, so it pulls in to a
    point without ever showing an edge */
 .ct-light { position: absolute; z-index: 0; left: 50%; top: 50%; width: 300vmax; height: 300vmax; margin: -150vmax 0 0 -150vmax; width: calc(2 * hypot(50vw, 50svh)); height: calc(2 * hypot(50vw, 50svh)); margin: calc(-1 * hypot(50vw, 50svh)) 0 0 calc(-1 * hypot(50vw, 50svh)); border-radius: 50%; background: radial-gradient(circle closest-side, #fff6df 0%, #f3cf86 7%, #e7b65c 16%, rgba(231, 182, 92, .5) 30%, rgba(122, 70, 34, .3) 50%, rgba(10, 8, 16, 0) 80%); pointer-events: none; will-change: transform, opacity; }
-.ct-dot { position: absolute; z-index: 3; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #f3cf86; box-shadow: 0 0 12px 2px rgba(231, 182, 92, .9), 0 0 40px 8px rgba(231, 182, 92, .35); pointer-events: none; will-change: transform, opacity; }
-.ct-tag { position: relative; z-index: 2; margin: 0; font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--acid); }
-.ct-title { position: relative; z-index: 2; margin: clamp(18px, 3vh, 30px) 0 0; display: grid; font: 800 clamp(44px, min(9vw, 15svh), 164px)/.84 var(--sans); letter-spacing: -.065em; text-transform: uppercase; color: #f2f1eb; }
-.ct-line { display: block; overflow: hidden; padding-bottom: .05em; margin-bottom: -.05em; }
-.ct-line > span { display: inline-block; will-change: transform; }
-.ct-crystals { position: absolute; z-index: 1; will-change: opacity; }
-.ct-crystals-canvas { position: absolute !important; inset: 0; }
-.ct-title i { font: italic 400 1.02em/.9 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--acid); }
-.ct-reach { position: relative; z-index: 2; align-self: end; display: grid; gap: clamp(14px, 2.4vh, 24px); padding-bottom: clamp(18px, 3.4vh, 36px); }
+.ct-dot { position: absolute; z-index: 5; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #f3cf86; box-shadow: 0 0 12px 2px rgba(231, 182, 92, .9), 0 0 40px 8px rgba(231, 182, 92, .3); pointer-events: none; will-change: transform, opacity; }
+.ct-ask { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: clamp(84px, 12vh, 124px) var(--gutter) 0; box-sizing: border-box; will-change: transform, opacity; }
+.ct-tag { margin: 0; font: 500 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--acid); }
+.ct-ask-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 3vw; min-height: 0; }
+/* the question: four lines, four ways of arriving */
+.ct-type { container-type: inline-size; margin: 0; display: grid; justify-items: start; font-weight: 800; font-family: var(--sans); line-height: .82; letter-spacing: -.06em; text-transform: uppercase; color: #f2f1eb; }
+.ct-have { display: block; font-size: min(15cqw, 13svh); transform-origin: 0 100%; will-change: transform, opacity; }
+.ct-project { display: flex; font-size: min(20.5cqw, 17svh); }
+.ct-letter { display: inline-block; overflow: hidden; padding: 0 .01em .05em; margin-bottom: -.05em; }
+.ct-letter > span { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
+.ct-mind-row { display: flex; align-items: flex-end; gap: .08em; margin: -.04em 0 -.08em; font-size: min(21cqw, 18svh); }
+.ct-in { writing-mode: vertical-rl; transform: rotate(180deg); margin-bottom: .2em; font: 800 .19em/1 var(--sans); letter-spacing: .12em; color: #8f8c83; }
+.ct-mind { font: italic 400 1em/.9 var(--serif); letter-spacing: -.03em; text-transform: none; color: var(--acid); padding-right: .06em; will-change: clip-path; }
+.ct-q { display: inline-block; font: italic 400 1em/.9 var(--serif); color: #f2f1eb; transform-origin: 50% 75%; will-change: transform; }
+.ct-talk { display: block; font-size: min(14.2cqw, 12svh); color: transparent; -webkit-text-stroke: 1.4px #f2f1eb; background: linear-gradient(90deg, #f2f1eb 0 50%, transparent 50% 100%) 100% 0 / 200% 100% no-repeat; -webkit-background-clip: text; background-clip: text; will-change: background-position, opacity; }
+.ct-prisms { position: relative; height: min(46svh, 30vw); will-change: transform, opacity; }
+.ct-prisms-canvas { position: absolute !important; inset: 0; }
+.ct-reach { display: grid; gap: clamp(14px, 2.4vh, 24px); padding: clamp(14px, 2vh, 24px) 0 clamp(26px, 5vh, 54px); }
 .ct-rule { display: block; height: 1px; background: rgba(242, 241, 235, .22); transform-origin: 0 50%; }
 .ct-mail-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; }
 .ct-mail-mask { display: block; overflow: hidden; padding-bottom: .08em; }
@@ -779,26 +788,28 @@ html.reduce-motion .tn-caret { display: none; }
 .ct-avail { display: inline-flex; align-items: center; gap: 12px; font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #f2f1eb; }
 .ct-avail i { width: 10px; height: 10px; visibility: hidden; }
 .ct-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #f2f1eb; }
-.ct-links { display: flex; gap: 28px; }
+.ct-links { display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .ct-links a, .ct-top { display: inline-flex; align-items: center; gap: 6px; transition: color .3s ease; }
 .ct-links a:hover, .ct-top:hover { color: var(--acid); }
 .ct-links svg, .ct-top svg { width: 13px; height: 13px; }
 .ct-time { margin: 0; color: #9d9a91; }
 .ct-time b { font-weight: 500; color: #f2f1eb; font-variant-numeric: tabular-nums; }
-.ct-foot { position: relative; z-index: 2; display: grid; gap: 10px; }
-.ct-small { margin: 0; display: flex; justify-content: space-between; gap: 20px; font: 500 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #6f6c64; }
-.ct-mark-mask { display: block; overflow: hidden; margin-bottom: -1.2vw; }
-.ct-mark { display: block; width: 100%; height: auto; overflow: visible; will-change: transform; }
-.ct-mark text { font: 800 150px var(--sans); fill: #f2f1eb; letter-spacing: -.04em; }
+/* the outro: my name across the width, and its full stop (the point of light) */
+.ct-outro { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; align-items: end; padding: 0 var(--gutter) clamp(22px, 4vh, 40px); box-sizing: border-box; }
+.ct-credits { align-self: center; justify-self: center; margin: 0; font: italic 400 clamp(22px, 2.6vw, 44px)/1.2 var(--serif); color: #b9b5aa; text-align: center; will-change: transform, opacity; }
+.ct-name svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.ct-name text { font: 800 150px var(--sans); fill: #f2f1eb; letter-spacing: -.04em; }
+.ct-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(242, 241, 235, .12); font: 500 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #9d9a91; will-change: transform, opacity; }
 @media (max-aspect-ratio: 9/10) {
-  .ct-title { font-size: 14vw; }
+  .ct-ask-grid { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 2vh; }
+  .ct-prisms { height: 22svh; }
   .ct-mail { font-size: clamp(15px, 4.4vw, 22px); }
   .ct-mail-row, .ct-details { flex-direction: column; align-items: flex-start; }
-  .ct-links { gap: 20px; }
+  .ct-end { flex-direction: column; align-items: flex-start; }
 }
 
 /* ---- gather: Notes to Toolkit, the ink gathered into the glass ---------- */
-.gt { position: relative; z-index: 3; height: 480svh; margin-bottom: -200svh; pointer-events: none; }
+.gt { position: relative; z-index: 3; height: 640svh; margin-bottom: -240svh; pointer-events: none; }
 .gt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #0a0810; will-change: opacity; }
 .gt-stage::before { content: ''; position: absolute; inset: 0; z-index: 2; opacity: .3; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; pointer-events: none; }
 .gt-black { position: absolute; inset: 0; background: #050505; }
@@ -817,7 +828,7 @@ html.reduce-motion .tn-caret { display: none; }
 }
 
 /* ---- leaves: Work to Notes, the laurel turns into paper ----------------- */
-.wn { position: relative; z-index: 3; height: 380svh; margin-top: -100svh; pointer-events: none; }
+.wn { position: relative; z-index: 3; height: 560svh; margin-top: -100svh; pointer-events: none; }
 .wn-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--ink); }
 .wn-work { position: absolute; inset: 0; z-index: 1; will-change: opacity; }
 .wn-words { position: absolute; z-index: 2; left: var(--gutter); bottom: clamp(48px, 12vh, 140px); display: grid; }

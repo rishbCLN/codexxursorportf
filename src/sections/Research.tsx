@@ -32,6 +32,8 @@ import { useSmoothed } from '../useSmoothed'
 
 const INTRO = 100 // width of the opening sheet, in vw
 const SHEET = 100
+// how far you scroll for each vw the paper moves sideways
+const SCROLL_PER_VW = 1.3
 const OUTRO = 100 // the blank paper after the last note, where the ink spreads
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -67,7 +69,7 @@ export function Research() {
   }, [pos, travel])
 
   return (
-    <section className="nt" id="research" ref={ref} style={{ height: `calc(100svh + ${(travel * 1.15).toFixed(1)}vw)` }}>
+    <section className="nt" id="research" ref={ref} style={{ height: `calc(100svh + ${(travel * SCROLL_PER_VW).toFixed(1)}vw)` }}>
       <div className="nt-stage">
         <motion.div className="nt-track" style={{ x, width: `${total}vw` }}>
           <Intro pos={pos} count={notes.length} />
