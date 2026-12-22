@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, MeshTransmissionMaterial } from '@react-three/drei'
+import { Environment, Lightformer } from '@react-three/drei'
 import { Suspense, useMemo, useRef } from 'react'
 import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
@@ -11,12 +11,13 @@ import { useWebGLResilience } from './useWebGLResilience'
 /* ---------------------------------------------------------------------------
    CONTACT CRYSTALS — floating glass crystals in the empty space beside the
    Contact headline, one per way to reach me (GitHub, LinkedIn when it's set,
-   email), each holding its brand mark in front of it. They drift and turn on
-   their own; hover one and it lifts and the cursor names it, click to go
-   there. Transparent canvas: nothing but the crystals on the black.
+   email), each clear as water with its brand mark centred inside it, and a
+   soft prism glow behind. They turn slowly on their own; hover one and it
+   lifts and the cursor names it, click to go there.
 --------------------------------------------------------------------------- */
 
-const LOGO_FIT = 0.95
+const LOGO_FIT = 0.82
+const STAGE = '#050505' // the Contact ground once its light has collapsed (.ct-stage)
 const CAMERA_Z = 9
 
 // LinkedIn was pulled from simple-icons over trademark policy, so its glyph
@@ -89,10 +90,8 @@ const LAYOUTS: [number, number][][] = [
   ],
 ]
 
-// The prism glow. Two soft layers drawn round each gem, without touching its
-// shape: a halo of light behind it with a slow ring of spectrum in it, and a
-// skin of colour over the facets, each face its own hue and strongest at the
-// edges, the way white light splits coming out of cut glass.
+// The prism glow: a halo of light behind each gem with a slow ring of
+// spectrum in it.
 const haloVertex = /* glsl */ `
   varying vec2 vUv;
   void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
@@ -106,16 +105,24 @@ const haloFragment = /* glsl */ `
     vec2 q = vUv * 2.0 - 1.0;
     float r = length(q);
     float ang = atan(q.y, q.x) / 6.2832;
-    float core = exp(-r * r * 4.0) * 0.68;
+    // hollow in the middle, so the glass in front stays clear: a soft glow
+    // round the gem's outline (the plane is as tall as the gem is), in
+    // spectrum colours that drift slowly round it
+    float sum = smoothstep(0.3, 0.48, r) * exp(-pow((r - 0.5) / 0.2, 2.0)) * 0.5;
     vec3 spec = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + ang + uTime * 0.04));
-    float ring = exp(-pow((r - 0.5) / 0.17, 2.0)) * 0.4;
-    float sum = core + ring;
     vec3 warm = mix(vec3(1.0, 0.95, 0.88), uTint, 0.25);
-    vec3 col = (warm * core + spec * ring) / max(sum, 1e-4);
-    gl_FragColor = vec4(col, sum * uGlow * smoothstep(0.95, 0.55, r));
+    vec3 col = mix(warm, spec, 0.7);
+    gl_FragColor = vec4(col, sum * uGlow * smoothstep(0.98, 0.75, r));
   }
 `
-const skinVertex = /* glsl */ `
+// The gem itself is clear: drawn as light alone, added onto the black, so
+// nothing paints its body and you see straight through it to the mark inside.
+// What shows is what cut glass does to light: studio reflections sliding over
+// the facets as it turns (traced from a near eye, so a flat face sweeps
+// through them), split into rainbow at their edges as a prism splits white
+// light, each facet catching its own hue at a grazing angle, and its far
+// facets seen faintly through the near ones.
+const glassVertex = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vPos;
   void main() {
@@ -125,20 +132,47 @@ const skinVertex = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * world;
   }
 `
-const skinFragment = /* glsl */ `
+const glassFragment = /* glsl */ `
+  uniform float uIntensity;
   uniform float uGlow;
   uniform float uTime;
+  uniform vec3 uEye;
   varying vec3 vNormal;
   varying vec3 vPos;
+  float band(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }
   void main() {
-    vec3 N = normalize(vNormal);
     vec3 V = normalize(cameraPosition - vPos);
-    float edge = pow(1.0 - abs(dot(N, V)), 2.2);
-    vec3 hue = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + dot(N, vec3(0.62, 0.71, 0.33)) * 1.3 + uTime * 0.05));
-    vec3 col = mix(vec3(1.0), hue, 0.8) * (0.75 + 0.6 * edge);
-    gl_FragColor = vec4(col, (0.1 + 0.6 * edge) * uGlow);
+    vec3 N = normalize(vNormal);
+    if (!gl_FrontFacing) N = -N;
+    float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+    float F = 0.04 + 0.96 * pow(1.0 - ndv, 4.0);
+    vec3 R = reflect(-normalize(uEye - vPos), N);
+    vec3 split = vec3(-0.05, 0.0, 0.05);
+    float wide = smoothstep(1.0, 0.3, abs(R.x));
+    vec3 top = vec3(band(R.y + split.r, 0.5, 0.12), band(R.y, 0.5, 0.12), band(R.y + split.b, 0.5, 0.12)) * wide;
+    float tall = smoothstep(0.95, 0.2, abs(R.y));
+    vec3 right = vec3(band(R.x + split.r, 0.62, 0.08), band(R.x, 0.62, 0.08), band(R.x + split.b, 0.62, 0.08)) * tall * vec3(0.86, 0.94, 1.0);
+    vec3 left = vec3(band(R.x - split.r, -0.6, 0.09), band(R.x, -0.6, 0.09), band(R.x - split.b, -0.6, 0.09)) * tall * 0.75;
+    float key = pow(max(dot(R, normalize(vec3(0.3, 0.35, 0.89))), 0.0), 60.0) * 2.0;
+    float sky = smoothstep(0.6, 0.98, R.y) * 0.4;
+    vec3 lights = (top + right + left + vec3(key + sky)) * (0.3 + 0.7 * F);
+    vec3 hue = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + dot(N, vec3(0.62, 0.71, 0.33)) * 1.3 + uTime * 0.03));
+    float edge = pow(1.0 - ndv, 3.5);
+    vec3 col = lights + hue * edge * (0.5 + 0.35 * uGlow) + vec3(edge * 0.1);
+    gl_FragColor = vec4(col * uIntensity, 1.0);
   }
 `
+function makeGlass(side: THREE.Side, intensity: number) {
+  return new THREE.ShaderMaterial({
+    vertexShader: glassVertex,
+    fragmentShader: glassFragment,
+    uniforms: { uIntensity: { value: intensity }, uGlow: { value: 0 }, uTime: { value: 0 }, uEye: { value: new THREE.Vector3() } },
+    side,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+}
 function makeGlow(tint: string) {
   const halo = new THREE.ShaderMaterial({
     vertexShader: haloVertex,
@@ -147,24 +181,16 @@ function makeGlow(tint: string) {
     transparent: true,
     depthWrite: false,
   })
-  const skin = new THREE.ShaderMaterial({
-    vertexShader: skinVertex,
-    fragmentShader: skinFragment,
-    uniforms: { uGlow: { value: 0 }, uTime: { value: 0 } },
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  })
-  return { halo, skin }
+  const back = makeGlass(THREE.BackSide, 0.32)
+  const front = makeGlass(THREE.FrontSide, 0.8)
+  return { halo, back, front }
 }
 
 function Crystal({ index, total, focus, start }: { index: number; total: number; focus: MotionValue<number>; start: { current: number } }) {
   const node = CRYSTALS[index]
   const viewport = useThree((s) => s.viewport)
   const group = useRef<THREE.Group>(null)
-  const gem = useRef<THREE.Mesh>(null)
+  const gem = useRef<THREE.Group>(null)
   const mark = useRef<THREE.Group>(null)
   const markMat = useRef<THREE.MeshStandardMaterial>(null)
   const crystalGeo = useCrystalGeometry()
@@ -173,6 +199,7 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
   const seed = index * 1.9
   const glow = useMemo(() => makeGlow(node.tint), [node.tint])
   const hot = useRef(0)
+  const spin = useRef(0)
   const lift = useRef(0)
   const liftVel = useRef(0)
 
@@ -193,21 +220,30 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
     const [fx, fy] = (LAYOUTS[total - 1] ?? LAYOUTS[2])[index] ?? [0, 0]
     // sized to the space it has: never taller than a third of it
     const size = Math.min(1, viewport.height / 4.6, viewport.width / (3.3 * total))
-    g.position.set(fx * viewport.width, fy * viewport.height + Math.sin(t * 0.7 + seed) * 0.14 + lift.current * 0.35 - (1 - arrive) * 1.4, 0.3 * hot.current)
+    g.position.set(fx * viewport.width, fy * viewport.height + Math.sin(t * 0.45 + seed) * 0.08 + lift.current * 0.35 - (1 - arrive) * 1.4, 0.3 * hot.current)
     g.scale.setScalar(Math.max(0.001, size * (0.6 + 0.4 * arrive) * (1 + 0.06 * hot.current)))
     g.visible = arrive > 0.002
     if (gem.current) {
-      gem.current.rotation.y = seed + t * (0.28 + 0.3 * hot.current) + (1 - arrive) * 2.4
-      gem.current.rotation.x = Math.sin(t * 0.4 + seed) * 0.1
+      // one calm, steady turn (a full one every 70s or so), eased in as it
+      // arrives; hover only lets it turn a touch faster, smoothly
+      spin.current += dt * (0.09 + 0.07 * hot.current)
+      gem.current.rotation.y = seed + spin.current + (1 - arrive) * 1.2
+      gem.current.rotation.x = 0.08
     }
     if (mark.current) {
-      mark.current.rotation.y = Math.sin(t * 0.5 + seed) * 0.22
-      mark.current.rotation.x = Math.cos(t * 0.37 + seed) * 0.07
+      // the mark stays square to you, centred in the glass, barely swaying
+      mark.current.rotation.y = Math.sin(t * 0.32 + seed) * 0.12
+      mark.current.rotation.x = 0
     }
     if (markMat.current) markMat.current.emissiveIntensity = 0.28 + 0.5 * hot.current
     const lit = arrive * (0.85 + 0.45 * hot.current)
-    for (const m of [glow.halo, glow.skin]) {
-      m.uniforms.uGlow.value = lit
+    glow.halo.uniforms.uGlow.value = lit
+    glow.halo.uniforms.uTime.value = t + seed
+    const eye = glow.front.uniforms.uEye.value as THREE.Vector3
+    eye.set(g.position.x, g.position.y + 0.5 * g.scale.x, g.position.z + 2.6 * g.scale.x)
+    for (const m of [glow.back, glow.front]) {
+      m.uniforms.uEye.value.copy(eye)
+      m.uniforms.uGlow.value = hot.current
       m.uniforms.uTime.value = t + seed
     }
   })
@@ -234,34 +270,16 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
         <meshBasicMaterial colorWrite={false} depthWrite={false} />
       </mesh>
       {/* the glow behind the gem */}
-      <mesh position={[0, 0, -1.4]} scale={[4.6, 4.6, 1]} material={glow.halo} renderOrder={1}>
+      <mesh position={[0, 0, -1.4]} scale={[3.9, 5.6, 1]} material={glow.halo} renderOrder={1}>
         <planeGeometry />
       </mesh>
-      <mesh ref={gem} geometry={crystalGeo}>
-        {/* colour over its facets, turning with it */}
-        <mesh geometry={crystalGeo} material={glow.skin} scale={1.004} renderOrder={2} />
-        <MeshTransmissionMaterial
-          transmissionSampler
-          backside
-          samples={6}
-          resolution={256}
-          transmission={1}
-          thickness={1.5}
-          ior={1.45}
-          roughness={0.05}
-          chromaticAberration={0.12}
-          anisotropy={0.2}
-          distortion={0.14}
-          distortionScale={0.28}
-          temporalDistortion={0.06}
-          color="#eeeaff"
-          attenuationColor="#ffe2b0"
-          attenuationDistance={2.4}
-          envMapIntensity={1.4}
-        />
-      </mesh>
-      {/* the brand mark, floated in front of the glass so it reads crisp */}
-      <group ref={mark} position={[0, 0, 1.6]}>
+      {/* the gem: its far facets, then (the mark, opaque, inside it) its near ones */}
+      <group ref={gem}>
+        <mesh geometry={crystalGeo} material={glow.back} renderOrder={2} />
+        <mesh geometry={crystalGeo} material={glow.front} renderOrder={3} />
+      </group>
+      {/* the brand mark, centred inside the clear glass */}
+      <group ref={mark}>
         <mesh geometry={logoGeo}>
           <meshStandardMaterial ref={markMat} color={tint} emissive={tint} emissiveIntensity={0.28} metalness={0.4} roughness={0.28} envMapIntensity={1.4} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
@@ -280,6 +298,7 @@ function Scene({ focus, active }: { focus: MotionValue<number>; active: boolean 
   })
   return (
     <>
+      <color attach="background" args={[STAGE]} />
       <ambientLight intensity={0.5} color="#8a7aa0" />
       <directionalLight position={[4, 5, 6]} intensity={1.4} color="#ffe9c2" />
       <directionalLight position={[-6, -2, 2]} intensity={0.6} color="#8fb2ff" />
@@ -302,18 +321,16 @@ export default function ContactCrystals({ focus, active }: { focus: MotionValue<
     <Canvas
       className="ct-prisms-canvas"
       key={canvasKey}
-      onCreated={(state) => {
-        // the glass samples a half-size buffer: invisible through it, a quarter of the cost
-        state.gl.transmissionResolutionScale = 0.5
-        onCreated(state)
-      }}
+      onCreated={onCreated}
       resize={{ scroll: false, offsetSize: true }}
       onPointerLeave={() => focus.set(-1)}
       onPointerMissed={() => focus.set(-1)}
       frameloop={active ? 'always' : 'demand'}
       dpr={[1, 1.5]}
       camera={{ position: [0, 0, CAMERA_Z], fov: 32 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      // opaque, the exact colour of the stage behind it: the glass is light
+      // added onto black
+      gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
     >
       <Suspense fallback={null}>
         <Scene focus={focus} active={active} />

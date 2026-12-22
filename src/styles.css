@@ -761,7 +761,7 @@ html.reduce-motion .tn-caret { display: none; }
 .ct-letter { display: inline-block; overflow: hidden; padding: 0 .01em .05em; margin-bottom: -.05em; }
 .ct-letter > span { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
 .ct-mind-row { display: flex; align-items: flex-end; gap: .08em; margin: -.04em 0 -.08em; font-size: min(21cqw, 18svh); }
-.ct-in { writing-mode: vertical-rl; transform: rotate(180deg); margin-bottom: .2em; font: 800 .19em/1 var(--sans); letter-spacing: .12em; color: #8f8c83; }
+.ct-in { display: inline-block; align-self: flex-end; margin: 0 .04em .14em 0; font: 800 .44em/.82 var(--sans); letter-spacing: -.05em; color: #f2f1eb; transform-origin: 0 100%; will-change: transform, opacity; }
 .ct-mind { font: italic 400 1em/.9 var(--serif); letter-spacing: -.03em; text-transform: none; color: var(--acid); padding-right: .06em; will-change: clip-path; }
 .ct-q { display: inline-block; font: italic 400 1em/.9 var(--serif); color: #f2f1eb; transform-origin: 50% 75%; will-change: transform; }
 .ct-talk { display: block; font-size: min(14.2cqw, 12svh); color: transparent; -webkit-text-stroke: 1.4px #f2f1eb; background: linear-gradient(90deg, #f2f1eb 0 50%, transparent 50% 100%) 100% 0 / 200% 100% no-repeat; -webkit-background-clip: text; background-clip: text; will-change: background-position, opacity; }
@@ -788,7 +788,44 @@ html.reduce-motion .tn-caret { display: none; }
 .ct-links svg { width: 13px; height: 13px; }
 .ct-time { margin: 0; color: #9d9a91; }
 .ct-time b { font-weight: 500; color: #f2f1eb; font-variant-numeric: tabular-nums; }
-/* the outro: my name across the width, and its full stop (the point of light) */
+
+/* the hand-drawn arrows */
+.ct-arrow { position: absolute; overflow: visible; fill: none; stroke: #f2f1eb; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ct-arrow path { stroke-dasharray: 1; }
+.ct-arrow-a { z-index: 2; left: -17%; bottom: 3%; width: 30%; height: auto; aspect-ratio: 220 / 140; }
+.ct-arrow-b-anchor { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.ct-arrow-b { left: -11px; top: -122px; width: 120px; height: 120px; }
+.ct-arrow-b-side { display: none; left: -9.5px; top: -22px; width: 110px; height: 44px; }
+/* the holographic stickers, each peeled back at one corner */
+@property --hue { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.ct-stickers { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ct-sticker { position: absolute; width: var(--s); aspect-ratio: 1; will-change: transform, opacity; }
+.ct-sticker-tilt { position: absolute; inset: 0; transform: rotate(var(--r)); filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .55)); }
+.ct-foil { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .7) 46%, transparent 60%) 120% 0 / 260% 100% no-repeat, conic-gradient(from var(--hue) at 35% 35%, #ff9ad5, #ffd59a, #fff6a0, #b4ffcf, #8fd8ff, #c9a8ff, #ff9ad5); animation: foil-hue 10s linear infinite, foil-sheen 5s ease-in-out infinite; }
+.ct-foil span { font: 800 clamp(13px, 1.25vw, 19px)/.9 var(--sans); letter-spacing: -.03em; text-transform: uppercase; color: #17121f; text-align: center; }
+.ct-peel { position: absolute; inset: 0; filter: drop-shadow(-2px 3px 2.5px rgba(0, 0, 0, .45)); }
+.ct-peel::before { content: ''; position: absolute; inset: 0; background: linear-gradient(225deg, #8f8a7f 0%, #e6e1d7 34%, #fdfbf5 100%); }
+@keyframes foil-hue { to { --hue: 360deg; } }
+@keyframes foil-sheen { 0%, 100% { background-position: 120% 0, 0 0; } 50% { background-position: -20% 0, 0 0; } }
+.is-square .ct-foil { border-radius: 20%; -webkit-mask: linear-gradient(225deg, transparent 13%, #000 13.3%); mask: linear-gradient(225deg, transparent 13%, #000 13.3%); }
+.is-square .ct-peel::before { clip-path: polygon(74% 0, 100% 26%, 74% 26%); }
+.is-triangle .ct-foil { clip-path: polygon(50% 0, 90.2% 80.3%, 78% 100%, 0 100%); }
+.is-triangle .ct-foil::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .55), transparent 60%); clip-path: polygon(50% 12%, 58% 28%, 42% 28%); }
+.is-triangle .ct-peel::before { clip-path: polygon(90.2% 80.3%, 78% 100%, 68.2% 80.2%); background: linear-gradient(135deg, #8f8a7f 0%, #e6e1d7 40%, #fdfbf5 100%); }
+.is-label { aspect-ratio: 2.7; }
+.is-label .ct-foil { border-radius: 10px; -webkit-mask: linear-gradient(45deg, transparent 17px, #000 17.5px); mask: linear-gradient(45deg, transparent 17px, #000 17.5px); }
+.is-label .ct-peel::before { clip-path: polygon(0 calc(100% - 24px), 24px 100%, 24px calc(100% - 24px)); background: linear-gradient(45deg, #8f8a7f 0%, #e6e1d7 40%, #fdfbf5 100%); }
+.is-hi { --s: clamp(78px, 6.6vw, 108px); --r: -12deg; left: 63%; top: 15%; }
+.is-prism { --s: clamp(80px, 7vw, 118px); --r: 13deg; right: 4%; top: 13%; }
+.is-build { --s: clamp(124px, 10.5vw, 176px); --r: 5deg; left: 35%; top: 8%; }
+@media (max-aspect-ratio: 9/10) {
+  .ct-arrow-a, .is-build { display: none; }
+  .is-hi { --s: 62px; left: auto; right: 6%; top: 8%; }
+  .is-prism { --s: 56px; right: 7%; top: 64%; }
+  .ct-arrow-b { display: none; }
+  .ct-arrow-b-side { display: block; }
+}
+/* Contact in portrait: the crystals go under the question */
 @media (max-aspect-ratio: 9/10) {
   .ct-ask-grid { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 2vh; }
   .ct-prisms { height: 22svh; }

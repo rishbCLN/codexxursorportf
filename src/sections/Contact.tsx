@@ -2,6 +2,7 @@ import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform } 
 import type { MotionValue } from 'framer-motion'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import SceneBoundary from '../SceneBoundary'
 import { RollText } from '../components/RollText'
 import { sections, site, socials } from '../content'
@@ -46,6 +47,9 @@ const C = {
   mail: [240, 295],
   toAvail: [250, 305],
   details: [275, 315],
+  arrowA: [262, 300], // the hand-drawn arrows draw themselves in
+  arrowB: [292, 330],
+  stickers: [250, 320], // the stickers are slapped on, one after another
   // then it holds, finished, for the last 45svh: the page ends here
 }
 
@@ -76,6 +80,8 @@ export function Contact() {
   const ref = useRef<HTMLElement | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const availDot = useRef<HTMLElement>(null)
+  const copyBtn = useRef<HTMLButtonElement>(null)
+  const [arrowB, setArrowB] = useState<{ x: number; y: number } | null>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
   const p = useSmoothed(scrollYProgress, 90)
 
@@ -115,6 +121,12 @@ export function Contact() {
         cy: st.offsetHeight / 2,
         ax: ab.x + ab.w / 2,
         ay: ab.y + ab.h / 2,
+      }
+      // the drawn arrow's tip sits just off the Copy button's right side
+      const c = copyBtn.current
+      if (c) {
+        const cb = boxIn(c, st)
+        setArrowB({ x: cb.x + cb.w + 4, y: cb.y + cb.h / 2 })
       }
       place(p.get())
     }
@@ -167,6 +179,7 @@ export function Contact() {
           <div className="ct-ask-grid">
             <Question p={p} />
             <motion.div ref={prismsRef} className="ct-prisms" style={{ opacity: prismsOn, y: prismsY }}>
+              <Doodle className="ct-arrow ct-arrow-a" p={p} span={C.arrowA} view="0 0 220 140" body={ARROW_A} head={ARROW_A_HEAD} />
               <SceneBoundary label="Contact prisms" fallback={null}>
                 <Suspense fallback={null}>
                   <ContactCrystals focus={focus} active={prismsLive} />
@@ -183,7 +196,7 @@ export function Contact() {
                   <a className="ct-mail" href={`mailto:${site.email}`} data-cursor="Write">
                     {site.email}
                   </a>
-                  <CopyEmail />
+                  <CopyEmail buttonRef={copyBtn} />
                 </motion.span>
               </span>
               <motion.span className="ct-avail" style={{ opacity: details }}>
@@ -208,6 +221,14 @@ export function Contact() {
           </div>
         </div>
 
+        {arrowB && (
+          <div className="ct-arrow-b-anchor" style={{ left: arrowB.x, top: arrowB.y }}>
+            <Doodle className="ct-arrow ct-arrow-b" p={p} span={C.arrowB} view="0 0 150 150" body={ARROW_B} head={ARROW_B_HEAD} />
+            <Doodle className="ct-arrow ct-arrow-b-side" p={p} span={C.arrowB} view="0 0 150 60" body={ARROW_SIDE} head={ARROW_SIDE_HEAD} />
+          </div>
+        )}
+        <Stickers p={p} />
+
         <motion.span className="ct-dot" style={{ x: dotX, y: dotY, opacity: dotOn }} aria-hidden="true" />
       </motion.div>
     </section>
@@ -219,7 +240,9 @@ function Question({ p }: { p: MotionValue<number> }) {
   const haveX = useTransform(p, (x) => `${((1 - easeOut(beat(C.have, x))) * -38).toFixed(2)}%`)
   const haveSkew = useTransform(p, (x) => (1 - easeOut(beat(C.have, x))) * -16)
   const haveOpacity = useTransform(p, (x) => beat(C.have, x))
-  const inOpacity = useTransform(p, (x) => smooth(at(125), at(150), x))
+  const inK = useTransform(p, (x) => easeOut(smooth(at(118), at(152), x)))
+  const inOpacity = useTransform(inK, (v) => Math.min(1, v * 2))
+  const inRotate = useTransform(inK, (v) => (1 - v) * -90)
   const mindClip = useTransform(p, (x) => `inset(-10% ${((1 - beat(C.mind, x)) * 100).toFixed(2)}% -25% -4%)`)
   const askScale = useTransform(p, (x) => easeOut(beat(C.ask, x)))
   const askRotate = useTransform(p, (x) => (1 - easeOut(beat(C.ask, x))) * -140)
@@ -236,7 +259,7 @@ function Question({ p }: { p: MotionValue<number> }) {
         ))}
       </span>
       <span className="ct-mind-row" aria-hidden="true">
-        <motion.span className="ct-in" style={{ opacity: inOpacity }}>
+        <motion.span className="ct-in" style={{ opacity: inOpacity, rotate: inRotate }}>
           IN
         </motion.span>
         <motion.span className="ct-mind" style={{ clipPath: mindClip }}>
@@ -265,8 +288,58 @@ function Letter({ ch, j, p }: { ch: string; j: number; p: MotionValue<number> })
   )
 }
 
+// Hand-drawn arrows, white and thick, that draw themselves in: one from the
+// question to the crystals, one down at the Copy button.
+const ARROW_A = 'M8 128 C 38 122, 66 100, 80 74 C 92 50, 74 30, 60 42 C 46 54, 66 80, 102 72 C 138 64, 166 42, 200 22'
+const ARROW_A_HEAD = 'M176 17 C 186 19, 194 20, 201 22 C 197 29, 193 37, 189 45'
+const ARROW_B = 'M140 8 C 152 46, 128 76, 96 86 C 66 95, 40 104, 18 128'
+const ARROW_B_HEAD = 'M21 102 C 19 111, 18 120, 17 129 C 26 128, 35 127, 44 125'
+// (in portrait it comes in level from the right, clear of the email above)
+const ARROW_SIDE = 'M146 30 C 122 4, 98 52, 72 30 C 52 14, 34 27, 14 30'
+const ARROW_SIDE_HEAD = 'M35 17 C 27 23, 20 27, 13 30 C 20 34, 27 39, 34 45'
+function Doodle({ className, p, span, view, body, head }: { className: string; p: MotionValue<number>; span: number[]; view: string; body: string; head: string }) {
+  const draw = useTransform(p, (x) => beat(span, x))
+  const bodyOff = useTransform(draw, (k) => 1 - Math.min(1, k / 0.8))
+  const headOff = useTransform(draw, (k) => 1 - Math.max(0, (k - 0.78) / 0.22))
+  return (
+    <svg className={className} viewBox={view} aria-hidden="true">
+      <motion.path d={body} pathLength={1} style={{ strokeDashoffset: bodyOff }} />
+      <motion.path d={head} pathLength={1} style={{ strokeDashoffset: headOff }} />
+    </svg>
+  )
+}
+
+// Holographic stickers, slapped on and partly peeled back at one corner.
+const STICKERS = [
+  { key: 'hi', shape: 'square', text: 'Say hi', className: 'is-hi' },
+  { key: 'prism', shape: 'triangle', text: '', className: 'is-prism' },
+  { key: 'build', shape: 'label', text: "Let's build", className: 'is-build' },
+] as const
+function Stickers({ p }: { p: MotionValue<number> }) {
+  return (
+    <div className="ct-stickers" aria-hidden="true">
+      {STICKERS.map((st, i) => (
+        <Sticker key={st.key} p={p} i={i} shape={st.shape} text={st.text} className={st.className} />
+      ))}
+    </div>
+  )
+}
+function Sticker({ p, i, shape, text, className }: { p: MotionValue<number>; i: number; shape: string; text: string; className: string }) {
+  const k = useTransform(p, (x) => smooth(at(C.stickers[0] + i * 14), at(C.stickers[0] + i * 14 + 26), x))
+  const scale = useTransform(k, (v) => 1.5 - 0.5 * easeOut(v))
+  const opacity = useTransform(k, (v) => Math.min(1, v * 3))
+  return (
+    <motion.div className={`ct-sticker is-${shape} ${className}`} style={{ scale, opacity }}>
+      <div className="ct-sticker-tilt">
+        <div className="ct-foil">{text && <span>{text}</span>}</div>
+        <div className="ct-peel" />
+      </div>
+    </motion.div>
+  )
+}
+
 // The email, copied in one click.
-function CopyEmail() {
+function CopyEmail({ buttonRef }: { buttonRef: RefObject<HTMLButtonElement | null> }) {
   const [copied, setCopied] = useState(false)
   async function copy() {
     try {
@@ -279,6 +352,7 @@ function CopyEmail() {
   }
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={`ct-copy${copied ? ' is-copied' : ''}`}
       onClick={copy}
