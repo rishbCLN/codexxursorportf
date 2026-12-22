@@ -1,4 +1,4 @@
-import { motion, MotionConfig, useScroll } from 'framer-motion'
+import { cancelFrame, frame, motion, MotionConfig, useScroll } from 'framer-motion'
 import Lenis from 'lenis'
 import { useEffect } from 'react'
 import { Cursor } from './components/Cursor'
@@ -60,20 +60,22 @@ function App() {
     document.addEventListener('click', onAnchorClick)
 
     let lenis: Lenis | null = null
-    let frame = 0
+    // Lenis runs inside framer-motion's own frame loop, so the scroll position
+    // and every scroll-driven animation update in the same frame instead of
+    // drifting a frame apart (which reads as judder on a trackpad).
+    const step = ({ timestamp }: { timestamp: number }) => lenis?.raf(timestamp)
     if (!prefersReducedMotion()) {
-      lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, touchMultiplier: 1.6, smoothWheel: true })
+      // lerp .08: each wheel notch or trackpad flick glides out over about two
+      // thirds of a second, so steps blend into one continuous motion. The
+      // distance per notch is unchanged, so section pacing stays the same.
+      lenis = new Lenis({ lerp: 0.08, wheelMultiplier: 1, touchMultiplier: 1.6, smoothWheel: true })
       setLenis(lenis)
-      const raf = (time: number) => {
-        lenis?.raf(time)
-        frame = requestAnimationFrame(raf)
-      }
-      frame = requestAnimationFrame(raf)
+      frame.update(step, true)
     }
 
     return () => {
       document.removeEventListener('click', onAnchorClick)
-      cancelAnimationFrame(frame)
+      cancelFrame(step)
       setLenis(null)
       lenis?.destroy()
     }

@@ -5,6 +5,7 @@ import { SectionTag } from '../components/SectionTag'
 import { about, manifesto, sections } from '../content'
 import { usePrefersReducedMotion, useReveal } from '../lib/hooks'
 import { ease } from '../lib/motion'
+import { useSmoothed } from '../useSmoothed'
 
 type Word = { text: string; accent?: 'serif' | 'gold' }
 
@@ -46,7 +47,9 @@ export function Manifesto() {
 function ManifestoCopy() {
   const ref = useRef<HTMLParagraphElement>(null)
   const reduced = usePrefersReducedMotion()
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.92', 'end 0.3'] })
+  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start 0.92', 'end 0.3'] })
+  // smoothed like every other scroll-driven section, so the words never step
+  const scrollYProgress = useSmoothed(raw, 90)
 
   const words: Word[] = manifesto.flatMap((run) => run.text.split(' ').map((text) => ({ text, accent: run.accent })))
   const label = manifesto.map((run) => run.text).join(' ')

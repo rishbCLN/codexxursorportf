@@ -8,7 +8,7 @@ import { RollText } from '../components/RollText'
 import { sections, site, socials } from '../content'
 import { useSmoothed } from '../useSmoothed'
 
-const ContactPrisms = lazy(() => import('../ContactPrisms'))
+const ContactCrystals = lazy(() => import('../ContactCrystals'))
 
 /* ---------------------------------------------------------------------------
    CONTACT — the last section, and the end of the page.
@@ -20,8 +20,8 @@ const ContactPrisms = lazy(() => import('../ContactPrisms'))
    2. The question builds itself, each line in its own way: HAVE A slides in
       leaning, PROJECT's letters stand up one by one, "mind" is written in by
       hand, and LET'S TALK. arrives as an outline that the scroll fills in.
-   3. A row of clear glass prisms rises beside it, GitHub, LinkedIn and
-      email, each mark inside its glass (ContactPrisms.tsx).
+   3. A row of glass crystals rises beside it, GitHub, LinkedIn and email,
+      each holding its mark in front (ContactCrystals.tsx).
    4. The email comes up big, to click or copy. The point of light lands
       beside it as the "available" dot.
    5. The outro: the question lifts away, my name rises across the whole
@@ -199,7 +199,7 @@ export function Contact() {
             <motion.div ref={prismsRef} className="ct-prisms" style={{ opacity: prismsOn, y: prismsY }}>
               <SceneBoundary label="Contact prisms" fallback={null}>
                 <Suspense fallback={null}>
-                  <ContactPrisms focus={focus} active={prismsLive} />
+                  <ContactCrystals focus={focus} active={prismsLive} />
                 </Suspense>
               </SceneBoundary>
             </motion.div>
