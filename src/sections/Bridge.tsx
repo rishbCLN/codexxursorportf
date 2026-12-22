@@ -147,7 +147,7 @@ export function Bridge() {
         <motion.div className="br-end" style={{ opacity: titleOn }}>
           <div className="wk-shade" />
           <div className="wk-intro">
-            <WorkIntroText n={n} as="p" />
+            <WorkIntroText as="p" />
           </div>
         </motion.div>
       </motion.div>

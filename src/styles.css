@@ -148,7 +148,7 @@ button { font: inherit; }
 
 /* Top-left title plate */
 .toolkit-head { position: absolute; z-index: 3; left: clamp(20px,3vw,60px); top: clamp(70px,11vh,120px); pointer-events: none; }
-.toolkit-head h2 { margin: 12px 0 0; font-size: clamp(30px,3.8vw,58px); line-height: .9; letter-spacing: -.05em; text-shadow: 0 12px 44px rgba(0,0,0,.6); }
+.toolkit-head h2 { margin: 10px 0 0; font-size: clamp(22px,2.3vw,36px); line-height: .9; letter-spacing: -.05em; text-shadow: 0 12px 44px rgba(0,0,0,.6); }
 .toolkit-head h2 i { color: var(--acid); font-family: var(--serif); font-weight: 400; letter-spacing: -.04em; }
 
 @keyframes pulse { 50% { opacity: .25; } }
@@ -270,7 +270,6 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 .availability { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; transition: opacity .4s var(--ease-out); }
 .availability i { width: 6px; height: 6px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 10px var(--acid); animation: pulse 1.6s infinite; }
 .header-end { justify-self: end; display: flex; align-items: center; gap: clamp(16px, 2.4vw, 36px); }
-.header-time { font: 500 10px/1 var(--mono); letter-spacing: .1em; opacity: .7; font-variant-numeric: tabular-nums; }
 
 /* ---- chapter tag -------------------------------------------------------- */
 .section-tag { display: inline-flex; align-items: center; gap: 14px; font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #8c8a82; }
@@ -306,7 +305,7 @@ html:not(.has-custom-cursor) .cursor { display: none; }
 }
 @media (max-width: 820px) {
   .site-header { height: 68px; grid-template-columns: 1fr auto; }
-  .availability, .header-time, .wordmark-name { display: none; }
+  .availability, .wordmark-name { display: none; }
   .statement-foot { grid-template-columns: 1fr; }
   .statement-facts { grid-template-columns: 1fr 1fr; }
 
@@ -488,7 +487,7 @@ html.reduce-motion .hw-cell--sign:hover .hw-sign-shine { animation: none; }
 
 /* ==========================================================================
    The small print, in the hero word's found-object language
-   (HeroNotes.tsx, Header.tsx, LiveClock flaps). The hero is pitch black.
+   (HeroNotes.tsx, Header.tsx). The hero is pitch black.
    ========================================================================== */
 .hero, .hero-stage, .hero-panel { background: #000; }
 .hero-panel::before, .hero-panel::after { content: none; }
@@ -519,17 +518,6 @@ html.reduce-motion .hw-cell--sign:hover .hw-sign-shine { animation: none; }
 .availability i { width: 7px; height: 7px; background: #0c3a1d; box-shadow: inset 0 1px 1px rgba(0,0,0,.6), 0 0 0 1.5px rgba(244,255,246,.7); animation: tape-live 1.6s ease-in-out infinite; }
 @keyframes tape-live { 50% { box-shadow: inset 0 1px 1px rgba(0,0,0,.6), 0 0 0 1.5px rgba(244,255,246,.15); } }
 
-/* Clock: split-flap cards */
-.header-time { opacity: 1; }
-.live-clock--flaps { display: inline-flex; align-items: center; gap: 2px; perspective: 140px; }
-.flap { position: relative; display: inline-grid; place-items: center; width: 15px; height: 22px; border-radius: 2px; overflow: hidden;
-  background: linear-gradient(180deg, #2a2a2a 0 49%, #0d0d0d 49% 51%, #1e1e1e 51%); color: #f2f1eb;
-  font: 600 13px/1 var(--mono); box-shadow: 0 1px 2px rgba(0,0,0,.6); transform-origin: 50% 50%; animation: flap-in .5s cubic-bezier(.3,.7,.3,1.4) both; }
-.flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.85); }
-.flap-colon { display: inline-block; width: 3px; height: 9px; margin: 0 1px; background: radial-gradient(circle, #e7b65c 1.4px, transparent 1.6px) 0 0 / 3px 4.5px; }
-.flap-zone { margin-left: 7px; font: 600 10.5px/1 var(--mono); letter-spacing: .14em; color: var(--acid); }
-@keyframes flap-in { from { transform: rotateX(-90deg); } to { transform: none; } }
-
 /* The bio, typed onto a pinned index card */
 .hero-top { pointer-events: none; }
 .tn { position: relative; display: inline-block; max-width: 30ch; margin: 0; transform-origin: 0 0; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
@@ -557,15 +545,9 @@ html.reduce-motion .hw-cell--sign:hover .hw-sign-shine { animation: none; }
 .tn-word { display: inline-block; white-space: nowrap; }
 .tn-ch { display: inline-block; }
 
-/* Foot: a cut-along line, cut by scissors as the hero opens */
+/* Foot: the ticket and the P.T.O. note */
 .hero-foot { grid-row: 3; align-self: end; border-top: 0; position: relative; padding-top: clamp(18px, 2.4vh, 26px); align-items: center; justify-content: flex-end; gap: clamp(22px, 2.6vw, 44px); }
 @media (max-width: 600px) { .hero-foot { justify-content: space-between; } }
-.cutline { position: absolute; left: 0; right: 0; top: 0; height: 2px; display: block; pointer-events: none; }
-.cutline-dash { position: absolute; inset: 0; display: block; transform-origin: 0 50%;
-  background: repeating-linear-gradient(90deg, rgba(242,241,235,.42) 0 9px, transparent 9px 16px); }
-.cutline-scissors { position: absolute; top: 50%; display: block; translate: -40% -50%; color: var(--paper); }
-.cutline-scissors svg { display: block; width: 22px; height: 22px; rotate: -90deg; animation: snip .22s ease-in-out infinite alternate; }
-@keyframes snip { to { transform: scaleX(.72); } }
 
 /* See the work: an admission ticket */
 .ticket { position: relative; display: inline-flex; align-items: stretch; height: 64px; color: #2a1a12; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); rotate: -1deg; }
@@ -598,7 +580,7 @@ html.reduce-motion .hw-cell--sign:hover .hw-sign-shine { animation: none; }
   .ticket { height: 58px; }
   .ticket-title { font-size: 19px; }
 }
-html.reduce-motion .flap, html.reduce-motion .pto-card i, html.reduce-motion .availability i, html.reduce-motion .cutline-scissors svg { animation: none; }
+html.reduce-motion .pto-card i, html.reduce-motion .availability i { animation: none; }
 html.reduce-motion .tn-caret { display: none; }
 
 /* Warp craft captions: hairline + small mono caption, drawn from the 3D scene */
@@ -623,15 +605,12 @@ html.reduce-motion .tn-caret { display: none; }
 /* It overlaps the hero's last screen (both are black there) so the sequence
    starts the instant the exit ring lets go, with no dead scroll in between.
    The section stays transparent so nothing wipes over the exit ring. */
-.emerge { position: relative; z-index: 2; height: 540svh; margin-top: -100svh; pointer-events: none; }
+.emerge { position: relative; z-index: 2; height: 880svh; margin-top: -100svh; pointer-events: none; }
 .emerge-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .emerge-backdrop { position: absolute; inset: 0; background: #000; will-change: opacity; }
 .emerge-canvas { position: absolute; inset: 0; }
 .emerge-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
 .emerge-caption { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(50% + min(15vw, 21svh) + 1svh); margin: 0; text-align: center; font: italic 400 clamp(17px, 1.7vw, 26px)/1.3 var(--serif); letter-spacing: .005em; color: #e9e4d6; will-change: transform, opacity, clip-path; }
-.emerge-time { position: absolute; left: var(--gutter); bottom: clamp(24px, 4.2vh, 46px); display: grid; gap: 9px; will-change: opacity; }
-.emerge-time-label { font: 500 9.5px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: #6f6c65; }
-.emerge-time-value { font: 500 13px/1 var(--mono); letter-spacing: .12em; color: #ece8dc; font-variant-numeric: tabular-nums; }
 .emerge-acts { position: absolute; right: var(--gutter); bottom: clamp(24px, 4.2vh, 46px); display: grid; gap: 12px; will-change: opacity; }
 .emerge-acts ol { display: flex; gap: clamp(14px, 2vw, 30px); margin: 0; padding: 0; list-style: none; font: 500 10px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; }
 .emerge-act-no { margin-right: 8px; opacity: .55; font-variant-numeric: tabular-nums; }
@@ -643,10 +622,8 @@ html.reduce-motion .tn-caret { display: none; }
 @media (max-width: 600px) {
   .emerge-acts ol { gap: 12px; font-size: 9px; letter-spacing: .14em; }
   .emerge-act-no { display: none; }
-  .emerge-time-label { display: none; }
 }
 @media (max-width: 600px) {
-  .emerge-time { display: none; }
   .emerge-acts { left: var(--gutter); }
   .emerge-acts ol { justify-content: space-between; }
 }
@@ -786,8 +763,6 @@ html.reduce-motion .tn-caret { display: none; }
 .ct-links a { display: inline-flex; align-items: center; gap: 6px; transition: color .3s ease; }
 .ct-links a:hover { color: var(--acid); }
 .ct-links svg { width: 13px; height: 13px; }
-.ct-time { margin: 0; color: #9d9a91; }
-.ct-time b { font-weight: 500; color: #f2f1eb; font-variant-numeric: tabular-nums; }
 
 /* the hand-drawn arrows */
 .ct-arrow { position: absolute; overflow: visible; fill: none; stroke: #f2f1eb; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
@@ -834,7 +809,7 @@ html.reduce-motion .tn-caret { display: none; }
 }
 
 /* ---- gather: Notes to Toolkit, the ink gathered into the glass ---------- */
-.gt { position: relative; z-index: 3; height: 740svh; margin-bottom: -340svh; pointer-events: none; }
+.gt { position: relative; z-index: 3; height: 860svh; margin-bottom: -340svh; pointer-events: none; }
 .gt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #0a0810; will-change: opacity; }
 .gt-stage::before { content: ''; position: absolute; inset: 0; z-index: 2; opacity: .3; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; pointer-events: none; }
 .gt-black { position: absolute; inset: 0; background: #050505; }
@@ -844,8 +819,7 @@ html.reduce-motion .tn-caret { display: none; }
 .gt-logo { stroke-width: 1.2; paint-order: stroke; }
 .gt-wave { fill: none; stroke: #e7b65c; stroke-width: 1.4; }
 .gt-gloss { fill: #ffffff; opacity: .2; }
-.gt-edge { fill: none; stroke: #f6e2b8; stroke-width: 2.8; filter: drop-shadow(0 0 14px rgba(231, 182, 92, .85)); }
-.gt-edge.is-after { stroke: #e7b65c; stroke-width: 1.6; filter: drop-shadow(0 0 8px rgba(231, 182, 92, .6)); }
+.gt-edge { fill: none; stroke: #f7e6c2; filter: blur(14px); }
 .gt-figs { position: absolute; z-index: 3; left: var(--gutter); bottom: clamp(30px, 7vh, 70px); display: grid; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #8a7fa0; }
 .gt-figs > span { grid-area: 1 / 1; white-space: nowrap; will-change: opacity; }
 .gt-figs b { margin-right: 12px; font-weight: 500; color: var(--acid); }

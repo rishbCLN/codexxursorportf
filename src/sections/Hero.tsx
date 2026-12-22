@@ -11,7 +11,7 @@ import { useRevealed } from '../reveal'
 import SceneBoundary from '../SceneBoundary'
 import { useLatchedScene, useLowPower } from '../useNearViewport'
 import { useSmoothed } from '../useSmoothed'
-import { CutLine, Pto, Ticket, TypedNote } from './HeroNotes'
+import { Pto, Ticket, TypedNote } from './HeroNotes'
 import { HeroWord } from './HeroWord'
 
 const SonicRing = lazy(() => import('../SonicRing'))
@@ -167,7 +167,6 @@ export function Hero() {
           <HeroWord shown={heroShown} progress={heroProgress} reduced={reduced} />
 
           <div className="hero-foot">
-            <CutLine shown={heroShown} reduced={reduced} />
             <motion.div className="hero-actions" style={reduced ? undefined : { opacity: chromeOpacity }}>
               <Ticket shown={heroShown} reduced={reduced} />
             </motion.div>

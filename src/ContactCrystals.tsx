@@ -201,7 +201,9 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
   const hot = useRef(0)
   const spin = useRef(0)
   const lift = useRef(0)
-  const liftVel = useRef(0)
+  const turn = useRef(0)
+  const turnTarget = useRef(0)
+  const wasHot = useRef(false)
 
   useFrame((state, delta) => {
     const g = group.current
@@ -210,24 +212,26 @@ function Crystal({ index, total, focus, start }: { index: number; total: number;
     const dt = Math.min(delta, 0.05)
     const isHot = Math.round(focus.get()) === index && focus.get() > -0.5
     hot.current += ((isHot ? 1 : 0) - hot.current) * Math.min(1, dt * 7)
-    // a springy lift on hover
-    const accel = ((isHot ? 1 : 0) - lift.current) * 160 - liftVel.current * 18
-    liftVel.current += accel * dt
-    lift.current += liftVel.current * dt
+    // on hover: a small, eased lift (no bounce), and one quarter turn, eased
+    // in and out, started the moment the pointer arrives
+    lift.current += ((isHot ? 1 : 0) - lift.current) * (1 - Math.exp(-dt * 4.5))
+    if (isHot && !wasHot.current) turnTarget.current += Math.PI / 2
+    wasHot.current = isHot
+    turn.current += (turnTarget.current - turn.current) * (1 - Math.exp(-dt * 3.2))
     // each rises in from below when the crystals first show, one after another
     const a = Math.min(1, Math.max(0, (start.current - index * 0.18) / 0.9))
     const arrive = 1 - Math.pow(1 - a, 3)
     const [fx, fy] = (LAYOUTS[total - 1] ?? LAYOUTS[2])[index] ?? [0, 0]
     // sized to the space it has: never taller than a third of it
     const size = Math.min(1, viewport.height / 4.6, viewport.width / (3.3 * total))
-    g.position.set(fx * viewport.width, fy * viewport.height + Math.sin(t * 0.45 + seed) * 0.08 + lift.current * 0.35 - (1 - arrive) * 1.4, 0.3 * hot.current)
-    g.scale.setScalar(Math.max(0.001, size * (0.6 + 0.4 * arrive) * (1 + 0.06 * hot.current)))
+    g.position.set(fx * viewport.width, fy * viewport.height + Math.sin(t * 0.45 + seed) * 0.08 + lift.current * 0.22 - (1 - arrive) * 1.4, 0.3 * hot.current)
+    g.scale.setScalar(Math.max(0.001, size * (0.6 + 0.4 * arrive) * (1 + 0.04 * hot.current)))
     g.visible = arrive > 0.002
     if (gem.current) {
-      // one calm, steady turn (a full one every 70s or so), eased in as it
-      // arrives; hover only lets it turn a touch faster, smoothly
-      spin.current += dt * (0.09 + 0.07 * hot.current)
-      gem.current.rotation.y = seed + spin.current + (1 - arrive) * 1.2
+      // one calm, steady turn (a full one every 70s or so), plus the eased
+      // quarter turn a hover gives it
+      spin.current += dt * 0.09
+      gem.current.rotation.y = seed + spin.current + turn.current + (1 - arrive) * 1.2
       gem.current.rotation.x = 0.08
     }
     if (mark.current) {

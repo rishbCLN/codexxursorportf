@@ -18,11 +18,10 @@ import { CAMERA, CLUSTER_SIZE, ICONS, LOGO_FIT, MIND_RADIUS, MISSING_ICON, fitFo
       the surface as ink and takes its own colour as it flies to its place in
       the orbit, while that ring's path draws in.
    4. The orbit runs on the same clock as the 3D one (toolkitOrbit.ts). Once
-      the Toolkit is pinned behind the bridge, a ripple spreads out from the
-      glass: rings of light, and bands just ahead of the front where the 3D
-      world already glints through. Each flat logo lifts as the front nears
-      it, then the front passes and it is the real 3D logo, which swells
-      from flat to solid (ToolkitCortex.tsx), logo for logo, outward.
+      the Toolkit is pinned behind the bridge, one smooth wave of light
+      spreads out from the glass, like a soft blast. Each flat logo lifts a
+      little as it nears, then the wave passes and it is the real 3D logo,
+      which swells from flat to solid (ToolkitCortex.tsx), outward.
 
    Everything is drawn in one SVG in the stage's own pixels, projected with
    the Toolkit's camera.
@@ -169,31 +168,25 @@ export default function GatherScene({ p, w, h, live }: { p: MotionValue<number>;
         wave.setAttribute('r', (sphere.r * (0.4 + k * 3.6)).toFixed(1))
         wave.style.opacity = String(k > 0 && k < 1 ? (1 - k) * 0.8 : 0)
       }
-      // 4. the hand-over: a ripple spreads from the glass. Behind its front the
-      // bridge is cut away and the 3D Toolkit shows through; just ahead of it
-      // the cut comes in bands, the ripple's troughs, so the 3D world glints
-      // through in rings before the front arrives.
+      // 4. the hand-over: one smooth wave of light spreads from the glass, like
+      // a soft blast. Behind its front the bridge is cut away, through a wide
+      // feathered edge, and the 3D Toolkit shows through, every logo solid.
       const hand = handOf(x)
       const lam = rippleLambda(w, h)
       const R = rippleFront(hand, sphere.r, w, h)
-      const wob = Math.sin(time * 2.2) * lam * 0.12
       const stage = el.parentElement
       if (stage) {
-        let mask = 'none'
-        if (hand > 0) {
-          const at = (k: number) => `${(R + wob * k + lam * k).toFixed(1)}px`
-          mask = `radial-gradient(circle at ${sphere.x.toFixed(1)}px ${sphere.y.toFixed(1)}px, transparent ${R.toFixed(1)}px, rgba(0,0,0,.55) ${at(0.45)}, #000 ${at(0.9)}, rgba(0,0,0,.45) ${at(1.45)}, #000 ${at(2)}, rgba(0,0,0,.7) ${at(2.6)}, #000 ${at(3.3)})`
-        }
+        const mask = hand > 0 ? `radial-gradient(circle at ${sphere.x.toFixed(1)}px ${sphere.y.toFixed(1)}px, transparent ${R.toFixed(1)}px, #000 ${(R + lam * 1.8).toFixed(1)}px)` : 'none'
         stage.style.maskImage = mask
         stage.style.setProperty('-webkit-mask-image', mask)
       }
-      // its rings of light: the front, and two more, fainter, spreading after it
-      const env = hand > 0 && hand < 1 ? Math.min(1, hand * 10) * (1 - smooth(0.85, 1, hand)) : 0
-      for (let k = 0; k < 3; k++) {
-        const edge = el.querySelector<SVGCircleElement>(`[data-edge="${k}"]`)
-        if (!edge) continue
-        edge.setAttribute('r', Math.max(0, R + lam * (0.5 + k * 1.1) + wob * (k + 1)).toFixed(1))
-        edge.style.opacity = String(env * [0.95, 0.5, 0.24][k])
+      // the wave itself: a broad, soft band of light riding the front
+      const edge = el.querySelector<SVGCircleElement>('[data-g="edge"]')
+      if (edge) {
+        const env = hand > 0 && hand < 1 ? Math.min(1, hand * 8) * (1 - smooth(0.7, 1, hand)) : 0
+        edge.setAttribute('r', Math.max(0, R + lam * 0.6).toFixed(1))
+        edge.style.strokeWidth = (lam * 1.4).toFixed(1)
+        edge.style.opacity = String(env * 0.42)
       }
       // 3. the orbit
       rings.forEach((_, c) => {
@@ -238,9 +231,9 @@ export default function GatherScene({ p, w, h, live }: { p: MotionValue<number>;
           const dist = Math.hypot(px - sphere.x, py - sphere.y)
           const u = (R + lam * 3 - dist) / (lam * 3)
           if (u > 0 && u < 1) swell = Math.sin(Math.PI * u)
-          rise = swell * lam * 0.35
+          rise = swell * lam * 0.18
         }
-        const size = LOGO_FIT * proj.scaleAt(tz) * lerp(0.35, 1, e) * (1 + 0.3 * swell)
+        const size = LOGO_FIT * proj.scaleAt(tz) * lerp(0.35, 1, e) * (1 + 0.14 * swell)
         const transform = `translate(${(px - size / 2).toFixed(1)} ${(py - rise - size / 2).toFixed(1)}) scale(${(size / 24).toFixed(4)})`
         const behind = tz > sphere.depth
         const on = behind ? back : front
@@ -308,9 +301,7 @@ export default function GatherScene({ p, w, h, live }: { p: MotionValue<number>;
       </g>
       <circle data-g="core" cx={sphere.x} cy={sphere.y} r="0" fill="url(#gt-core)" style={{ opacity: 0 }} />
       <g>{icons.map((_, i) => logo(i, 'front'))}</g>
-      {[0, 1, 2].map((k) => (
-        <circle key={k} data-edge={k} cx={sphere.x} cy={sphere.y} r="0" className={k ? 'gt-edge is-after' : 'gt-edge'} style={{ opacity: 0 }} />
-      ))}
+      <circle data-g="edge" cx={sphere.x} cy={sphere.y} r="0" className="gt-edge" style={{ opacity: 0 }} />
     </svg>
   )
 }

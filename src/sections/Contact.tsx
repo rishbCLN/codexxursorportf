@@ -216,7 +216,6 @@ export function Contact() {
                   )
                 })}
               </nav>
-              <LocalTime />
             </motion.div>
           </div>
         </div>
@@ -368,22 +367,3 @@ function CopyEmail({ buttonRef }: { buttonRef: RefObject<HTMLButtonElement | nul
   )
 }
 
-// The time where I am, right now.
-function LocalTime() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 15000)
-    return () => window.clearInterval(id)
-  }, [])
-  let time = ''
-  try {
-    time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: site.timeZone }).format(now)
-  } catch {
-    return null
-  }
-  return (
-    <p className="ct-time">
-      {site.location} <b>{time}</b> {site.timeZoneLabel}
-    </p>
-  )
-}

@@ -210,7 +210,8 @@ function Logo({
     const tp = progress.get()
     const pull = pullOf(tp)
     if (pull > 0) {
-      const q = pull * pull
+      // spread evenly over the beat, not bunched at its end
+      const q = pull
       const spin = q * 2.4
       const x = _pos.x
       const z = _pos.z
@@ -243,17 +244,17 @@ function Logo({
       const sphereR = (Rw / Math.sqrt(L * L - Rw * Rw) / T) * 0.5 * h
       const lam = rippleLambda(w, h)
       const v = Math.min(1, Math.max(0, (rippleFront(hand, sphereR, w, h) - d + lam * 0.5) / (lam * 2.4)))
-      const c1 = 1.9
+      const c1 = 1.1
       depth = v <= 0 ? 0 : 1 + (c1 + 1) * Math.pow(v - 1, 3) + c1 * Math.pow(v - 1, 2) // ease out, past 1 and back
       flash = Math.sin(Math.PI * v)
     }
 
-    const targetScale = 1 - pull * pull
+    const targetScale = 1 - pull
     const targetEmissive = 0.3
     scaleAmt.current = THREE.MathUtils.lerp(scaleAmt.current, targetScale, k)
     emissiveAmt.current = THREE.MathUtils.lerp(emissiveAmt.current, targetEmissive, k)
     g.scale.set(scaleAmt.current, scaleAmt.current, scaleAmt.current * Math.max(0.04, depth))
-    if (mat.current) mat.current.emissiveIntensity = emissiveAmt.current + flash * 0.9
+    if (mat.current) mat.current.emissiveIntensity = emissiveAmt.current + flash * 0.55
   })
 
   return (

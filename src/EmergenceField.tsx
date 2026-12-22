@@ -13,8 +13,8 @@ import { useWebGLResilience } from './useWebGLResilience'
    of dust, split into red, green and blue at the edge like the shockwave that
    started the jump (3D). The shell loses its shape into currents that wind up
    like a galaxy. The currents condense into a word written in light (2D), hold
-   for a beat, then fold down into one hairline across the screen (1D), which
-   is where the page itself begins.
+   for a beat, then the grains come loose and drift off, fading out one by
+   one, until the screen is black again and the page begins.
 
    Every particle's position is computed on the GPU from the scroll progress,
    so the whole sequence is scrubbable in both directions and costs no CPU per
@@ -26,12 +26,14 @@ const CAM_DIST = 10
 const WORD = 'hello.'
 
 // Section progress beats (mirrored in Emergence.tsx for the HUD).
+// The section scrolls 780svh, so each beat has room: the blast takes about
+// 140svh, the word forms over about 180, holds, then fades over about 155.
 export const BEATS = {
-  seed: [0.0, 0.05],
-  ignite: [0.05, 0.24],
-  drift: [0.2, 0.5],
-  form: [0.46, 0.7],
-  horizon: [0.8, 0.95],
+  seed: [0.0, 0.04],
+  ignite: [0.04, 0.22],
+  drift: [0.17, 0.45],
+  form: [0.41, 0.64],
+  fade: [0.74, 0.94],
 } as const
 
 const NOISE = /* glsl */ `
@@ -92,13 +94,11 @@ uniform float uViewH;
 attribute vec4 aSeed;
 attribute vec3 aDir;
 attribute vec3 aWord;
-attribute vec3 aLine;
 attribute vec3 aColor;
 varying vec3 vColor;
 varying float vAlpha;
 ${NOISE}
 float ss(float a, float b, float x){ return smoothstep(a, b, x); }
-float outExpo(float x){ return x >= 1.0 ? 1.0 : 1.0 - pow(2.0, -10.0 * x); }
 float inOut(float x){ return x < 0.5 ? 4.0*x*x*x : 1.0 - pow(-2.0*x + 2.0, 3.0) / 2.0; }
 vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
 
@@ -108,13 +108,14 @@ void main(){
   float drift  = ss(${BEATS.drift[0].toFixed(3)}, ${BEATS.drift[1].toFixed(3)}, uP);
   float lag    = aSeed.z * 0.1;
   float form   = inOut(ss(${BEATS.form[0].toFixed(3)} + lag, ${BEATS.form[1].toFixed(3)} - 0.1 + lag, uP));
-  float hlag   = aSeed.y * 0.07;
-  float hor    = inOut(ss(${BEATS.horizon[0].toFixed(3)} + hlag, ${BEATS.horizon[1].toFixed(3)} - 0.07 + hlag, uP));
+  // the fade: each grain lets go at its own moment within the beat
+  float flag   = aSeed.y * 0.09;
+  float fade   = ss(${BEATS.fade[0].toFixed(3)} + flag, ${BEATS.fade[1].toFixed(3)} - 0.09 + flag, uP);
 
   // 3D: the shell. Each colour channel lands on a slightly different radius,
   // so the leading edge splits into red, green and blue.
   float radius = 2.8 * (0.45 + 0.55 * aSeed.x) * (1.0 + (chan - 1.0) * 0.045 * (1.0 - drift));
-  vec3 shell = aDir * radius * outExpo(ignite);
+  vec3 shell = aDir * radius * (1.0 - pow(1.0 - ignite, 3.0));
   shell.z *= 0.55;
 
   // The shell loses its shape and winds up into a three-armed galaxy, tilted
@@ -134,16 +135,19 @@ void main(){
   vec3 word = aWord + flow(aWord * 2.0 + vec3(uTime * 0.25)) * 0.012;
   vec3 pos = mix(cur, word, form);
 
-  // 1D: everything folds onto one hairline.
-  pos = mix(pos, aLine, hor);
+  // Then it comes apart: each grain drifts off on the current, a little up
+  // and away from the middle, and fades out as it goes.
+  vec3 away = normalize(vec3(word.xy + vec3(aSeed.x - 0.5, aSeed.w - 0.5, 0.0).xy * 0.6, aSeed.z - 0.5));
+  vec3 loose = flow(word * 0.9 + vec3(uTime * 0.06)) * 0.9 + away * 0.7 + vec3(0.0, 0.45, 0.0);
+  pos += loose * fade * (0.6 + 0.8 * aSeed.x);
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
 
   // Size: generous dust while it's a cloud, fine grain once it's type or line.
-  float tight = max(form, hor);
+  float tight = form;
   float size = uSize * mix(0.55 + aSeed.y * 1.1, 0.55 + aSeed.y * 0.25, tight);
-  size *= mix(1.0, 0.7, hor);
+  size *= mix(1.0, 0.6, fade);
   gl_PointSize = size * uDpr * (uViewH / 900.0) * (${CAM_DIST.toFixed(1)} / -mv.z);
 
   // Colour: white-hot at ignition, cooling to its own colour; the RGB fringe
@@ -156,7 +160,7 @@ void main(){
 
   float twinkle = 0.78 + 0.22 * sin(uTime * 2.6 + aSeed.x * 60.0);
   float born = ss(${BEATS.ignite[0].toFixed(3)}, ${BEATS.ignite[0].toFixed(3)} + 0.035, uP);
-  vAlpha = born * mix(0.85, 1.0, tight) * mix(twinkle, 1.0, hor);
+  vAlpha = born * mix(0.85, 1.0, tight) * twinkle * (1.0 - fade);
 }
 `
 
@@ -181,7 +185,8 @@ varying vec2 vUv;
 void main(){
   vec2 q = (vUv - 0.5) * vec2(1.0, uStretch);
   float d = length(q) * 2.0;
-  float g = exp(-d * d * 6.0) + 0.35 * exp(-d * 2.6);
+  // soft all the way out: it reaches nothing before the edge of its square
+  float g = (exp(-d * d * 6.0) + 0.3 * exp(-d * 3.2)) * smoothstep(1.0, 0.45, d);
   gl_FragColor = vec4(uColor, g * uOpacity);
 }
 `
@@ -301,7 +306,6 @@ function Dust({ progress, count }: { progress: MotionValue<number>; count: numbe
     g.setAttribute('aDir', new THREE.BufferAttribute(dir, 3))
     g.setAttribute('aColor', new THREE.BufferAttribute(color, 3))
     g.setAttribute('aWord', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
-    g.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
     // Positions come from the shader; give it a bound so it's never culled.
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50)
     return g
@@ -321,15 +325,6 @@ function Dust({ progress, count }: { progress: MotionValue<number>; count: numbe
       const word = sampleWord(count, halfW, halfH, rand)
       ;(geo.getAttribute('aWord') as THREE.BufferAttribute).set(word)
       geo.getAttribute('aWord').needsUpdate = true
-      const line = new Float32Array(count * 3)
-      for (let i = 0; i < count; i++) {
-        const x = (rand() * 2 - 1) * halfW * 1.08
-        line[i * 3] = x
-        line[i * 3 + 1] = (rand() - 0.5) * 0.008
-        line[i * 3 + 2] = 0
-      }
-      ;(geo.getAttribute('aLine') as THREE.BufferAttribute).set(line)
-      geo.getAttribute('aLine').needsUpdate = true
     }
     build()
     if (typeof document !== 'undefined' && document.fonts?.load) {
@@ -399,16 +394,16 @@ function Flare({ progress }: { progress: MotionValue<number> }) {
     const ss = THREE.MathUtils.smoothstep
     const i0 = BEATS.ignite[0]
     // The seed breathes, flashes at ignition, then gives way to the dust.
-    const seed = ss(p, 0.0, 0.03) * (1 - ss(p, i0 + 0.02, 0.2))
-    const flash = ss(p, i0 - 0.01, i0 + 0.015) * (1 - ss(p, i0 + 0.015, 0.16))
+    const seed = ss(p, 0.0, 0.03) * (1 - ss(p, i0 + 0.02, 0.18))
+    const flash = ss(p, i0 - 0.012, i0 + 0.02) * (1 - ss(p, i0 + 0.02, i0 + 0.13))
     const breathe = 1 + Math.sin(t * 2.2) * 0.08
     if (core.current) {
-      core.current.scale.setScalar((0.55 + flash * 4.5) * breathe)
-      coreMat.uniforms.uOpacity.value = Math.min(1.6, seed * 0.9 + flash * 1.4)
+      core.current.scale.setScalar((0.55 + flash * 3.6) * breathe)
+      coreMat.uniforms.uOpacity.value = Math.min(1.1, seed * 0.8 + flash * 0.85)
     }
     if (streak.current) {
-      streak.current.scale.set(2 + flash * 22, 0.06 + flash * 0.12, 1)
-      streakMat.uniforms.uOpacity.value = flash * 0.9 + seed * 0.12
+      streak.current.scale.set(2 + flash * 16, 0.05 + flash * 0.07, 1)
+      streakMat.uniforms.uOpacity.value = flash * 0.32 + seed * 0.08
     }
   })
 
@@ -429,7 +424,7 @@ function Rig({ progress }: { progress: MotionValue<number> }) {
   useFrame((state) => {
     const p = progress.get()
     const ss = THREE.MathUtils.smoothstep
-    const swirl = ss(p, 0.18, 0.36) * (1 - ss(p, 0.44, 0.62))
+    const swirl = ss(p, 0.15, 0.33) * (1 - ss(p, 0.4, 0.58))
     const cam = state.camera
     cam.position.set(Math.sin(p * 9) * 0.6 * swirl, 0.9 * swirl, CAM_DIST - 2.2 * swirl)
     cam.lookAt(0, 0, 0)

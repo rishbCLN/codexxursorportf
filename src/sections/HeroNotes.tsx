@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
-import { ArrowUpRight, Scissors } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import { Magnetic } from '../components/Magnetic'
@@ -121,27 +121,3 @@ export function Pto({ opacity }: { opacity: MotionValue<number> }) {
   )
 }
 
-export function CutLine({ shown, reduced }: { shown: boolean; reduced: boolean }) {
-  const run = shown || reduced
-  const t = { duration: 1.7, ease: [0.45, 0, 0.2, 1] as [number, number, number, number], delay: 0.9 }
-  return (
-    <span className="cutline" aria-hidden="true">
-      <motion.span
-        className="cutline-dash"
-        initial={reduced ? false : { scaleX: 0 }}
-        animate={run ? { scaleX: 1 } : { scaleX: 0 }}
-        transition={t}
-      />
-      {!reduced && (
-        <motion.span
-          className="cutline-scissors"
-          initial={{ left: '0%', opacity: 0 }}
-          animate={run ? { left: '100%', opacity: [0, 1, 1, 0] } : { left: '0%', opacity: 0 }}
-          transition={{ ...t, opacity: { duration: t.duration + 0.2, times: [0, 0.06, 0.88, 1], delay: t.delay } }}
-        >
-          <Scissors />
-        </motion.span>
-      )}
-    </span>
-  )
-}

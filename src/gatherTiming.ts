@@ -1,5 +1,5 @@
 // When each part of the Notes-to-Toolkit bridge happens, as fractions of its
-// scroll (640svh: the section is 740svh tall). Shared by the section
+// scroll (760svh: the section is 860svh tall). Shared by the section
 // (captions), the flat drawing (GatherScene) and the 3D orbit (ToolkitCortex).
 // The Toolkit pins behind the bridge at PIN (the bridge overlaps it by
 // 340svh), so the hand-over runs while both are pinned: a ripple spreads out
@@ -8,14 +8,14 @@
 //
 //   gather   the ink pulls into one drop          110svh
 //   glass    it clears into glass                  70svh
-//   orbit    the tools are thrown into orbit      180svh
-//   hand     the ripple, flat to 3D               230svh
-export const GATHER_SCROLL_SVH = 640
-export const PIN = 400 / GATHER_SCROLL_SVH // the Toolkit reaches the top here
+//   orbit    the tools come out, one by one       280svh
+//   hand     the wave, flat to 3D                 230svh
+export const GATHER_SCROLL_SVH = 760
+export const PIN = 520 / GATHER_SCROLL_SVH // the Toolkit reaches the top here
 export const G = {
-  gather: [0.017, 0.187],
-  glass: [0.164, 0.273],
-  orbit: [0.258, 0.539],
+  gather: [0.0142, 0.158],
+  glass: [0.138, 0.23],
+  orbit: [0.217, 0.586],
   hand: [PIN, 0.984],
 }
 

@@ -24,7 +24,6 @@ const WorkClimb = lazy(() => import('../WorkClimb'))
    new exhibit, a new title, a new placard and a new mark on the rail.
 --------------------------------------------------------------------------- */
 
-const pad = (n: number) => String(n).padStart(2, '0')
 
 // What the placard says about each artifact and its companion.
 const PLACARD: Record<Artifact, { name: string; medium: string }> = {
@@ -72,7 +71,7 @@ export function Work() {
           </SceneBoundary>
         )}
         <div className="wk-shade" aria-hidden="true" />
-        <Intro f={f} n={n} still={reduced} />
+        <Intro f={f} still={reduced} />
         {projects.map((p, i) => (
           <Panel key={p.id} project={p} index={i} f={f} still={reduced} />
         ))}
@@ -104,26 +103,26 @@ function useBeat(f: MotionValue<number>, i: number) {
   return { opacity, pointerEvents, visibility }
 }
 
-function Intro({ f, n, still }: { f: MotionValue<number>; n: number; still: boolean }) {
+function Intro({ f, still }: { f: MotionValue<number>; still: boolean }) {
   const opacity = useTransform(f, [-0.75, -0.5, -0.3], [1, 1, 0])
   const y = useTransform(f, [-0.75, -0.3], [0, still ? 0 : -60])
   const scale = useTransform(f, [-0.75, -0.3], [1, still ? 1 : 0.94])
   return (
     <motion.div className="wk-intro" style={{ opacity, y }}>
-      <WorkIntroText n={n} scale={scale} />
+      <WorkIntroText scale={scale} />
     </motion.div>
   )
 }
 
 // The opening words of the climb. The About-to-Work bridge shows the same
 // words on its last frame, so the hand-over to this section is invisible.
-export function WorkIntroText({ n, scale, as = 'h2' }: { n: number; scale?: MotionValue<number>; as?: 'h2' | 'p' }) {
+export function WorkIntroText({ scale, as = 'h2' }: { scale?: MotionValue<number>; as?: 'h2' | 'p' }) {
   const Title = as === 'h2' ? motion.h2 : motion.p
   return (
     <>
       <SectionTag>{sections.work}</SectionTag>
       <Title className="wk-intro-title" style={scale ? { scale } : undefined}>
-        <span>{pad(n)} projects.</span>
+        <span>Projects.</span>
         <em>One climb.</em>
       </Title>
       <p className="wk-intro-note">Each one stands on a pedestal. Scroll to go up.</p>

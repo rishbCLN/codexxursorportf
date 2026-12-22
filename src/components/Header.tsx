@@ -3,7 +3,6 @@ import { useState } from "react";
 import { site } from "../content";
 import { ease } from "../lib/motion";
 import { useRevealed } from "../reveal";
-import { LiveClock } from "./LiveClock";
 import { RollText } from "./RollText";
 
 // Fixed header that steps out of the way while reading down the page and
@@ -62,11 +61,7 @@ export function Header() {
         <span>{site.availability}</span>
       </div>
 
-      <div className="header-end">
-        <span className="header-time">
-          <LiveClock flaps />
-        </span>
-      </div>
+      <div className="header-end" />
     </motion.header>
   );
 }

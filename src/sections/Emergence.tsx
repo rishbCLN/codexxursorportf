@@ -1,6 +1,6 @@
-import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
+import { motion, useScroll, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
-import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
+import { lazy, Suspense, useCallback, useRef } from 'react'
 import { usePrefersReducedMotion } from '../lib/hooks'
 import SceneBoundary from '../SceneBoundary'
 import { useLatchedScene, useLowPower } from '../useNearViewport'
@@ -10,14 +10,14 @@ const EmergenceField = lazy(() => import('../EmergenceField'))
 
 // Mirrors BEATS in EmergenceField (kept here so the HUD doesn't pull in three).
 const ACTS = [
-  { name: 'Ignition', from: 0.05, to: 0.24 },
-  { name: 'Drift', from: 0.24, to: 0.5 },
-  { name: 'Form', from: 0.5, to: 0.8 },
-  { name: 'Horizon', from: 0.8, to: 1 },
+  { name: 'Ignition', from: 0.04, to: 0.22 },
+  { name: 'Drift', from: 0.22, to: 0.45 },
+  { name: 'Form', from: 0.45, to: 0.74 },
+  { name: 'Fade', from: 0.74, to: 1 },
 ] as const
 
 // The other side of the warp. A pinned stretch of black where a point of light
-// ignites, swirls, writes a word and folds into the line the page starts on.
+// ignites, swirls, writes a word, and lets it drift away into the dark.
 export function Emergence() {
   const reduced = usePrefersReducedMotion()
   const lowPower = useLowPower()
@@ -58,7 +58,6 @@ export function Emergence() {
         )}
         <h2 className="sr-only">hello.</h2>
         <Caption progress={progress} />
-        <Timecode progress={progress} />
         <Acts progress={progress} />
       </div>
     </section>
@@ -76,9 +75,9 @@ function Backdrop({ progress }: { progress: MotionValue<number> }) {
 }
 
 function Caption({ progress }: { progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [0.66, 0.72, 0.8, 0.84], [0, 1, 1, 0])
-  const y = useTransform(progress, [0.66, 0.72, 0.8, 0.84], [14, 0, 0, -10])
-  const clip = useTransform(progress, [0.66, 0.74], ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'])
+  const opacity = useTransform(progress, [0.61, 0.66, 0.74, 0.8], [0, 1, 1, 0])
+  const y = useTransform(progress, [0.61, 0.66, 0.74, 0.8], [14, 0, 0, -10])
+  const clip = useTransform(progress, [0.61, 0.69], ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'])
   return (
     <motion.p className="emerge-caption" style={{ opacity, y, clipPath: clip }}>
       You made it through. I'm Rishabh, and this is what I do.
@@ -86,29 +85,7 @@ function Caption({ progress }: { progress: MotionValue<number> }) {
   )
 }
 
-// Time since you left the warp, as a running timecode tied to the scroll.
-function Timecode({ progress }: { progress: MotionValue<number> }) {
-  const value = useRef<HTMLSpanElement>(null)
-  const opacity = useTransform(progress, [0, 0.04, 0.92, 0.98], [0, 1, 1, 0])
-  // The text is written straight to the DOM (no React children), so React
-  // never reconciles a node that the scroll has rewritten.
-  const write = (p: number) => {
-    if (!value.current) return
-    const t = Math.max(0, p) * 42
-    const m = Math.floor(t / 60)
-    const s = t - m * 60
-    value.current.textContent = `T+${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`
-  }
-  useMotionValueEvent(progress, 'change', write)
-  useEffect(() => write(progress.get()))
-  return (
-    <motion.div className="emerge-time" style={{ opacity }}>
-      <span className="emerge-time-label">Out of the warp</span>
-      <span className="emerge-time-value" ref={value} />
-    </motion.div>
-  )
-}
-
+// Where you are in the sequence.
 function Acts({ progress }: { progress: MotionValue<number> }) {
   const opacity = useTransform(progress, [0.02, 0.07, 0.92, 0.98], [0, 1, 1, 0])
   const bar = useTransform(progress, [0.05, 0.95], [0, 1], { clamp: true })
