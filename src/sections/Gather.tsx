@@ -12,11 +12,11 @@ const GatherScene = lazy(() => import('../GatherScene'))
    thrown out of it into their orbit (the drawing is GatherScene.tsx).
 
    Notes and the Toolkit's content are untouched. The bridge overlaps the
-   Toolkit by 240svh (negative margin), so for its last 140svh of scroll both
-   are pinned, one over the other: a ring of light spreads out
-   from the glass and the bridge is cut away inside it. Underneath, the 3D
-   orbit runs on the same clock, so every logo is already where the flat one
-   was.
+   Toolkit by 340svh (negative margin), so for its last 240svh of scroll both
+   are pinned, one over the other: a ripple spreads out from the glass and the
+   bridge is cut away behind its front. Underneath, the 3D orbit runs on the
+   same clock, so every logo is already where the flat one was, and each one
+   swells from flat to solid as the ripple passes it.
 --------------------------------------------------------------------------- */
 
 export function Gather() {

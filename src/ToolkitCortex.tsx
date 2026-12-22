@@ -8,8 +8,9 @@ import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { TOOLKIT_CLUSTERS, TOOLKIT_TOOLS } from './toolkitData'
-import { CAMERA, ICONS, LOGO_FIT, MISSING_ICON, RING_RADIUS, RING_TILT, fitFor, logoPoint, orbitClock } from './toolkitOrbit'
-import { diveOf, driftOf, pullOf } from './toolkitStory'
+import { CAMERA, ICONS, LOGO_FIT, MIND_RADIUS, MISSING_ICON, RING_RADIUS, RING_TILT, fitFor, logoPoint, orbitClock } from './toolkitOrbit'
+import { TOOLKIT_SCROLL_SVH, diveOf, driftOf, pullOf, returnOf } from './toolkitStory'
+import { handAtToolkit, rippleFront, rippleLambda } from './gatherTiming'
 
 /*
   THE ORBIT — the toolkit as real 3D brand logos revolving around a central
@@ -224,12 +225,35 @@ function Logo({
     // gentle idle sway so bevels catch the light
     g.rotateZ(Math.sin(t * 0.6 + seed) * 0.08)
 
+    // The bridge's ripple: until its front reaches this logo the logo is flat
+    // (the flat drawing above it), and as the front passes it swells to its
+    // full depth, overshooting a little, with a flash of light. Worked out in
+    // the same screen pixels as the flat drawing (GatherScene.tsx).
+    const hand = handAtToolkit(tp, TOOLKIT_SCROLL_SVH)
+    let depth = 1
+    let flash = 0
+    if (hand < 1) {
+      const w = state.size.width
+      const h = state.size.height
+      _screen.copy(_pos).multiplyScalar(fit.current).project(cam)
+      const d = Math.hypot((_screen.x * w) / 2, (_screen.y * h) / 2)
+      const L = CAM_START.length()
+      const T = Math.tan((CAMERA.fov * Math.PI) / 360)
+      const Rw = MIND_RADIUS * fit.current
+      const sphereR = (Rw / Math.sqrt(L * L - Rw * Rw) / T) * 0.5 * h
+      const lam = rippleLambda(w, h)
+      const v = Math.min(1, Math.max(0, (rippleFront(hand, sphereR, w, h) - d + lam * 0.5) / (lam * 2.4)))
+      const c1 = 1.9
+      depth = v <= 0 ? 0 : 1 + (c1 + 1) * Math.pow(v - 1, 3) + c1 * Math.pow(v - 1, 2) // ease out, past 1 and back
+      flash = Math.sin(Math.PI * v)
+    }
+
     const targetScale = 1 - pull * pull
     const targetEmissive = 0.3
     scaleAmt.current = THREE.MathUtils.lerp(scaleAmt.current, targetScale, k)
     emissiveAmt.current = THREE.MathUtils.lerp(emissiveAmt.current, targetEmissive, k)
-    g.scale.setScalar(scaleAmt.current)
-    if (mat.current) mat.current.emissiveIntensity = emissiveAmt.current
+    g.scale.set(scaleAmt.current, scaleAmt.current, scaleAmt.current * Math.max(0.04, depth))
+    if (mat.current) mat.current.emissiveIntensity = emissiveAmt.current + flash * 0.9
   })
 
   return (
@@ -342,18 +366,22 @@ function AccentLight() {
 }
 
 // --- Camera: still while the bridge hands over (so the flat orbit lines up),
-// then one slow drift round the orbit and up, then into the glass. ----------
+// then one slow swing round the orbit and up, back the other way, then
+// into the glass. ----------
 const DIVE_TO = new THREE.Vector3(0, 0.1, 1.85)
 const CAM_START = new THREE.Vector3(...CAMERA.position)
-const DRIFT_TURN = -0.62 // radians round the orbit over the whole drift
+const DRIFT_TURN = -0.62 // radians round the orbit over the first swing
+const RETURN_TURN = 1.15 // and back the other way, past where it began
 const DRIFT_RISE = 1.1
+const RETURN_DROP = 0.5 // it comes a little way down as it swings back
 const _drift = new THREE.Vector3()
 function CameraRig({ progress }: { progress: MotionValue<number> }) {
   const cam = useThree((s) => s.camera)
   useFrame(() => {
     const tp = progress.get()
-    const a = driftOf(tp) * DRIFT_TURN
-    _drift.set(Math.sin(a) * CAM_START.z, CAM_START.y + driftOf(tp) * DRIFT_RISE, Math.cos(a) * CAM_START.z)
+    const a = driftOf(tp) * DRIFT_TURN + returnOf(tp) * RETURN_TURN
+    const rise = driftOf(tp) * DRIFT_RISE - returnOf(tp) * RETURN_DROP
+    _drift.set(Math.sin(a) * CAM_START.z, CAM_START.y + rise, Math.cos(a) * CAM_START.z)
     const d = diveOf(tp)
     cam.position.copy(_drift).lerp(DIVE_TO, d * d * (3 - 2 * d))
     cam.lookAt(0, 0, 0)
