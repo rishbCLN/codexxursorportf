@@ -2,6 +2,7 @@ import { cancelFrame, frame, motion, MotionConfig, useScroll } from 'framer-moti
 import Lenis from 'lenis'
 import { useEffect } from 'react'
 import { Header } from './components/Header'
+import { DebugHud } from './components/DebugHud'
 import { Loader } from './components/Loader'
 import SceneBoundary from './SceneBoundary'
 import { scrollToTarget, setLenis } from './lib/scroll'
@@ -109,6 +110,7 @@ function App() {
       <div className="grain" aria-hidden="true" />
       <motion.div className="progress" style={{ scaleX: progress }} aria-hidden="true" />
       <Header />
+      {typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug') && <DebugHud />}
       <main id="top">
         <Hero />
         {/* Contained on its own: if anything in it fails, the rest of the page

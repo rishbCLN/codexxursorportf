@@ -916,3 +916,6 @@ html.on-paper .site-header, html.on-leaf .site-header { color: #15130f; }
    otherwise enlarges it), and no grey flash over a tapped link or button. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 a, button, [role='button'] { -webkit-tap-highlight-color: transparent; }
+/* the ?debug readout */
+.debug-hud { position: fixed; z-index: 100000; left: 8px; bottom: calc(8px + var(--safe-b)); max-width: calc(100vw - 16px); padding: 8px 10px; background: rgba(0, 0, 0, .82); color: #9effa0; font: 500 11px/1.45 ui-monospace, Menlo, monospace; border: 1px solid rgba(158, 255, 160, .35); border-radius: 6px; pointer-events: none; white-space: pre-wrap; word-break: break-all; }
+.debug-hud-last { margin-top: 4px; color: #ffe08a; font-weight: 700; }
