@@ -3,6 +3,7 @@ import Lenis from 'lenis'
 import { useEffect } from 'react'
 import { Header } from './components/Header'
 import { DebugHud } from './components/DebugHud'
+import { FEEL, heroBeats, scrollDevice } from './scrollPlan'
 import { Loader } from './components/Loader'
 import SceneBoundary from './SceneBoundary'
 import { scrollToTarget, setLenis } from './lib/scroll'
@@ -29,56 +30,97 @@ function LoaderBailout() {
   return null
 }
 
+// Which part of the site the screen is in, for the per-part feel.
+// Section boxes are measured at most twice a second, not on every frame.
+const boxCache = { at: -1e9, vh: 0, boxes: new Map<string, { top: number; end: number } | null>() }
+function feelAt(y: number): keyof typeof FEEL {
+  const vh = window.innerHeight
+  const now = performance.now()
+  if (now - boxCache.at > 500 || boxCache.vh !== vh) {
+    boxCache.at = now
+    boxCache.vh = vh
+    boxCache.boxes.clear()
+  }
+  const box = (sel: string) => {
+    if (boxCache.boxes.has(sel)) return boxCache.boxes.get(sel) ?? null
+    const el = document.querySelector<HTMLElement>(sel)
+    const b = el ? (() => { const top = el.getBoundingClientRect().top + window.scrollY; return { top, end: top + Math.max(1, el.offsetHeight - vh) } })() : null
+    boxCache.boxes.set(sel, b)
+    return b
+  }
+  const hero = box('#hero')
+  if (hero && y < hero.end) {
+    const beats = heroBeats(scrollDevice())
+    const total = beats.reduce((a, b) => a + b, 0)
+    const f = (y - hero.top) / Math.max(1, hero.end - hero.top)
+    const intro = (beats[0] + beats[1] + beats[2] + beats[3]) / total
+    const warpEnd = (total - beats[7]) / total
+    return f < intro ? 'heroIntro' : f < warpEnd ? 'warp' : 'emerge'
+  }
+  const order: [string, keyof typeof FEEL][] = [
+    ['#contact', 'contact'],
+    ['#toolkit', 'toolkit'],
+    ['.gt', 'toolkit'],
+    ['#research', 'notes'],
+    ['.wn', 'leaves'],
+    ['#work', 'work'],
+    ['.br', 'page'],
+    ['#about', 'page'],
+    ['.emerge', 'emerge'],
+  ]
+  for (const [sel, name] of order) {
+    const b = box(sel)
+    if (b && y >= b.top - vh * 0.5) return name
+  }
+  return 'heroIntro'
+}
+let feelName = ''
+function applyFeel(lenis: Lenis) {
+  const name = feelAt(lenis.animatedScroll)
+  if (name === feelName) return
+  feelName = name
+  lenis.options.lerp = FEEL[name].lerp
+}
+
 /*
-  Touch swipes, handled by the site instead of the browser. While the finger
-  is down the page follows it, softened a touch so it moves smoothly. When the
-  finger lifts, the page glides on in the same direction, eased out, by an
-  amount that grows with the swipe's speed but never past GLIDE_MAX of a
-  screen, so even a hard flick moves a gentle, predictable distance. The
-  browser's own momentum, which on some tablets throws the page thousands of
-  pixels, never starts. Pinches (two fingers) are left to the browser.
+  The glide after a swipe. Lenis follows the finger while it is down; when it
+  lifts, the page coasts on like a native scroller (distance from the
+  finger's speed, decaying with the part's time constant), but never further
+  than the part's maxGlide. Speed is read from the touch events' own
+  timestamps, so it is the same at 60Hz, 120Hz or on a busy frame.
 */
-const GLIDE_PER_SPEED = 160 // px of glide for each px/ms of finger speed
-const GLIDE_MAX = 0.55 // the longest glide, in screen heights
-const touchState = { target: 0, samples: [] as { t: number; d: number }[] }
-function gentleTouch(lenis: Lenis | null, data: { deltaY: number; event: WheelEvent | TouchEvent }) {
+const engineRef: { current: Lenis | null } = { current: null }
+const swipe = { samples: [] as { t: number; d: number }[], last: 0 }
+function touchRelease(lenis: Lenis | null, data: { deltaY: number; event: WheelEvent | TouchEvent }) {
   const e = data.event
   if (!lenis || !e.type.startsWith('touch')) return true
-  const te = e as TouchEvent
-  if (te.touches && te.touches.length > 1) return false
-  // the input's own time, not the time it was handled, so a busy frame
-  // can't make a swipe look faster or slower than it was
-  const now = e.timeStamp || performance.now()
-  const s = touchState
+  const t = e.timeStamp || performance.now()
   if (e.type === 'touchstart') {
-    // a new touch catches the page where it is
-    s.target = lenis.animatedScroll
-    s.samples = []
-    lenis.scrollTo(s.target, { immediate: true, programmatic: false, force: true })
-    return false
+    swipe.samples = []
+    return true
   }
   if (e.type === 'touchmove') {
-    if (e.cancelable) e.preventDefault()
-    const d = data.deltaY
-    s.target = Math.min(lenis.limit, Math.max(0, s.target + d))
-    s.samples.push({ t: now, d })
-    while (s.samples.length && now - s.samples[0].t > 100) s.samples.shift()
-    lenis.scrollTo(s.target, { lerp: 0.35, programmatic: false })
-    return false
+    swipe.samples.push({ t, d: data.deltaY })
+    swipe.last = t
+    while (swipe.samples.length && t - swipe.samples[0].t > 100) swipe.samples.shift()
+    return true
   }
-  // touchend: the glide
-  while (s.samples.length && now - s.samples[0].t > 100) s.samples.shift()
-  let glide = 0
-  if (s.samples.length > 1) {
-    const span = Math.max(16, now - s.samples[0].t)
-    const speed = s.samples.reduce((a, b) => a + b.d, 0) / span // px per ms
-    const max = window.innerHeight * GLIDE_MAX
-    glide = Math.max(-max, Math.min(max, speed * GLIDE_PER_SPEED))
-  }
-  s.samples = []
-  s.target = Math.min(lenis.limit, Math.max(0, s.target + glide))
-  const reach = Math.abs(glide) / window.innerHeight
-  lenis.scrollTo(s.target, { duration: 0.5 + reach * 0.9, easing: (t: number) => 1 - Math.pow(1 - t, 3), programmatic: false })
+  // touchend: our glide replaces Lenis's own inertia
+  const recent = swipe.samples.filter((s) => swipe.last - s.t <= 100)
+  swipe.samples = []
+  if (recent.length < 2 || t - swipe.last > 100) return false // the finger had stopped
+  const span = Math.max(16, swipe.last - recent[0].t)
+  const speed = recent.slice(1).reduce((a, s) => a + s.d, 0) / span // px per ms
+  const f = FEEL[feelAt(lenis.animatedScroll)]
+  const max = window.innerHeight * f.maxGlide
+  const glide = Math.max(-max, Math.min(max, speed * f.glide * 0.9))
+  if (Math.abs(glide) < 2) return false
+  const k = 5
+  lenis.scrollTo(lenis.targetScroll + glide, {
+    duration: (f.glide * 5) / 1000,
+    easing: (x: number) => (1 - Math.exp(-k * x)) / (1 - Math.exp(-k)),
+    programmatic: false,
+  })
   return false
 }
 
@@ -121,17 +163,26 @@ function App() {
       // lerp .08: each wheel notch or trackpad flick glides out over about two
       // thirds of a second, so steps blend into one continuous motion. The
       // distance per notch is unchanged, so section pacing stays the same.
-      const touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches
+      // One engine for every input. Wheel and trackpad are smoothed by Lenis;
+      // on touch screens Lenis also takes the swipe (syncTouch), so the page
+      // follows the finger and, when it lifts, glides on with Lenis's own
+      // inertia, the same on every phone and tablet, instead of each
+      // browser's momentum. How long each part of the site takes is the
+      // scroll plan's job (scrollPlan.ts); how it feels is set per part below.
+      const touch = scrollDevice() === 'touch'
       lenis = new Lenis({
-        lerp: 0.08,
-        wheelMultiplier: 1,
+        lerp: FEEL.heroIntro.lerp,
         smoothWheel: true,
-        // The site already decides about reduced motion (motionPolicy.ts);
-        // Lenis must not quietly drop its smoothing on its own.
-        respectReducedMotion: false,
+        wheelMultiplier: 1,
         syncTouch: touch,
-        virtualScroll: touch ? (data) => gentleTouch(lenis, data) : undefined,
+        touchMultiplier: 1,
+        virtualScroll: touch ? (data) => touchRelease(engineRef.current, data) : undefined,
+        // The site already decides about reduced motion (motionPolicy.ts).
+        respectReducedMotion: false,
       })
+      const engine = lenis
+      engineRef.current = engine
+      engine.on('scroll', () => applyFeel(engine))
       setLenis(lenis)
       frame.update(step, true)
     }

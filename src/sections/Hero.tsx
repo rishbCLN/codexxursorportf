@@ -1,6 +1,6 @@
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { MutableRefObject } from 'react'
 import heroHandLeftUrl from '../assets/hero-hand-left.webp'
 import heroHandRightUrl from '../assets/hero-hand-right.webp'
@@ -11,6 +11,7 @@ import { useRevealed } from '../reveal'
 import SceneBoundary from '../SceneBoundary'
 import { useLatchedScene, useLowPower } from '../useNearViewport'
 import { useSmoothed } from '../useSmoothed'
+import { heroBeats, scrollDevice, subscribeScrollDevice } from '../scrollPlan'
 import { Pto, Ticket, TypedNote } from './HeroNotes'
 import { HeroWord } from './HeroWord'
 
@@ -85,24 +86,24 @@ export function Hero() {
   const heroRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress: heroRaw } = useScroll({ target: heroRef, offset: ['start start', 'end end'] })
 
-  // Raw scroll is remapped so each beat of the opening gets its own,
-  // unhurried stretch of scroll. Lengths are in units of scroll (--s in
-  // styles.css, a screen height times the site's pace); only their ratios
-  // matter here. HERO_VH - 100 must match the 1872 in .hero's height.
-  //   0.00 -> 0.30  PORTFOLIO scatters, the ring leaves its slot   190vh
-  //   0.30 -> 0.46  the hands close on the ring                    130vh
-  //   0.46 -> 0.52  contact and activation                         220vh
-  //   0.52 -> 0.60  the ring lets go and expands                   170vh
-  //   0.60 -> 0.70  the dive into the ring and the jump             177vh
-  //   0.70 -> 0.885 the gallery: frames and craft, one about every   650vh
-  //                 60vh, so each gets a normal stretch of scroll
-  //   0.885 -> 0.95 the exit gate forms                              115vh
-  //   0.95 -> 1.00  through the exit ring, out into the black      220vh
-  const BEATS = [190, 130, 220, 170, 177, 650, 115, 220]
-  const HERO_VH = 1972
-  const VIEW_VH = 100
-  const SCROLL_VH = HERO_VH - VIEW_VH
-  const rawStops = BEATS.reduce<number[]>((acc, vh) => [...acc, acc[acc.length - 1] + vh / SCROLL_VH], [0])
+  // Raw scroll is remapped so each beat of the opening gets its own stretch
+  // of scroll. The beats come from the scroll plan (src/scrollPlan.ts), in
+  // gestures, per device; only their ratios matter here, since the section's
+  // height (--n-hero) is their sum.
+  //   0.00 -> 0.30  PORTFOLIO scatters, the ring leaves its slot
+  //   0.30 -> 0.46  the hands close on the ring
+  //   0.46 -> 0.52  contact and activation
+  //   0.52 -> 0.60  the ring lets go and expands
+  //   0.60 -> 0.70  the dive into the ring and the jump
+  //   0.70 -> 0.885 the gallery: frames and craft
+  //   0.885 -> 0.95 the exit gate forms
+  //   0.95 -> 1.00  through the exit ring, out into the black
+  const device = useSyncExternalStore(subscribeScrollDevice, scrollDevice, scrollDevice)
+  const rawStops = useMemo(() => {
+    const beats = heroBeats(device)
+    const total = beats.reduce((a, b) => a + b, 0)
+    return beats.reduce<number[]>((acc, g) => [...acc, acc[acc.length - 1] + g / total], [0])
+  }, [device])
   const heroMapped = useTransform(heroRaw, rawStops, [0, 0.3, 0.46, 0.52, 0.6, 0.7, 0.885, 0.95, 1])
   // Monotonic smoothing (not a spring) so the sequence never overshoots a
   // scroll stop and corrects backward. Lenis adds inertia on top.

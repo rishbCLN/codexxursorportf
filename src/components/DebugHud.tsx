@@ -58,7 +58,7 @@ export function DebugHud() {
       const svh = typeof CSS !== 'undefined' && CSS.supports?.('height', '1svh')
       setLines([
         `${window.innerWidth}x${window.innerHeight} dpr ${window.devicePixelRatio}`,
-        `touch ${matchMedia('(hover: none) and (pointer: coarse)').matches} · pace ${getComputedStyle(de).getPropertyValue('--pace').trim() || '?'} · svh ${svh}`,
+        `plan ${de.dataset.scrollplan || '?'} · gesture ${de.style.getPropertyValue('--g') || '?'} · svh ${svh}`,
         `page ${total}px · at ${Math.round(window.scrollY)} (${((window.scrollY / Math.max(1, total)) * 100).toFixed(1)}%)`,
         `${s.name} ${(s.prog * 100).toFixed(1)}% · ${fps} fps`,
         navigator.userAgent.replace(/\s*\(KHTML, like Gecko\)/, '').slice(0, 120),

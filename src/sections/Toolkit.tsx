@@ -4,7 +4,7 @@ import { SectionTag } from '../components/SectionTag'
 import { SplitWords } from '../components/SplitWords'
 import { sections } from '../content'
 import SceneBoundary from '../SceneBoundary'
-import { TOOLKIT_HEIGHT_SVH, chromeOf, glowOf } from '../toolkitStory'
+import { chromeOf, glowOf } from '../toolkitStory'
 import { useLatchedScene } from '../useNearViewport'
 import { useSmoothed } from '../useSmoothed'
 
@@ -49,7 +49,7 @@ export function Toolkit() {
   const glow = useTransform(tp, glowOf)
 
   return (
-    <section className="technology-section" id="toolkit" ref={setRefs} style={{ height: `calc(100svh + ${TOOLKIT_HEIGHT_SVH - 100} * var(--s))` }}>
+    <section className="technology-section" id="toolkit" ref={setRefs} style={{ height: 'calc(100svh + var(--n-tk, 108) * var(--g))' }}>
       <div className="toolkit-stage">
         {sceneMounted && (
           <SceneBoundary label="ToolkitCortex" fallback={<div className="toolkit-canvas toolkit-poster" aria-hidden="true" />}>

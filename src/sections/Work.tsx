@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from '../lib/hooks'
 import SceneBoundary from '../SceneBoundary'
 import { useLatchedScene, useLowPower } from '../useNearViewport'
 import { useSmoothed } from '../useSmoothed'
-import { climb, climbSpan, exhibitOf, presence, roman, sectionHeightVh } from '../workPath'
+import { climb, climbSpan, exhibitOf, presence, roman } from '../workPath'
 
 const WorkClimb = lazy(() => import('../WorkClimb'))
 
@@ -61,7 +61,7 @@ export function Work() {
   )
 
   return (
-    <section className="wk" id="work" ref={setRefs} style={{ height: `calc(100svh + ${sectionHeightVh(n) - 100} * var(--s))` }}>
+    <section className="wk" id="work" ref={setRefs} style={{ height: 'calc(100svh + var(--n-wk, 140) * var(--g))' }}>
       <div className="wk-stage">
         {mounted && (
           <SceneBoundary label="Work climb">

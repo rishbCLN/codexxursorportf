@@ -26,17 +26,10 @@
   --ease-in-out: cubic-bezier(.76, 0, .24, 1);
   --gutter: max(clamp(18px, 3vw, 48px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --safe-t: env(safe-area-inset-top, 0px);
-  /* Scroll pacing. Every pinned section is one screen tall plus its scroll
-     length, and the scroll length is counted in --s: one screen height times
-     --pace. Raising --pace gives every beat of every animation more scroll in
-     the same proportions, so the timing inside a section and every hand-over
-     between sections stay exactly as they are. Touch screens get the most,
-     because a light swipe travels much further than a wheel notch. */
-  --pace: 1.3;
-  --s: calc(1svh * var(--pace));
-  /* the unit the Notes pages travel in: a screen width or height, whichever
-     is larger, times the pace */
-  --s-wide: calc(max(1vw, 1svh) * var(--pace));
+  /* Scroll lengths: every pinned section is one screen tall plus its scroll
+     length, n gestures of --g each. Both are set per section and per device
+     by src/scrollPlan.ts (these are only the defaults before it runs). */
+  --g: 100px;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
@@ -110,7 +103,7 @@ button { font: inherit; }
 }
 .ld-count i { margin: .12em 0 0 .08em; font: 500 clamp(11px, 1vw, 14px)/1 var(--mono); letter-spacing: .1em; color: var(--acid); font-style: normal; }
 
-.hero { position: relative; height: calc(100svh + 1872 * var(--s)); background: var(--ink); }
+.hero { position: relative; height: calc(100svh + var(--n-hero, 218) * var(--g)); background: var(--ink); }
 .hero-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: var(--ink); }
 .hero-panel { position: absolute; z-index: 1; inset: 0; overflow: hidden; background: var(--ink); transform-origin: 56% 45%; display: grid; grid-template-rows: auto 1fr auto; gap: clamp(24px, 4vh, 60px); padding: clamp(104px, 13vh, 150px) 3vw clamp(30px, 4vh, 46px); will-change: transform, opacity; }
 .hero-panel::before { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px); background-size: 5.5vw 5.5vw; mask-image: radial-gradient(120% 100% at 30% 20%, black, transparent 78%); }
@@ -176,7 +169,7 @@ button { font: inherit; }
 
 @media (max-width: 600px) {
 
-  .hero { height: calc(100svh + 1872 * var(--s)); } /* 1872 = HERO_VH - 100 in Hero.tsx */
+  
   .hero-stage { padding: 88px 18px 26px; gap: 24px; }
   .hero-top { flex-direction: column; gap: 16px; }
 
@@ -190,14 +183,6 @@ button { font: inherit; }
 
 @media (hover: none), (pointer: coarse) {
   body, a, button { cursor: auto; }
-  /* Touch: a fixed few pixels of finger travel per unit (8.5 on phones, 7.5
-     on tablets), because a swipe is measured in the finger's pixels, not in
-     screen heights. That puts each scene at roughly one and a half to four
-     screens of swiping, the range professional scroll-driven pages use. */
-  :root { --s: 8.5px; --s-wide: 8.5px; }
-}
-@media (hover: none) and (min-width: 600px) and (min-height: 600px), (pointer: coarse) and (min-width: 600px) and (min-height: 600px) {
-  :root { --s: 7.5px; --s-wide: 7.5px; } /* tablets */
 
 }
 
@@ -619,7 +604,7 @@ html.reduce-motion .tn-caret { display: none; }
 /* It overlaps the hero's last screen (both are black there) so the sequence
    starts the instant the exit ring lets go, with no dead scroll in between.
    The section stays transparent so nothing wipes over the exit ring. */
-.emerge { position: relative; z-index: 2; height: calc(100svh + 720 * var(--s)); margin-top: calc(-100svh - 50 * var(--s)); pointer-events: none; }
+.emerge { position: relative; z-index: 2; height: calc(100svh + var(--n-emerge, 66) * var(--g)); margin-top: calc(-100svh - var(--n-emerge-lead, 4.6) * var(--g)); pointer-events: none; }
 .emerge-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .emerge-backdrop { position: absolute; inset: 0; background: #000; will-change: opacity; }
 .emerge-canvas { position: absolute; inset: 0; }
@@ -708,7 +693,7 @@ html.reduce-motion .tn-caret { display: none; }
 /* ---- bridge: About to Work, the sketch printed into marble -------------- */
 /* It overlaps Work's first screen and covers it until the cut, so it sits
    above Work and keeps an opaque stage. */
-.br { position: relative; z-index: 3; height: calc(100svh + 460 * var(--s)); margin-bottom: -100svh; pointer-events: none; }
+.br { position: relative; z-index: 3; height: calc(100svh + var(--n-br, 44) * var(--g)); margin-bottom: -100svh; pointer-events: none; }
 .br-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--ink); }
 .br-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(143, 178, 207, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(143, 178, 207, .07) 1px, transparent 1px); background-size: 48px 48px; background-position: center; -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent 80%); mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent 80%); will-change: opacity; }
 .br-scene { position: absolute; inset: 0; will-change: opacity, mask-image; }
@@ -735,7 +720,7 @@ html.reduce-motion .tn-caret { display: none; }
 }
 
 /* ---- contact: the question, the prisms, and the end of the page --------- */
-.ct { position: relative; z-index: 4; height: calc(100svh + 360 * var(--s)); margin-top: -100svh; color: #f2f1eb; pointer-events: none; }
+.ct { position: relative; z-index: 4; height: calc(100svh + var(--n-ct, 34) * var(--g)); margin-top: -100svh; color: #f2f1eb; pointer-events: none; }
 .ct-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #050505; pointer-events: auto; }
 /* the Toolkit's light (the same stops as --mind-light, sized to the screen's
    half-diagonal), as a disc that fades out at its rim, so it pulls in to a
@@ -823,7 +808,7 @@ html.reduce-motion .tn-caret { display: none; }
 }
 
 /* ---- gather: Notes to Toolkit, the ink gathered into the glass ---------- */
-.gt { position: relative; z-index: 3; height: calc(100svh + 760 * var(--s)); margin-bottom: calc(-100svh - 240 * var(--s)); pointer-events: none; }
+.gt { position: relative; z-index: 3; height: calc(100svh + var(--n-gt, 78) * var(--g)); margin-bottom: calc(-100svh - var(--n-gt-overlap, 24.6) * var(--g)); pointer-events: none; }
 .gt-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: #0a0810; will-change: opacity; }
 .gt-stage::before { content: ''; position: absolute; inset: 0; z-index: 2; opacity: .3; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; pointer-events: none; }
 .gt-black { position: absolute; inset: 0; background: #050505; }
@@ -842,7 +827,7 @@ html.reduce-motion .tn-caret { display: none; }
 }
 
 /* ---- leaves: Work to Notes, the laurel turns into paper ----------------- */
-.wn { position: relative; z-index: 3; height: calc(100svh + 460 * var(--s)); margin-top: -100svh; pointer-events: none; }
+.wn { position: relative; z-index: 3; height: calc(100svh + var(--n-wn, 42) * var(--g)); margin-top: -100svh; pointer-events: none; }
 .wn-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--ink); }
 .wn-work { position: absolute; inset: 0; z-index: 1; will-change: opacity; }
 .wn-words { position: absolute; z-index: 2; left: var(--gutter); bottom: clamp(48px, 12vh, 140px); display: grid; }

@@ -23,11 +23,17 @@ import App from './App'
 import SceneBoundary from './SceneBoundary'
 import { DevLeva } from './DevLeva'
 import './styles.css'
+import { projects } from './content'
+import { startScrollPlan } from './scrollPlan'
+import { START } from './workPath'
 import { prefersReducedMotion } from './lib/motionPolicy'
 
 // Root-level boundary so a single unexpected throw can never blank the whole
 // page to black again — the user gets a readable message and a way to recover
 // instead of a dead screen, and the error still lands in the console.
+// The scroll plan writes every section's length before the first paint.
+startScrollPlan(projects.length, 1 - START)
+
 const rootFallback = (error: Error) => (
   <div
     role="alert"
