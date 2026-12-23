@@ -29,6 +29,58 @@ function LoaderBailout() {
   return null
 }
 
+/*
+  Touch swipes, handled by the site instead of the browser. While the finger
+  is down the page follows it, softened a touch so it moves smoothly. When the
+  finger lifts, the page glides on in the same direction, eased out, by an
+  amount that grows with the swipe's speed but never past GLIDE_MAX of a
+  screen, so even a hard flick moves a gentle, predictable distance. The
+  browser's own momentum, which on some tablets throws the page thousands of
+  pixels, never starts. Pinches (two fingers) are left to the browser.
+*/
+const GLIDE_PER_SPEED = 160 // px of glide for each px/ms of finger speed
+const GLIDE_MAX = 0.55 // the longest glide, in screen heights
+const touchState = { target: 0, samples: [] as { t: number; d: number }[] }
+function gentleTouch(lenis: Lenis | null, data: { deltaY: number; event: WheelEvent | TouchEvent }) {
+  const e = data.event
+  if (!lenis || !e.type.startsWith('touch')) return true
+  const te = e as TouchEvent
+  if (te.touches && te.touches.length > 1) return false
+  // the input's own time, not the time it was handled, so a busy frame
+  // can't make a swipe look faster or slower than it was
+  const now = e.timeStamp || performance.now()
+  const s = touchState
+  if (e.type === 'touchstart') {
+    // a new touch catches the page where it is
+    s.target = lenis.animatedScroll
+    s.samples = []
+    lenis.scrollTo(s.target, { immediate: true, programmatic: false, force: true })
+    return false
+  }
+  if (e.type === 'touchmove') {
+    if (e.cancelable) e.preventDefault()
+    s.target = Math.min(lenis.limit, Math.max(0, s.target + data.deltaY))
+    s.samples.push({ t: now, d: data.deltaY })
+    while (s.samples.length && now - s.samples[0].t > 100) s.samples.shift()
+    lenis.scrollTo(s.target, { lerp: 0.35, programmatic: false })
+    return false
+  }
+  // touchend: the glide
+  while (s.samples.length && now - s.samples[0].t > 100) s.samples.shift()
+  let glide = 0
+  if (s.samples.length > 1) {
+    const span = Math.max(16, now - s.samples[0].t)
+    const speed = s.samples.reduce((a, b) => a + b.d, 0) / span // px per ms
+    const max = window.innerHeight * GLIDE_MAX
+    glide = Math.max(-max, Math.min(max, speed * GLIDE_PER_SPEED))
+  }
+  s.samples = []
+  s.target = Math.min(lenis.limit, Math.max(0, s.target + glide))
+  const reach = Math.abs(glide) / window.innerHeight
+  lenis.scrollTo(s.target, { duration: 0.5 + reach * 0.9, easing: (t: number) => 1 - Math.pow(1 - t, 3), programmatic: false })
+  return false
+}
+
 function App() {
   const { scrollYProgress } = useScroll()
   // Monotonic smoothing (not a spring) so reversing a swipe never makes the
@@ -68,7 +120,17 @@ function App() {
       // lerp .08: each wheel notch or trackpad flick glides out over about two
       // thirds of a second, so steps blend into one continuous motion. The
       // distance per notch is unchanged, so section pacing stays the same.
-      lenis = new Lenis({ lerp: 0.08, wheelMultiplier: 1, touchMultiplier: 1.6, smoothWheel: true })
+      const touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches
+      lenis = new Lenis({
+        lerp: 0.08,
+        wheelMultiplier: 1,
+        smoothWheel: true,
+        // The site already decides about reduced motion (motionPolicy.ts);
+        // Lenis must not quietly drop its smoothing on its own.
+        respectReducedMotion: false,
+        syncTouch: touch,
+        virtualScroll: touch ? (data) => gentleTouch(lenis, data) : undefined,
+      })
       setLenis(lenis)
       frame.update(step, true)
     }
