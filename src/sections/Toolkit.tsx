@@ -49,7 +49,7 @@ export function Toolkit() {
   const glow = useTransform(tp, glowOf)
 
   return (
-    <section className="technology-section" id="toolkit" ref={setRefs} style={{ height: `${TOOLKIT_HEIGHT_SVH}svh` }}>
+    <section className="technology-section" id="toolkit" ref={setRefs} style={{ height: `calc(100svh + ${TOOLKIT_HEIGHT_SVH - 100} * var(--s))` }}>
       <div className="toolkit-stage">
         {sceneMounted && (
           <SceneBoundary label="ToolkitCortex" fallback={<div className="toolkit-canvas toolkit-poster" aria-hidden="true" />}>

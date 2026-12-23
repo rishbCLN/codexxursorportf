@@ -61,7 +61,7 @@ export function Work() {
   )
 
   return (
-    <section className="wk" id="work" ref={setRefs} style={{ height: `${sectionHeightVh(n)}svh` }}>
+    <section className="wk" id="work" ref={setRefs} style={{ height: `calc(100svh + ${sectionHeightVh(n) - 100} * var(--s))` }}>
       <div className="wk-stage">
         {mounted && (
           <SceneBoundary label="Work climb">

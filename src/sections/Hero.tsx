@@ -86,9 +86,9 @@ export function Hero() {
   const { scrollYProgress: heroRaw } = useScroll({ target: heroRef, offset: ['start start', 'end end'] })
 
   // Raw scroll is remapped so each beat of the opening gets its own,
-  // unhurried stretch of scroll; the dive and warp keep the distance they
-  // had. Lengths are in viewport heights of scroll. HERO_VH must match .hero
-  // height in styles.css.
+  // unhurried stretch of scroll. Lengths are in units of scroll (--s in
+  // styles.css, a screen height times the site's pace); only their ratios
+  // matter here. HERO_VH - 100 must match the 1872 in .hero's height.
   //   0.00 -> 0.30  PORTFOLIO scatters, the ring leaves its slot   190vh
   //   0.30 -> 0.46  the hands close on the ring                    130vh
   //   0.46 -> 0.52  contact and activation                         220vh
