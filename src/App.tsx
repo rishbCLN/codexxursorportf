@@ -40,9 +40,6 @@ function LoaderBailout() {
 */
 const GLIDE_PER_SPEED = 160 // px of glide for each px/ms of finger speed
 const GLIDE_MAX = 0.55 // the longest glide, in screen heights
-// Tablets (shortest side 600px or more) move 50% further per swipe, drag and
-// glide alike, so progress doesn't take hard swipes on a big screen.
-const swipeScale = () => (Math.min(window.innerWidth, window.innerHeight) >= 600 ? 1.5 : 1)
 const touchState = { target: 0, samples: [] as { t: number; d: number }[] }
 function gentleTouch(lenis: Lenis | null, data: { deltaY: number; event: WheelEvent | TouchEvent }) {
   const e = data.event
@@ -62,7 +59,7 @@ function gentleTouch(lenis: Lenis | null, data: { deltaY: number; event: WheelEv
   }
   if (e.type === 'touchmove') {
     if (e.cancelable) e.preventDefault()
-    const d = data.deltaY * swipeScale()
+    const d = data.deltaY
     s.target = Math.min(lenis.limit, Math.max(0, s.target + d))
     s.samples.push({ t: now, d })
     while (s.samples.length && now - s.samples[0].t > 100) s.samples.shift()
@@ -75,7 +72,7 @@ function gentleTouch(lenis: Lenis | null, data: { deltaY: number; event: WheelEv
   if (s.samples.length > 1) {
     const span = Math.max(16, now - s.samples[0].t)
     const speed = s.samples.reduce((a, b) => a + b.d, 0) / span // px per ms
-    const max = window.innerHeight * GLIDE_MAX * swipeScale()
+    const max = window.innerHeight * GLIDE_MAX
     glide = Math.max(-max, Math.min(max, speed * GLIDE_PER_SPEED))
   }
   s.samples = []

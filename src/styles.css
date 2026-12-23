@@ -34,6 +34,9 @@
      because a light swipe travels much further than a wheel notch. */
   --pace: 1.3;
   --s: calc(1svh * var(--pace));
+  /* the unit the Notes pages travel in: a screen width or height, whichever
+     is larger, times the pace */
+  --s-wide: calc(max(1vw, 1svh) * var(--pace));
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
@@ -187,7 +190,14 @@ button { font: inherit; }
 
 @media (hover: none), (pointer: coarse) {
   body, a, button { cursor: auto; }
-  :root { --pace: 1.5; }
+  /* Touch: a fixed few pixels of finger travel per unit (8.5 on phones, 7.5
+     on tablets), because a swipe is measured in the finger's pixels, not in
+     screen heights. That puts each scene at roughly one and a half to four
+     screens of swiping, the range professional scroll-driven pages use. */
+  :root { --s: 8.5px; --s-wide: 8.5px; }
+}
+@media (hover: none) and (min-width: 600px) and (min-height: 600px), (pointer: coarse) and (min-width: 600px) and (min-height: 600px) {
+  :root { --s: 7.5px; --s-wide: 7.5px; } /* tablets */
 
 }
 

@@ -71,7 +71,7 @@ export function Research() {
   }, [pos, travel])
 
   return (
-    <section className="nt" id="research" ref={ref} style={{ height: `calc(100svh + ${(travel * SCROLL_PER_VW).toFixed(1)} * max(1vw, 1svh) * var(--pace))` }}>
+    <section className="nt" id="research" ref={ref} style={{ height: `calc(100svh + ${(travel * SCROLL_PER_VW).toFixed(1)} * var(--s-wide))` }}>
       <div className="nt-stage">
         <motion.div className="nt-track" style={{ x, width: `${total}vw` }}>
           <Intro pos={pos} count={notes.length} />
